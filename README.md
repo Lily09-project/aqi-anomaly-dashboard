@@ -1,44 +1,79 @@
-# Taiwan Air Lab
+# Taiwan Air Lab｜台灣空氣實驗室
 
 [![Quality Gate](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/quality.yml)
 [![Security](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/security.yml)
+[![Static Pages](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/pages.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-臺灣空品趨勢、異常與情境分析展示網站：用臺北、臺中、高雄、花蓮四個模型格點，看 AQI 怎麼變化、何時異常，以及預報有多不確定。
+臺灣空品預報、異常偵測與情境分析網站。用臺北、臺中、高雄、花蓮四個 CAMS 模型格點回答三件事：**現在哪裡空氣最差、未來 24 小時可能多糟（附 80% 預測區間）、哪些時段異常偏高，以及當時哪些因子一起偏離。** 資料每天自動更新 4 次，全部在瀏覽器端呈現，不需要後端伺服器。
 
-**[開啟線上展示](https://lily09-project.github.io/aqi-anomaly-dashboard/)**
+**[▶ 開啟線上展示](https://lily09-project.github.io/aqi-anomaly-dashboard/)**
 
 | 桌面版 | 手機版 |
 | --- | --- |
 | ![Taiwan Air Lab 桌面畫面](docs/screenshots/pages-desktop.png) | ![Taiwan Air Lab 手機畫面](docs/screenshots/pages-mobile.png) |
+
+> [!IMPORTANT]
+> 這是分析示範，資料是 CAMS Global **模型估算**，不是環境部測站實測，也不是官方預報或健康警示。健康決策請以[環境部空氣品質監測網](https://airtw.moenv.gov.tw/)為準。
+
+## 目錄
+
+- [專案亮點](#專案亮點)
+- [3 分鐘 Demo 路線](#3-分鐘-demo-路線)
+- [功能](#功能)
+- [畫面](#畫面)
+- [方法摘要](#方法摘要)
+- [資料來源](#資料來源)
+- [技術架構](#技術架構)
+- [快速開始](#快速開始)
+- [測試](#測試)
+- [部署與自動更新](#部署與自動更新)
+- [工程細節](#工程細節)
+- [限制](#限制)
+- [文件索引](#文件索引)
+- [參與開發](#參與開發)
+- [安全性、授權與致謝](#安全性授權與致謝)
+
+## 專案亮點
+
+- **預報附不確定性**：每個預報時距都有 P50 點預測與 P10–P90 的 80% 區間（分割式保形預測），區間會實際用在「出門規劃」的決策條件裡。
+- **成績誠實**：模型只在沒看過的測試期評分，並和「維持現狀」「同時段典型值」兩個簡單基準比較；輸給基準的時距、未達目標的覆蓋率都照實顯示。
+- **資料可驗證**：每個資料檔的 SHA-256 寫進 manifest，瀏覽器載入時用 Web Crypto 逐一重算比對；部署後再比對線上檔案的雜湊。
+- **不造假**：正式建置抓不到公開資料就停止發布，不讀舊檔、不改用合成資料，網站維持上一個好版本。
+- **全程自動化**：GitHub Actions 每天 4 次抓資料、建置、跑真實資料 E2E、部署、做線上檢查；`main` 受保護，須通過 9 項必要檢查才能合併。
+- **好用也好讀**：手機與桌面各有導覽方式、靜態載入畫面讓慢手機約 1 秒內就有畫面、鍵盤與讀屏可完整操作（E2E 以 axe 檢查 WCAG 2.2 AA）。
 
 ## 3 分鐘 Demo 路線
 
 照順序點開即可，每個連結都直接帶好參數。資料每天更新 4 次，畫面上的數字會跟著變。
 
 1. **[兩地出門規劃（臺北 × 高雄，3 小時、AQI 100、區間上界也要達標）](https://lily09-project.github.io/aqi-anomaly-dashboard/#/planner?a=%E8%87%BA%E5%8C%97%E7%B6%B2%E6%A0%BC&b=%E9%AB%98%E9%9B%84%E7%B6%B2%E6%A0%BC&hours=3&threshold=100&rule=upper)**
-   看圖上兩地逐時 P50／P90 與綠色的符合時段，展開逐時預測指出 P50 與 P10–P90 區間，切換「點預測／區間上界」看結果怎麼變。重點：預報是區間而不只一個數字；區間來自分割式保形預測，並實際用在決策條件裡，只採用尚未開始的時段。
+   看圖上兩地逐時 P50／P90 與綠色的符合時段，展開逐時預測查看 P50 與 P10–P90 區間，切換「點預測／區間上界」看結果怎麼變。重點：預報是區間而不只一個數字，區間實際用在決策條件裡，而且只採用尚未開始的時段。
 2. **[模型監控](https://lily09-project.github.io/aqi-anomaly-dashboard/#/model)**
-   看訓練／校準／測試的時間切分、各時距 MAE 對「維持現狀」與「同時段典型值」兩個基準，以及 80% 區間的實際覆蓋率。重點：成績全部來自沒看過的測試期，並和簡單基準比；覆蓋率低於目標 5 個百分點就標「區間太窄」，網站照實顯示，不保證達到 80%。
+   看訓練／校準／測試的時間切分、各時距 MAE 對兩個基準，以及 80% 區間的實際覆蓋率。重點：成績全部來自沒看過的測試期；覆蓋率低於目標 5 個百分點就標「區間太窄」，網站照實顯示，不保證達到 80%。
 3. **[異常事件（局部）](https://lily09-project.github.io/aqi-anomaly-dashboard/#/anomalies?kind=local)**
-   點一起事件，看當時哪些因子一起偏離與最相似的歷史事件。重點：每個地點、每個小時各自用中位數與 MAD 算穩健 z 分數，再看高峰前後是否有至少兩個其他地點也異常，區分局部與區域事件。
+   點一起事件，看當時哪些因子一起偏離，以及最相似的歷史事件。重點：每個地點、每個時段各自用中位數與 MAD 算穩健 z 分數，再看高峰前後是否有至少兩個其他地點也異常，區分局部與區域事件。
 4. **[時序關聯回放](https://lily09-project.github.io/aqi-anomaly-dashboard/#/propagation?frame=24)**
    拖動時間軸回放，對照表格中的落後相關與同時相關。重點：扣除時段基準後做 ±12 小時互相關，落後相關須高於同時相關才算「先變化」；頁面明講相關不等於傳播或因果。
 5. **[資料可信度](https://lily09-project.github.io/aqi-anomaly-dashboard/#/data)**
-   看每個資料檔逐一顯示「相符」。重點：瀏覽器用 Web Crypto 重新計算每個檔案的 SHA-256 並與 manifest 比對，另列輸入資料的 SHA-256 供追溯來源。
+   看每個資料檔逐一顯示「相符」。重點：瀏覽器重新計算每個檔案的 SHA-256 並與 manifest 比對，另列輸入資料的 SHA-256 供追溯來源。
 
-時間夠可再看[情境模擬](https://lily09-project.github.io/aqi-anomaly-dashboard/#/whatif)：ridge 模型在瀏覽器裡推論，以 parity 案例確認與 Python 版本一致。
+時間夠可再看[情境模擬](https://lily09-project.github.io/aqi-anomaly-dashboard/#/whatif)：ridge 模型直接在瀏覽器裡推論，並以 parity 案例確認與 Python 版本一致。
 
 ## 功能
 
-- **兩地出門規劃**：找出兩地點預測均符合門檻的共同時段；圖表並列兩地逐時 P50 與 P90 並標出符合的時段，可逐時查看預測區間、將區間上界納入門檻並下載共同時段 CSV。
+| 頁面 | 回答的問題 | 內容 |
+| --- | --- | --- |
+| 空品總覽 | 現在與未來 24 小時？ | 「現在 → 未來 24 小時」看板：每個地點一條逐時色帶（色塊依 P50 的 AQI 分級，上緣細條依 P90）、地圖、各地點目前 AQI 與重點摘要卡 |
+| 地點頁 | 這裡何時適合出門？ | 過去 48 小時走勢、未來 24 小時預報與 80% 區間、依活動時長與敏感族群門檻推薦時段 |
+| 時序關聯 | 哪裡先變化？ | 各地點扣除時段基準後的 PM2.5 變化順序，可逐時回放 |
+| 異常事件 | 何時異常偏高？ | 穩健 z 分數標記事件、區分局部與區域、列出相關因子與最相似的歷史事件，可篩選並下載 CSV |
+| 情境模擬 | 條件改變會怎樣？ | 拖動目前 AQI、PM2.5、風速等條件，看下一小時預測與各條件的影響；敏感度掃描 |
+| 模型監控 | 預報值得相信嗎？ | 各時距誤差對兩個基準、80% 區間實際覆蓋率、上游特徵的幫助、資料漂移 |
+| 兩地規劃 | 出發地與目的地都好的時段？ | 兩地預測都符合門檻的共同時段，可把區間上界納入條件，並下載 CSV |
+| 資料可信度 | 資料從哪裡來？ | 來源、涵蓋範圍、瀏覽器端完整性驗證、方法與限制 |
 
-- **空品總覽**：開頭是「現在 → 未來 24 小時」看板，每個地點一條逐時色帶（色塊依預報中位數 P50 的 AQI 分級，上緣細條依 P90），另有地圖與各地點目前 AQI
-- **地點頁**：過去 48 小時走勢與未來 24 小時預報、80% 預測區間（P10–P90），以及出門時段規劃；只採用尚未開始的預報時段
-- **時序關聯**：比較各地點扣除時段基準後的 PM2.5 變化順序，可逐時回放
-- **異常事件**：以中位數與 MAD 的穩健 z 分數標記異常，依高峰前後是否有至少 2 個其他地點也異常區分局部與區域事件（篩選鈕顯示各類筆數），並列出相關因子
-- **情境模擬**：拖動目前 AQI、PM2.5、風速等條件，看下一小時 AQI 預測與各輸入的影響；敏感度掃描預設顯示影響最大的條件
-- **模型監控**：依時間切分訓練、校準與測試資料，和「維持現狀」「同時段典型值」兩個基準比較各時距誤差，檢查 80% 區間的實際覆蓋率，並追蹤資料漂移
-- **資料可信度**：每個資料檔都在瀏覽器以 SHA-256 對照 manifest
+地點、門檻、時長等設定都寫在網址裡，可以直接分享；每張圖表都附可展開的資料表。
 
 ## 畫面
 
@@ -50,21 +85,44 @@
 | **模型監控** | |
 | ![模型監控畫面](docs/screenshots/model-monitoring.png) | |
 
-截圖取自正式網站的 CAMS 模型估算資料。改版上線後在 `web/` 執行 `npm run screenshots` 即可重拍，截圖清單在 `docs/screenshots/shots.json`。
+截圖取自正式網站的真實模型資料。改版上線後在 `web/` 執行 `npm run screenshots` 即可重拍，截圖清單在 `docs/screenshots/shots.json`。
 
-## 正式資料
+## 方法摘要
+
+完整說明與模型卡見[方法說明](docs/METHODS.md)。
+
+| 主題 | 作法 |
+| --- | --- |
+| 時間切分 | 依時間順序切成訓練 70%、校準 15%、測試 15%；標準化參數、氣候值與上游關係只由訓練期決定 |
+| 機率預報 | 每個時距（1–24 小時）各一個 ridge 迴歸，直接多步預測；P50 就是模型的預報值 |
+| 預測區間 | P10／P90 = P50 ± 校準期絕對殘差的保形分位數（分割式保形預測）；作法以滾動重切比較後選定，見[區間作法的選擇](docs/METHODS.md#區間作法的選擇) |
+| 評估 | 測試期 MAE 對「持續性」與「訓練期氣候值」兩個基準；80% 區間的實際覆蓋率每次建置重算 |
+| 異常偵測 | 每個地點 × 時段以中位數與 MAD 算 PM2.5 穩健 z 分數，超過門檻即標記；高峰前後 2 小時內有至少 2 個其他地點也異常則為區域事件 |
+| 時序關聯 | 扣除「地點 × 時段」典型值後計算 1–12 小時落後互相關；只呈現相關，不推論傳播或因果 |
+| 情境模擬 | 瀏覽器端的線性 ridge 模型；係數以 JSON 匯出，不載入任何可執行的序列化模型 |
+
+## 資料來源
 
 | 來源 | 內容 | 更新 |
 | --- | --- | --- |
-| [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)（免註冊） | CAMS Global 模型的 US AQI、PM2.5、PM10、臭氧、一氧化碳 | 每天 4 次，排程於台北時間 01:41、07:41、13:41、19:41（GitHub 排程常會延後開始） |
+| [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)（免註冊、免 API key） | CAMS Global 模型的 US AQI、PM2.5、PM10、臭氧、一氧化碳 | 每天 4 次，排程於台北時間 01:41、07:41、13:41、19:41（GitHub 排程常會延後開始） |
 | [Open-Meteo Forecast API](https://open-meteo.com/en/docs) | 10 公尺風速與風向 | 同上 |
 
-- CAMS Global 約 45 公里網格、原生每 3 小時資料，約每 12 小時更新；API 逐時輸出含插值，時序關聯與一小時預報的短期結果要留意這點。
-- 預報：每個時距（1–24 小時）各一個 ridge 迴歸。P50 是模型的預報值本身；P10／P90 是往上下各加減校準期預報誤差絕對值的保形分位數（分割式保形預測）。作法的比較與取捨見[方法說明](docs/METHODS.md#區間作法的選擇)。
-- 這是模型估算，不是環境部測站實測或即時健康警示。正式部署以嚴格模式驗證公開來源；合成資料只用於測試與預覽。
-- Open-Meteo 免費使用限非商業用途，依 CC BY 4.0 標示 Open-Meteo 與 CAMS；使用條款見[官方說明](https://open-meteo.com/en/terms)。
+- CAMS Global 約 45 公里網格、原生每 3 小時一筆、約每 12 小時更新；API 逐時輸出含插值，短期的時序關聯與一小時預報要留意這點。
+- AQI 為 API 提供的美國 EPA AQI，數值與環境部測站公告不可直接視為相同。
+- Open-Meteo 免費使用限非商業用途；依 CC BY 4.0 標示 Open-Meteo 與 CAMS，使用條款見[官方說明](https://open-meteo.com/en/terms)。
+- 範例模式使用固定種子的合成資料，只用於測試與 PR 預覽，正式網站不會使用。
 
-## 工程重點
+## 技術架構
+
+| 層 | 技術 |
+| --- | --- |
+| 資料流程 | Python 3.12、pandas、NumPy、requests；ridge 迴歸與保形區間自行實作，不依賴機器學習框架 |
+| 網站 | React 19、TypeScript 5.9、Vite 8；純靜態輸出，無後端、無第三方執行期請求 |
+| 圖表 | 自製 SVG 圖表元件（含可展開的資料表），只用 d3-scale／d3-shape 計算比例尺與線條路徑 |
+| 測試 | pytest、Vitest、Playwright、axe-core |
+| 品質與安全 | ruff、bandit、pip-audit、npm audit、gitleaks、Dependabot |
+| 部署 | GitHub Actions、GitHub Pages |
 
 ```mermaid
 flowchart LR
@@ -75,62 +133,158 @@ flowchart LR
   P --> R["異常、時序關聯、情境模擬"]
   M --> E["匯出 JSON<br/>manifest.json（各檔 SHA-256）<br/>provenance.json（輸入 SHA-256）"]
   R --> E
-  E --> G["GitHub Pages 工作流程<br/>每天 4 次排程與 main 推送<br/>建置 → 體積預算 → 正式資料 E2E → 部署 → 線上煙霧測試"]
+  E --> G["GitHub Pages 工作流程<br/>每天 4 次排程與 main 推送<br/>建置 → 體積預算 → 正式資料 E2E → 部署 → 線上檢查"]
   G --> B["瀏覽器<br/>Web Crypto 重算 SHA-256 並比對 manifest"]
-  C["CI 關卡（PR 與 main）<br/>pytest 分析覆蓋率 ≥ 90%、匯出可重現<br/>typecheck、lint、vitest 覆蓋率、E2E 與無障礙<br/>gitleaks、bandit、ruff、pip-audit、npm audit"] -.-> G
+  C["CI 關卡（PR 與 main）<br/>pytest 覆蓋率 ≥ 90%、匯出可重現<br/>typecheck、lint、vitest 覆蓋率、E2E 與無障礙<br/>gitleaks、bandit、ruff、pip-audit、npm audit"] -.-> G
 ```
 
-- **不回退、不造假**：正式建置以 `--require-api` 執行，公開來源失敗就停止，不讀舊 CSV、不改用合成資料；合成 fixture 只用於測試與 PR 預覽。來源數值另有寬鬆的合理上限（PM2.5 1,500、PM10 3,000、臭氧 1,200、一氧化碳 60,000 μg/m³），超出就拒絕發布，但沙塵暴這類真實極端值仍可通過。
-- **撐過暫時性逾時**：Open-Meteo 偶爾會慢上一兩分鐘。單次請求等 20 秒連線、60 秒讀取並重試 3 次；部署流程與 PR 的真實資料檢查再整段重抓最多 3 次（間隔 90 秒）。全部失敗才停止，網站維持上一個好版本。
-- **嚴守時間邊界**：前處理只向前填補最多 3 小時，不借用未來值；標準化參數、氣候值與預報用的上游關係都只由訓練期決定，並有測試確認改動未來資料不影響訓練結果。
-- **區間誠實而非好看**：P50 是 ridge 點預測，不加校準期偏差位移；P10／P90 用校準期絕對殘差的保形分位數。作法以滾動重切比較後選定（見[方法說明](docs/METHODS.md#區間作法的選擇)），覆蓋率每次建置重新計算，未達目標就照實標示。
-- **一定要贏過簡單基準**：各時距 MAE 和持續性、訓練期氣候值兩個基準在同一批測試樣本上比較，輸給基準的時距也照列。
-- **資料與部署可驗證**：每個匯出檔的 SHA-256 寫進 manifest，瀏覽器載入時逐一比對；部署後再比對線上 `deployment.json` 記錄的原始碼版本，以及 index.html、JS、CSS 與每個資料檔的雜湊。
-- **Python 與瀏覽器一致**：出門規劃與情境模擬在瀏覽器端計算，以 parity 案例比對 Python 實作的結果。
-- **慢手機也先看到東西**：`index.html` 內建靜態的載入畫面（品牌加載入中骨架），CSS 一到就繪製，不必等 JavaScript 下載完。模擬手機（CPU 慢 4 倍、1.6 Mbps、延遲 150 ms）的對照測試中，首次繪製從約 2.6 秒降到約 1.0 秒，版面位移維持 0；這是模擬條件，實機會有出入。
-- **出問題時說人話**：每個資料檔最多等 20 秒，逾時會明說；網站每天部署 4 次，開著舊分頁的人切換頁面時會看到「網站剛更新過，請重新載入」，不會看到英文技術訊息。
-- **鍵盤與讀屏友善**：切換地點後焦點留在切換器；在手機上點異常事件時，焦點會移到下方的詳情；情境模擬拖動滑桿時只朗讀預測結果，不重複朗讀整個面板；「跳到主要內容」連結在新分頁開啟時仍停在同一頁。網址帶了沒有事件的地點時，異常事件頁會顯示全部事件並說明原因，而不是一張空清單。E2E 以 axe 檢查 WCAG 2.2 AA 規則，嚴重與重大違規必須為 0。
-- **介面細節不加負擔**：每個頁面有自己的線條 icon，側欄、底部分頁列與首頁導覽卡共用；icon 是自繪的內嵌 SVG，不加套件也不多發請求（首屏 JS 約多 1 KB），而且只當裝飾，意思仍由文字傳達。各分析頁標題的小標籤也帶著該頁 icon，「怎麼讀」說明前有書本圖示，開新分頁的外部連結帶外連記號，可展開的卡片用會旋轉的箭頭。首頁摘要卡頂端的色條依該地點的 AQI 等級上色；異常事件清單只在上下還有事件時讓邊緣漸淡，不支援的瀏覽器維持原樣。
-- **main 受保護**：只能經 pull request 合併，且須通過 9 項必要檢查（Python 與網站測試、真實資料整合、相依套件與密鑰掃描、Windows 啟動器、建置），不允許刪除或強制覆寫。
+### 專案結構
 
-Python 資料流程、React、TypeScript 與 Vite，GitHub Pages 提供靜態展示。介面是「天氣 App × 實驗筆記」：首頁先看現在到未來 24 小時，分析頁以編號章節呈現（一句由資料算出的重點、圖表、「怎麼讀」說明）。導覽依寬度切換：1200px 以上為左側目錄欄，641–1199px 為頂部導覽列，手機為附 icon 的底部分頁列。設計原則見 [DESIGN.md](DESIGN.md)，方法與限制見[方法說明](docs/METHODS.md)。
+```text
+aqi-anomaly-dashboard/
+├── run_all.py               # 資料流程入口：抓取 → 前處理 → 分析 → 匯出 JSON
+├── run_project.bat          # Windows 一鍵驗證／預覽
+├── config.yaml              # 隨機種子、範例與 API 模式設定
+├── config/stations.yaml     # 測站座標登錄（含來源與驗證日期）
+├── src/
+│   ├── fetch_open_meteo.py  # 公開 API 抓取與驗證（逾時、重試、合理範圍）
+│   ├── preprocess.py        # 前處理與時間邊界
+│   ├── analytics/           # 預報、保形區間、異常、時序關聯、情境模擬、漂移
+│   ├── export_web.py        # 匯出網站 JSON、manifest 與 provenance
+│   └── release_guard.py     # 公開發布前的檔案與密鑰檢查
+├── tests/                   # pytest
+├── web/                     # React 網站
+│   ├── src/routes/          # 各頁面
+│   ├── src/components/      # 共用元件（導覽、圖表、icon、狀態畫面）
+│   ├── src/lib/             # 路由、資料載入與驗證、瀏覽器端計算
+│   ├── e2e/                 # Playwright 測試
+│   └── scripts/             # 體積預算、重拍截圖
+├── docs/                    # 方法、資料契約、部署、驗收與截圖
+└── .github/workflows/       # quality、security、pages
+```
 
-## 本機執行與驗證
+## 快速開始
 
-需求：Python 3.12、Node.js 22。
+需求：Python 3.12、Node.js 22。不需要任何 API key。
 
 ```bash
+# 1. 安裝 Python 套件（使用鎖定版本）
 python -m pip install -r requirements.txt -c requirements-lock-py312.txt
+
+# 2. 產生資料：範例模式（固定種子、可重現、離線可用）
 python run_all.py --mode sample
-cd web && npm ci && npm run dev
+#    或抓取真實公開資料（抓不到就失敗，不會改用範例資料）
+python run_all.py --mode api --require-api
+
+# 3. 啟動網站
+cd web
+npm ci
+npm run dev
 ```
 
-公開模型資料使用 `python run_all.py --mode api --require-api`。
+資料流程會把網站用的 JSON 寫到 `web/public/data/`；這些產出檔不進版本控制。
 
-### 一次跑完所有關卡
+### Windows 一鍵驗證
 
 ```bash
 run_project.bat --validate
 ```
 
-Windows 上的單一指令：用範例資料跑完整資料流程，接著 pytest、bandit、ruff、pip-audit，以及網站的 typecheck、lint、vitest 覆蓋率、建置與體積預算，最後不啟動網站。不帶參數則建置後在 `http://127.0.0.1:4173` 開啟預覽。
+用範例資料跑完整資料流程，接著 pytest、bandit、ruff、pip-audit，以及網站的 typecheck、lint、vitest 覆蓋率、建置與體積預算，最後不啟動網站。不帶參數則建置後在 `http://127.0.0.1:4173` 開啟預覽。
 
-### 網站測試
+## 測試
 
-```bash
-cd web
-npm run typecheck && npm run lint && npm run coverage   # 型別、lint、單元測試
-npm run build && npm run size                           # 建置與體積預算（首屏 JS ≤ 200 KB gzip）
-npm run e2e                                             # Playwright：功能、版面與無障礙（需先 build）
-```
+| 層 | 指令 | 內容 |
+| --- | --- | --- |
+| Python | `python -m pytest` | 134 項：分析邏輯、時間邊界、API 驗證與重試、匯出、發布檢查、工作流程設定；分析與匯出覆蓋率須 ≥ 90% |
+| 單元測試 | `cd web && npm run coverage` | 76 項：路由、資料驗證、圖表版面、焦點管理等；覆蓋率門檻 85%（分支 75%） |
+| 型別與風格 | `npm run typecheck && npm run lint` | TypeScript 嚴格檢查、ESLint |
+| 體積預算 | `npm run build && npm run size` | 首屏 JS ≤ 200 KB gzip、首屏資料 ≤ 800 KB |
+| E2E | `npm run e2e`（需先 build） | 38 個情境 × 4 種裝置（桌面淺色、桌面深色、平板、手機）＝ 152 項：使用流程、版面、效能、CSP、axe 無障礙 |
 
-E2E 在桌面（淺色與深色偏好）、平板與手機四種設定下執行。本機用範例資料時，`production-data.spec.ts` 會失敗，這是預期的：它要求真實的 Open-Meteo 資料，由 CI 以公開 API 資料執行。
+測試項數為撰寫時的數字，會隨功能增減。
 
-E2E 預設使用 4183 埠（刻意避開 Vite 預覽的 4173），而且本機會沿用已在該埠執行的伺服器。如果那個埠被其他程式占用，測試會連到錯的網站而大量失敗（資料檔回傳 HTML）。這時改用其他埠：
+**本機跑 E2E 的兩個注意事項**
+
+- 本機只有範例資料時，`production-data.spec.ts` 會失敗，這是預期的：它要求真實的 Open-Meteo 資料，由 CI 以公開 API 資料執行。
+- E2E 預設使用 4183 埠（刻意避開 Vite 預覽的 4173），而且本機會沿用已在該埠執行的伺服器。如果那個埠被其他程式占用，測試會連到錯的網站而大量失敗（資料檔回傳 HTML）。這時改用其他埠：
 
 ```bash
 E2E_PORT=4199 npm run e2e                 # macOS / Linux / Git Bash
 $env:E2E_PORT="4199"; npm run e2e         # PowerShell
 ```
 
-測試與部署說明見[資料契約](docs/data-contract.md)、[GitHub Pages](docs/GITHUB_PAGES.md)及[部署指南](docs/deployment.md)。
+## 部署與自動更新
+
+`Static Pages` 工作流程在 `main` 有新提交時，以及每天 4 次排程時執行：
+
+1. 以嚴格模式抓取 Open-Meteo 資料。失敗會等 90 秒整段重抓，最多 3 次。
+2. 跑完整資料流程並建置網站，檢查體積預算。
+3. 用剛抓到的真實資料跑 `production-data.spec.ts`。
+4. 把原始碼版本與 index.html、JS、CSS、每個資料檔的雜湊寫進 `deployment.json`，部署到 GitHub Pages。
+5. 線上檢查：確認資料來源標示、原始碼版本與每個檔案的雜湊都和這次部署相符。
+
+任何一步失敗都不會發布，網站維持上一個成功的版本。設定細節見 [GitHub Pages](docs/GITHUB_PAGES.md) 與[部署指南](docs/deployment.md)。
+
+## 工程細節
+
+**資料正確性**
+
+- **不回退、不造假**：正式建置以 `--require-api` 執行，公開來源失敗就停止，不讀舊 CSV、不改用合成資料。來源數值有寬鬆的合理上限（PM2.5 1,500、PM10 3,000、臭氧 1,200、一氧化碳 60,000 μg/m³），超出就拒絕發布，但沙塵暴這類真實極端值仍可通過。
+- **嚴守時間邊界**：前處理只向前填補最多 3 小時，不借用未來值；並有測試確認改動未來資料不會影響訓練結果。
+- **區間誠實而非好看**：P50 不加校準期偏差位移；覆蓋率每次建置重新計算，未達目標就照實標示。
+- **Python 與瀏覽器一致**：出門規劃與情境模擬在瀏覽器端計算，以 parity 案例比對 Python 實作的結果。
+
+**可靠性**
+
+- **撐過暫時性逾時**：單次請求等 20 秒連線、60 秒讀取並重試 3 次；部署流程與 PR 的真實資料檢查再整段重抓最多 3 次。
+- **出問題時說人話**：每個資料檔最多等 20 秒，逾時會明說；開著舊分頁的人在網站更新後切換頁面，會看到「網站剛更新過，請重新載入」，而不是英文技術訊息。
+
+**前端體驗**
+
+- **慢手機也先看到東西**：`index.html` 內建靜態的載入畫面，CSS 一到就繪製。模擬手機（CPU 慢 4 倍、1.6 Mbps、延遲 150 ms）的對照測試中，首次繪製從約 2.6 秒降到約 1.0 秒，版面位移維持 0；這是模擬條件，實機會有出入。
+- **鍵盤與讀屏友善**：切換地點後焦點留在切換器；手機上點異常事件時，焦點移到下方的詳情；情境模擬拖動滑桿時只朗讀預測結果；「跳到主要內容」連結在新分頁開啟時仍停在同一頁。E2E 以 axe 檢查 WCAG 2.2 AA 規則，嚴重與重大違規必須為 0。
+- **網址帶錯也不會一片空白**：網址帶了沒有事件的地點時，異常事件頁會顯示全部事件並說明原因。
+- **介面細節不加負擔**：每個頁面有自己的線條 icon，側欄、手機底部分頁列、首頁導覽卡與分析頁標題共用；icon 是自繪的內嵌 SVG，不加套件也不多發請求，而且只當裝飾，意思仍由文字傳達。首頁摘要卡頂端的色條依該地點的 AQI 等級上色；異常事件清單只在上下還有事件時讓邊緣漸淡。
+- **導覽依寬度切換**：1200px 以上為左側目錄欄，641–1199px 為頂部導覽列，手機為附 icon 的底部分頁列。介面風格是「天氣 App × 實驗筆記」，設計規則見 [DESIGN.md](DESIGN.md)。
+
+**安全**
+
+- 靜態網站帶嚴格的 Content-Security-Policy，沒有內嵌 script，執行期不向第三方發出請求；CSV 匯出會中和試算表公式。
+- GitHub Actions 只有唯讀權限（部署工作例外），所有 action 都釘在完整的 commit SHA，並有相依套件稽核、靜態分析與 Git 歷史密鑰掃描。
+
+## 限制
+
+- 模型格點不是地面測站，解析度約 45 公里；CAMS 原生 3 小時一筆，API 逐時輸出含插值。
+- 情境模擬是條件相關的線性模型，不代表因果；調整滑桿不會改變真實大氣。
+- 時序關聯只呈現資料的先後相關，不能證明污染傳播或因果。
+- 80% 區間是經驗估計，實際覆蓋率可能低於 80%；網站會照實顯示。
+- 只涵蓋四個地點，不是全台即時空品服務。
+
+## 文件索引
+
+| 文件 | 內容 |
+| --- | --- |
+| [docs/METHODS.md](docs/METHODS.md) | 方法說明與模型卡 |
+| [docs/data-contract.md](docs/data-contract.md) | 資料來源契約與欄位 |
+| [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) | 驗收規格（功能、效能、無障礙、安全） |
+| [docs/GITHUB_PAGES.md](docs/GITHUB_PAGES.md) | GitHub Pages 設定 |
+| [docs/deployment.md](docs/deployment.md) | 部署 |
+| [docs/operations-checklist.md](docs/operations-checklist.md) | 更新與發布檢查 |
+| [DESIGN.md](DESIGN.md) | 介面設計規則 |
+| [SECURITY.md](SECURITY.md) | 安全政策與漏洞回報 |
+
+## 參與開發
+
+1. 從 `main` 開新分支，完成修改。
+2. 提交前在本機跑過相關測試（Windows 可用 `run_project.bat --validate` 一次跑完）。
+3. 開 pull request。`main` 受保護：只能經 PR 合併，分支須跟上最新的 `main`，並通過 9 項必要檢查（Python 與網站測試、真實資料整合、相依套件與密鑰掃描、Windows 啟動器、建置）；不允許刪除或強制覆寫。
+
+修改網站外觀後，記得在 `web/` 執行 `npm run screenshots` 更新 README 截圖。
+
+## 安全性、授權與致謝
+
+- **安全性**：請透過 GitHub 的私人漏洞回報功能回報問題，不要在公開 issue 貼出金鑰或個資；詳見 [SECURITY.md](SECURITY.md)。
+- **授權**：程式碼以 [MIT License](LICENSE) 釋出。資料來自 Open-Meteo 與 CAMS，另依其 CC BY 4.0 條款與非商業使用限制；設計參考的授權聲明見下方。
+- **資料**：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0）與 [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/) 的 CAMS Global 預報。
+- **設計參考**：版面與字體規則改編自 [awesome-design-md](https://github.com/VoltAgent/awesome-design-md)（MIT），授權聲明見 [THIRD_PARTY_DESIGN_NOTICES.txt](THIRD_PARTY_DESIGN_NOTICES.txt)。
