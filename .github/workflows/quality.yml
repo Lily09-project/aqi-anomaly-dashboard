@@ -172,7 +172,21 @@ jobs:
           python -m pip install -r requirements.txt -c requirements-lock-py312.txt
           python -m pip check
       - name: Fetch and process real public data without credentials
-        run: python run_all.py --mode api --require-api
+        shell: bash
+        # Same policy as the Pages build: Open-Meteo sometimes stalls for a minute or two, so rerun the
+        # whole strict fetch before failing the check.
+        run: |
+          for attempt in 1 2 3; do
+            if python run_all.py --mode api --require-api; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::Open-Meteo fetch attempt $attempt failed; retrying in 90 s"
+              sleep 90
+            fi
+          done
+          echo "::error::Open-Meteo data unavailable after 3 attempts"
+          exit 1
       - name: Confirm the published dataset is source-backed
         run: |
           python - <<'PY'

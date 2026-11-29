@@ -85,6 +85,18 @@ test.describe("review regressions", () => {
     await expect(page).toHaveURL(/#\/model$/);
   });
 
+  test("each analysis page header repeats its navigation icon, and external links are marked", async ({ page }) => {
+    for (const route of ["/propagation", "/anomalies", "/whatif", "/model", "/planner", "/data"]) {
+      await openRoute(page, route);
+      await expect(page.locator(".page-head .eyebrow svg.icon")).toHaveCount(1);
+      await expect(page.locator(".page-head .eyebrow svg.icon")).toHaveAttribute("aria-hidden", "true");
+    }
+    // /data is the last page opened: its source links open a new tab and carry the external-link mark.
+    const external = page.locator('ul.sources a[target="_blank"]').first();
+    await expect(external).toBeVisible();
+    expect(await external.evaluate((a) => getComputedStyle(a, "::after").maskImage || getComputedStyle(a, "::after").webkitMaskImage)).toContain("data:image/svg+xml");
+  });
+
   test("the replay button is labelled play/pause without also being a pressed toggle", async ({ page }) => {
     await openRoute(page, "/propagation");
     const play = page.getByRole("button", { name: "播放" });

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useDataset, useDocumentTitle, useNow, useRoute } from "../app/hooks";
 import { Chapter, PageHead } from "../components/Chapter";
+import { PAGE_ICON } from "../components/pageIcons";
 import { ChartFrame, Legend, MultiLine, type LegendItem, type Series } from "../components/charts";
 import { DataTime, STALE_AFTER_HOURS, StaleNotice } from "../components/Freshness";
 import { ScrollRegion } from "../components/ScrollRegion";
@@ -275,7 +276,7 @@ export default function Planner({ route }: { route: PlannerRoute }) {
   const provenance = useDataset("provenance.json");
   return (
     <div className="page stack">
-      <PageHead kicker="出門規劃 · 兩地共同時段" title="兩地出門規劃">
+      <PageHead icon={PAGE_ICON.planner} kicker="出門規劃 · 兩地共同時段" title="兩地出門規劃">
         <p className="lede">選兩個地點與活動時數，找出兩地預報都不超過 AQI 門檻的共同時段；改用預測區間上界判讀會更保守。</p>
       </PageHead>
       <Gate<[Overview, Provenance]> states={[data, provenance]}>

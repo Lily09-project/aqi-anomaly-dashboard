@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { Chapter, PageHead } from "../components/Chapter";
+import { PAGE_ICON } from "../components/pageIcons";
 import { ArrivalStrips, ChartFrame, TaiwanMap } from "../components/charts";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { EmptyState, Gate } from "../components/States";
@@ -201,7 +202,7 @@ function PropagationView({ overview, propagation, frame }: { overview: Overview;
 
   return (
     <div className="stack">
-      <PageHead kicker="空間分析" title="空品時序關聯">
+      <PageHead icon={PAGE_ICON.propagation} kicker="空間分析" title="空品時序關聯">
         <p className="lede">比較扣除時段基準後的 PM2.5 變化順序。模型原始資料每 3 小時一次，中間時點為插值；相關不代表污染路徑或預警。</p>
       </PageHead>
 

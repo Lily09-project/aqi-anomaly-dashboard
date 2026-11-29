@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import { LoaderContext, useDataset, useDocumentTitle } from "../app/hooks";
 import { IntegrityError } from "../lib/data";
 import { Chapter, PageHead } from "../components/Chapter";
+import { PAGE_ICON } from "../components/pageIcons";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { Gate } from "../components/States";
 import { formatDay, formatPercent } from "../lib/format";
@@ -47,7 +48,7 @@ function Trust({ provenance, anomalies, propagation }: { provenance: Provenance;
   const v = anomalies.validation;
   return (
     <div className="stack">
-      <PageHead kicker="資料工程" title="資料可信度">
+      <PageHead icon={PAGE_ICON.data} kicker="資料工程" title="資料可信度">
         <p className="lede">
           {provenance.is_simulated
             ? "展示站使用可重現的合成資料：每次重跑都得到位元組完全相同的結果，而且我們知道「正確答案」，所以能檢查每個分析方法是否真的找得到它。"
