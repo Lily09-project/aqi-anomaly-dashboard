@@ -51,7 +51,21 @@ jobs:
         run: python run_all.py --mode sample
       - name: Fetch public CAMS model data for production site
         if: github.event_name != 'pull_request'
-        run: python run_all.py --mode api --require-api
+        shell: bash
+        # Open-Meteo sometimes stalls for a minute or two. Each attempt already retries single requests;
+        # wait and rerun the whole fetch before giving up. A failure still publishes nothing.
+        run: |
+          for attempt in 1 2 3; do
+            if python run_all.py --mode api --require-api; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::Open-Meteo fetch attempt $attempt failed; retrying in 90 s"
+              sleep 90
+            fi
+          done
+          echo "::error::Open-Meteo data unavailable after 3 attempts; keeping the last published site"
+          exit 1
       - name: Build static site
         working-directory: web
         run: |
@@ -77,8 +91,14 @@ jobs:
           from pathlib import Path
 
           root = Path("web/dist")
-          files = [root / "index.html", *sorted((root / "assets").glob("*.js")), *sorted((root / "assets").glob("*.css"))]
+          files = [
+              root / "index.html",
+              *sorted((root / "assets").glob("*.js")),
+              *sorted((root / "assets").glob("*.css")),
+              *sorted((root / "data").glob("*.json")),
+          ]
           assert len(files) > 1 and all(path.is_file() for path in files)
+          assert (root / "data" / "manifest.json") in files, "data files must be recorded for the live check"
           payload = {
               "source_sha": os.environ["GITHUB_SHA"],
               "files": {path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in files},
@@ -164,10 +184,16 @@ jobs:
                   deployed = json.loads(fetch("deployment.json"))
                   assert deployed["source_sha"] == expected, "Public source revision does not match this deployment"
                   assert "index.html" in deployed["files"] and len(deployed["files"]) > 1
+                  assert "data/manifest.json" in deployed["files"], "deployment.json does not record the data files"
                   for path, digest in deployed["files"].items():
-                      assert path == "index.html" or (path.startswith("assets/") and ".." not in path and path.endswith((".js", ".css"))), path
+                      assert ".." not in path, path
+                      assert (
+                          path == "index.html"
+                          or (path.startswith("assets/") and path.endswith((".js", ".css")))
+                          or (path.startswith("data/") and path.endswith(".json"))
+                      ), path
                       assert hashlib.sha256(fetch(path)).hexdigest() == digest, "Public asset mismatch: " + path
-                  print("Verified public source revision and asset digests:", expected)
+                  print("Verified public source revision, asset and data digests:", expected)
                   break
               except Exception:
                   if attempt == 5:

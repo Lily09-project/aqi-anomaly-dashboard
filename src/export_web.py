@@ -293,7 +293,8 @@ def build_provenance(cleaned: pd.DataFrame, config: dict[str, Any], sample_dir: 
         "range": {"start": _iso(frame["datetime"].min()), "end": _iso(frame["datetime"].max())},
         "stations": int(frame["site_name"].nunique()),
         "rows": int(source_rows),
-        "completeness": _num(source_rows / expected, 4) if expected else None,
+        # The API row count can exceed the rows kept after preprocessing; completeness is a share, never above 1.
+        "completeness": _num(min(source_rows / expected, 1.0), 4) if expected else None,
         "input_sha256": metadata.get("data_file_sha256"),
         "schema_sha256": metadata.get("schema_sha256"),
         "injected_events_file": "data/sample/injected_events.csv" if not modelled and bool(metadata.get("is_simulated_data", True)) and (sample_dir / "injected_events.csv").exists() else None,
