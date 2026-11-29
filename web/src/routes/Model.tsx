@@ -1,5 +1,6 @@
 import { useDataset, useDocumentTitle } from "../app/hooks";
 import { Chapter, PageHead } from "../components/Chapter";
+import { PAGE_ICON } from "../components/pageIcons";
 import { ChartFrame, Legend, MultiLine, type Series } from "../components/charts";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { Gate } from "../components/States";
@@ -53,7 +54,7 @@ function ModelView({ model }: { model: Model }) {
 
   return (
     <div className="stack">
-      <PageHead kicker="模型治理" title="模型監控">
+      <PageHead icon={PAGE_ICON.model} kicker="模型治理" title="模型監控">
         <p className="lede">
           一個預報值不值得相信，要看它在沒看過的資料上表現如何。資料依時間切成訓練（至 {formatDay(model.split.train_end)}）、校準（至{" "}
           {formatDay(model.split.calibration_end)}）與測試（至 {formatDay(model.split.test_end)}）三段，下面所有數字都來自測試期。

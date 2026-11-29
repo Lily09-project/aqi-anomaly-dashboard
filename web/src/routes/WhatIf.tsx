@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useDataset, useDocumentTitle } from "../app/hooks";
 import { Chapter, PageHead } from "../components/Chapter";
+import { PAGE_ICON } from "../components/pageIcons";
 import { ChartFrame, DivergingBars, MultiLine } from "../components/charts";
 import { Gate } from "../components/States";
 import { categoryOf, defaultInputs, mostInfluentialInput, predictWhatIf, whatIfContributions } from "../lib/air";
@@ -272,7 +273,7 @@ export default function WhatIfPage() {
   const overview = useDataset("overview.json");
   return (
     <div className="page stack">
-      <PageHead kicker="瀏覽器端模型" title="情境模擬：哪些條件推動下一小時的 AQI？">
+      <PageHead icon={PAGE_ICON.whatif} kicker="瀏覽器端模型" title="情境模擬：哪些條件推動下一小時的 AQI？">
         <p className="lede">拖動條件滑桿，查看下一小時 AQI 預測與各項輸入的影響。模型資料包含三小時模型時點間的逐時插值；結果反映資料關聯，不代表因果。</p>
       </PageHead>
       <Gate<[WhatIf, Overview]> states={[model, overview]}>{(m, o) => <Simulator model={m} overview={o} />}</Gate>

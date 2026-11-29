@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { Chapter, PageHead } from "../components/Chapter";
+import { PAGE_ICON } from "../components/pageIcons";
 import { ChartFrame, DivergingBars, Legend, MultiLine, type Series } from "../components/charts";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { EmptyState, Gate } from "../components/States";
@@ -224,7 +225,7 @@ function AnomaliesView({ data, id, station: requestedStation, kind }: Props & { 
 
   return (
     <div className="stack">
-      <PageHead kicker="異常偵測 · 相關因子" title="異常事件與相關因子">
+      <PageHead icon={PAGE_ICON.anomalies} kicker="異常偵測 · 相關因子" title="異常事件與相關因子">
         <p className="lede">
           每個地點、每個時段各自的「正常範圍」不同。我們用中位數與 MAD 算出 PM2.5 的穩健 z 分數，超過 {data.threshold} 就標記為異常；高峰前後 {data.regional_window_hours} 小時內若有至少 {REGIONAL_MIN_OTHER_STATIONS} 個其他地點也異常，標為區域事件，否則為局部事件。
         </p>

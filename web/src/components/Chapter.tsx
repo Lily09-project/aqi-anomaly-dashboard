@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { Icon, type IconName } from "./Icon";
 
 /**
  * One section of an analysis page, read in a fixed order:
@@ -58,11 +59,14 @@ export function Chapter({
   );
 }
 
-/** Shared header for the analysis pages. */
-export function PageHead({ kicker, title, children }: { kicker: ReactNode; title: string; children?: ReactNode }) {
+/** Shared header for the analysis pages; `icon` repeats the page's navigation icon in the eyebrow. */
+export function PageHead({ kicker, title, icon, children }: { kicker: ReactNode; title: string; icon?: IconName; children?: ReactNode }) {
   return (
     <header className="page-head">
-      <span className="eyebrow">{kicker}</span>
+      <span className="eyebrow">
+        {icon && <Icon name={icon} size={14} />}
+        {kicker}
+      </span>
       <h1>{title}</h1>
       {children}
     </header>
