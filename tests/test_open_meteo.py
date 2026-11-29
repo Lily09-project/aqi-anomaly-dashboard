@@ -222,6 +222,24 @@ def test_open_meteo_still_rejects_non_numeric_values(tmp_path):
         assert saved["status"] == "fallback"
 
 
+def test_open_meteo_rejects_implausibly_high_values_without_publication(tmp_path):
+    """A glitching upstream must not publish; each value sits just above its plausibility bound."""
+    for case, field, value in (("pm25", "pm2_5", 1501), ("pm10", "pm10", 3001), ("ozone", "ozone", 1201), ("co", "carbon_monoxide", 60001)):
+        result, output, saved = _fetch_with_nulls(tmp_path / case, [(1, "air", field, [50], value)])
+        assert result is None, case
+        assert not output.exists(), case
+        assert saved["status"] == "fallback", case
+
+
+def test_open_meteo_keeps_real_extremes_inside_the_bounds(tmp_path):
+    """A severe dust episode is real data: values at the bound still publish."""
+    result, output, _ = _fetch_with_nulls(tmp_path, [(1, "air", "pm10", [50], 3000), (1, "air", "pm2_5", [50], 1500)])
+    assert result == output
+    frame = pd.read_csv(output)
+    assert frame["pm10"].max() == 3000
+    assert frame["pm25"].max() == 1500
+
+
 def test_open_meteo_requests_today_and_keeps_only_started_hours(tmp_path):
     """The archive must reach the current hour, or the 24-hour forecast starts at
     yesterday 23:00 and is mostly in the past by the time the daily build runs."""
@@ -301,4 +319,4 @@ def test_open_meteo_request_retry_boundary(monkeypatch, failure):
         assert len(calls) == 2
     assert all(response.closed for response in responses)
     assert all(call["allow_redirects"] is False for _, call in calls)
-    assert all(call["timeout"] == (12, 40) for _, call in calls)
+    assert all(call["timeout"] == open_meteo.REQUEST_TIMEOUT == (20, 60) for _, call in calls)
