@@ -3,6 +3,7 @@
 [![Quality Gate](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/quality.yml)
 [![Security](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/security.yml)
 [![Static Pages](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/pages.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 臺灣空品預報、異常偵測與情境分析網站。用臺北、臺中、高雄、花蓮四個 CAMS 模型格點回答三件事：**現在哪裡空氣最差、未來 24 小時可能多糟（附 80% 預測區間）、哪些時段異常偏高，以及當時哪些因子一起偏離。** 資料每天自動更新 4 次，全部在瀏覽器端呈現，不需要後端伺服器。
 
@@ -284,6 +285,6 @@ $env:E2E_PORT="4199"; npm run e2e         # PowerShell
 ## 安全性、授權與致謝
 
 - **安全性**：請透過 GitHub 的私人漏洞回報功能回報問題，不要在公開 issue 貼出金鑰或個資；詳見 [SECURITY.md](SECURITY.md)。
-- **授權**：本專案目前尚未附上授權條款。
+- **授權**：程式碼以 [MIT License](LICENSE) 釋出。資料來自 Open-Meteo 與 CAMS，另依其 CC BY 4.0 條款與非商業使用限制；設計參考的授權聲明見下方。
 - **資料**：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0）與 [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/) 的 CAMS Global 預報。
 - **設計參考**：版面與字體規則改編自 [awesome-design-md](https://github.com/VoltAgent/awesome-design-md)（MIT），授權聲明見 [THIRD_PARTY_DESIGN_NOTICES.txt](THIRD_PARTY_DESIGN_NOTICES.txt)。
