@@ -30,7 +30,8 @@ AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
 TAIPEI = ZoneInfo("Asia/Taipei")
 RETRY_DELAYS = (1, 5, 20)
-REQUEST_TIMEOUT = (12, 40)
+# (connect, read) seconds. Open-Meteo occasionally stalls for longer than 12 s; give it room before retrying.
+REQUEST_TIMEOUT = (20, 60)
 RETRYABLE_STATUS = {500, 502, 503, 504}
 MAX_BYTES = 12 * 1024 * 1024
 LOCATIONS = (
@@ -55,8 +56,10 @@ COLUMN_FIELDS = (
     ("aqi", "us_aqi"), ("pm25", "pm2_5"), ("pm10", "pm10"), ("o3", "ozone"), ("co", "carbon_monoxide"),
     ("wind_speed", "wind_speed_10m"), ("wind_directions", "wind_direction_10m"),
 )
+# Physical plausibility bounds, deliberately generous: an upstream glitch must not publish, a real
+# extreme episode (dust storms push PM10 past 1,000 μg/m³) must. Ozone and CO are in μg/m³.
 VALUE_RANGES = {
-    "aqi": (0, 1000), "pm25": (0, math.inf), "pm10": (0, math.inf), "o3": (0, math.inf), "co": (0, math.inf),
+    "aqi": (0, 1000), "pm25": (0, 1500), "pm10": (0, 3000), "o3": (0, 1200), "co": (0, 60000),
     "wind_speed": (0, 200), "wind_directions": (0, 360),
 }
 

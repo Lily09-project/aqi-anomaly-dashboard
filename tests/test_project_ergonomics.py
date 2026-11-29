@@ -89,6 +89,16 @@ def test_pages_publishes_only_the_built_web_app() -> None:
     assert "smoke:" in workflow
 
 
+def test_pages_retries_a_stalled_open_meteo_fetch_and_checks_live_data_digests() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+    # A transient Open-Meteo stall gets two more whole-fetch attempts, still in strict mode.
+    assert "for attempt in 1 2 3; do" in workflow
+    assert workflow.count("python run_all.py --mode api --require-api") == 1
+    # The deployment record covers the data files, and the live check accepts and requires them.
+    assert '(root / "data").glob("*.json")' in workflow
+    assert '"data/manifest.json" in deployed["files"]' in workflow
+
+
 def _workflow_files() -> list[Path]:
     return sorted((ROOT / ".github" / "workflows").glob("*.yml"))
 
