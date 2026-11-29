@@ -25,7 +25,9 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>
+      {/* Hash routing owns the URL fragment, so "#main" would be read as a page named "main" when the link is opened in
+          a new tab. Point at the current page instead; a plain click moves focus to <main> without navigating. */}
+      <a className="skip-link" href={routeToHash(route)} onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>
         跳到主要內容
       </a>
       <header className="site-header">

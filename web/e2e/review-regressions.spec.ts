@@ -67,6 +67,24 @@ test.describe("review regressions", () => {
     }
   });
 
+  test("a link naming a place with no events shows every event and says why", async ({ page }) => {
+    await openRoute(page, "/anomalies?station=" + encodeURIComponent("不存在的地點"));
+    await expect(page.getByTestId("unknown-station")).toContainText("不存在的地點");
+    await expect(page.getByLabel("地點")).toHaveValue("");
+    const all = await fetchJson<{ events: unknown[] }>(page, "anomalies.json");
+    test.skip(all.events.length === 0, "needs at least one event");
+    await expect(page.locator("[data-testid=event-list] a.event-item")).toHaveCount(all.events.length);
+  });
+
+  test("the skip link points at the current page, so opening it in a new tab stays on that page", async ({ page }) => {
+    await openRoute(page, "/model");
+    await expect(page.locator("a.skip-link")).toHaveAttribute("href", "#/model");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("main")).toBeFocused();
+    await expect(page).toHaveURL(/#\/model$/);
+  });
+
   test("the replay button is labelled play/pause without also being a pressed toggle", async ({ page }) => {
     await openRoute(page, "/propagation");
     const play = page.getByRole("button", { name: "播放" });

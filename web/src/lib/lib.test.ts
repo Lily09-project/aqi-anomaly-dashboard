@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { ADVICE, bestWindow, categoryOf, DEFAULT_CATEGORIES, defaultInputs, exceedanceProbability, futureForecast, mostInfluentialInput, predictWhatIf, whatIfContributions, windowRisks } from "./air";
 import { coverageStatus, episodeFrame, eventRows, filterEvents, kindCounts, lagAgreement, peakFrames, skill, upstreamGain } from "./analysis";

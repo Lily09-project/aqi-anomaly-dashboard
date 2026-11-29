@@ -194,8 +194,13 @@ function EventDetail({ event, all, filter, windowHours }: { event: AnomalyEvent;
   );
 }
 
-function AnomaliesView({ data, id, station, kind }: Props & { data: Anomalies }) {
+function AnomaliesView({ data, id, station: requestedStation, kind }: Props & { data: Anomalies }) {
   const [, navigate] = useRoute();
+  const stations = [...new Set(data.events.map((e) => e.station))].sort((a, b) => a.localeCompare(b, "zh-Hant"));
+  // A shared or hand-edited link can name a place with no events (or a typo). The select cannot show that value,
+  // so filter by all places and say why, instead of an empty list under a select that reads "全部地點".
+  const unknownStation = requestedStation !== undefined && !stations.includes(requestedStation) ? requestedStation : undefined;
+  const station = unknownStation === undefined ? requestedStation : undefined;
   const filtered = filterEvents(data.events, { station, kind });
   const all = new Map(data.events.map((e) => [e.id, e]));
   const selected = (id && filtered.find((e) => e.id === id)) || (id && all.get(id)) || filtered[0];
@@ -207,7 +212,6 @@ function AnomaliesView({ data, id, station, kind }: Props & { data: Anomalies })
     pickedFromList.current = false;
     document.getElementById("event-detail")?.focus();
   }, [selected?.id]);
-  const stations = [...new Set(data.events.map((e) => e.station))].sort((a, b) => a.localeCompare(b, "zh-Hant"));
   const v = data.validation;
   const localCount = data.events.filter((e) => e.kind === "local").length;
   const perStation = new Map<string, number>();
@@ -309,6 +313,11 @@ function AnomaliesView({ data, id, station, kind }: Props & { data: Anomalies })
             下載 CSV（{filtered.length} 筆）
           </button>
         </div>
+        {unknownStation !== undefined && (
+          <p className="callout" role="status" data-testid="unknown-station">
+            網址中的地點「{unknownStation}」在這段資料沒有異常事件，或不是本站的地點，下面改為顯示全部地點。
+          </p>
+        )}
         {counts.regional === 0 && (
           <p className="muted small" data-testid="no-regional">
             {station ? `${station}在` : ""}這段資料沒有區域事件：區域事件需要高峰前後 {data.regional_window_hours} 小時內至少 {REGIONAL_MIN_OTHER_STATIONS} 個其他地點也異常。
