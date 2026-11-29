@@ -14,7 +14,9 @@ export default defineConfig({
     format: "es",
   },
   test: {
-    environment: "jsdom",
+    // Most tests are pure logic; only files that need a DOM opt in with `// @vitest-environment jsdom`,
+    // since building a jsdom per file was most of the run time.
+    environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["src/test-setup.ts"],
     coverage: {

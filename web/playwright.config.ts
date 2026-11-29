@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = Number(process.env.E2E_PORT ?? 4173);
+// Not vite's default 4173: locally Playwright reuses whatever already listens on the port, and another project's
+// preview server there made every data request return that site's HTML.
+const port = Number(process.env.E2E_PORT ?? 4183);
 
 export default defineConfig({
   testDir: "./e2e",
