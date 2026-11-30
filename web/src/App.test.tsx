@@ -109,12 +109,22 @@ describe("home forecast outlook", () => {
     window.history.replaceState(null, "", "#/");
     render(<App loader={fakeLoader(datasets(TWO_STATIONS))} />);
     expect(await screen.findByTestId("rising-insufficient")).toHaveTextContent("未來預報不足 6 小時");
+    expect(screen.getByTestId("outlook-remaining")).toHaveTextContent("預報時數不足");
     expect(screen.getAllByText(/未來預報不足 6 小時/).length).toBeGreaterThan(1);
   });
 });
 
 describe("two-location planner", () => {
   const at = () => vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-20T23:30:00+08:00") });
+
+  it("marks exhausted forecasts as expired and suppresses recommendations", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T12:00:00+08:00") });
+    window.history.replaceState(null, "", "#/planner");
+    render(<App loader={fakeLoader(datasets(TWO_STATIONS))} />);
+    expect(await screen.findByText("目前暫停提供共同時段", { exact: true })).toBeInTheDocument();
+    expect(screen.queryByTestId("first-window")).toBeNull();
+    expect(screen.queryByRole("button", { name: "下載共同時段 CSV" })).toBeNull();
+  });
 
   it("lays out the page header, a chart of both forecasts and a compact window list", async () => {
     at();

@@ -7,6 +7,7 @@ import { Icon } from "../components/Icon";
 import { PAGE_ICON } from "../components/pageIcons";
 import { Gate } from "../components/States";
 import { categoryOf, futureForecast } from "../lib/air";
+import { forecastStatus } from "../lib/forecastStatus";
 import { formatClock, formatHour, formatNumber, formatSigned } from "../lib/format";
 import { routeToHash } from "../lib/router";
 import type { Category, Overview, Propagation, Provenance, QuantileHour, Station } from "../lib/types";
@@ -17,8 +18,8 @@ const shortName = (name: string) => name.replace(/(?:測站|網格)$/, "");
 const NEXT_HOURS = 6;
 
 /** The next six forecast hours that have not started yet; null when fewer remain. */
-function nextSix(station: Station, nowMs: number): QuantileHour[] | null {
-  const hours = futureForecast(station.forecast, nowMs).slice(0, NEXT_HOURS);
+function nextSix(forecast: QuantileHour[]): QuantileHour[] | null {
+  const hours = forecast.slice(0, NEXT_HOURS);
   return hours.length === NEXT_HOURS ? hours : null;
 }
 
@@ -42,8 +43,7 @@ interface Outlook {
   above: number;
 }
 
-function outlookOf(station: Station, nowMs: number, threshold: number): Outlook {
-  const future = futureForecast(station.forecast, nowMs);
+function outlookOf(station: Station, future: QuantileHour[], threshold: number): Outlook {
   let peakIndex = -1;
   future.forEach((f, i) => {
     if (peakIndex < 0 || f.p50 > (future[peakIndex]?.p50 ?? -Infinity)) peakIndex = i;
@@ -86,11 +86,6 @@ function OutlookBoard({ outlooks, categories, threshold, isModel, next }: { outl
             "目前資料已沒有尚未發生的預報時段，等下次資料更新後再看。"
           )}
         </p>
-        {columns > 0 && columns < 24 && (
-          <p className="muted small outlook-remaining" data-testid="outlook-remaining">
-            24 小時預報從資料時間起算；已開始的時段不列出，目前還剩 {columns} 小時。
-          </p>
-        )}
       </header>
 
       <ChartFrame
@@ -205,8 +200,11 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
   const stations = [...overview.stations].sort((a, b) => b.aqi - a.aqi);
   const worst = stations[0];
   const threshold = overview.planner_thresholds.sensitive;
-  const next = new Map(overview.stations.map((s) => [s.station, nextSix(s, nowMs)]));
-  const outlooks = stations.map((s) => outlookOf(s, nowMs, threshold));
+  const isModel = provenance.is_model_estimate === true;
+  const futureByStation = stations.map((station) => ({ station, future: futureForecast(station.forecast, nowMs) }));
+  const status = forecastStatus(overview.latest, nowMs, isModel, Math.max(0, ...futureByStation.map(({ future }) => future.length)), NEXT_HOURS);
+  const outlooks = futureByStation.map(({ station, future }) => outlookOf(station, status.stale ? [] : future, threshold));
+  const next = new Map(outlooks.map(({ station, future }) => [station.station, nextSix(future)]));
   const risings = overview.stations.flatMap((s) => {
     const hours = next.get(s.station);
     return hours ? [{ station: s, median: medianOf(hours), worst: worstOf(hours), rise: medianOf(hours) - s.aqi }] : [];
@@ -214,7 +212,6 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
   const rising = risings.sort((a, b) => b.rise - a.rise)[0];
   const upstream = worst ? propagation.nearest_upstream[worst.station] : undefined;
   const upstreamStation = upstream ? overview.stations.find((s) => s.station === upstream.upstream) : undefined;
-  const isModel = provenance.is_model_estimate === true;
 
   return (
     <div className="home">
@@ -224,6 +221,11 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
           <DataTime latest={overview.latest} nowMs={nowMs} />
         </span>
         <h1>空氣會移動，預報也該告訴你不確定性。</h1>
+        <p className="outlook-remaining" data-testid="outlook-remaining">
+          <strong>{status.state === "expired" ? "預報已過期" : status.state === "short" ? "預報時數不足" : "預報可用"}</strong>
+          {status.state !== "expired" && ` · 目前還剩 ${status.hours} 小時（各地點取最長）`}
+          {status.stale && " · 模型資料較舊，已暫停提供時段建議"}
+        </p>
         <div className="hero-brief">
         <p className="lede">
           {isModel
@@ -244,7 +246,7 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
         {worst && (
           <div className="hero-actions">
             <a className="btn btn-primary" href={routeToHash({ name: "station", station: worst.station })}>
-              從{shortName(worst.station)}的 24 小時預報開始 →
+              {status.state === "expired" ? `查看${shortName(worst.station)}的最近資料 →` : `從${shortName(worst.station)}的 24 小時預報開始 →`}
             </a>
             <a className="btn" href={routeToHash({ name: "planner" })}>
               <Icon name="route" size={16} />

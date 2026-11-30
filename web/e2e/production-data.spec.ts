@@ -55,6 +55,8 @@ test.describe("正式公開空品模型資料", () => {
 
     await openRoute(page, "/");
     await expect(page.getByTestId("data-badge")).toHaveText("CAMS 模型估算");
+    await expect(page.getByTestId("outlook-remaining")).toContainText("預報可用");
+    await expect(page.getByTestId("outlook-remaining")).toBeInViewport();
     await expect(page.locator(".taiwan-map a")).toHaveCount(overview.stations.length);
     await page.locator(".station-card").first().click();
     const stationName = await page.locator(".station-head h1").textContent();

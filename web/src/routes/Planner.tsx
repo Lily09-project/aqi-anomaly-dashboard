@@ -3,11 +3,13 @@ import { useDataset, useDocumentTitle, useNow, useRoute } from "../app/hooks";
 import { Chapter, PageHead } from "../components/Chapter";
 import { PAGE_ICON } from "../components/pageIcons";
 import { ChartFrame, Legend, MultiLine, type LegendItem, type Series } from "../components/charts";
-import { DataTime, STALE_AFTER_HOURS, StaleNotice } from "../components/Freshness";
+import { DataTime, StaleNotice } from "../components/Freshness";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { EmptyState, Gate } from "../components/States";
 import { downloadText, toCsv } from "../lib/csv";
-import { formatHour, formatNumber, formatSpan, hoursSince, taiwanLocalIso } from "../lib/format";
+import { formatHour, formatNumber, formatSpan, taiwanLocalIso } from "../lib/format";
+import { forecastStatus } from "../lib/forecastStatus";
+import { futureForecast } from "../lib/air";
 import type { Route } from "../lib/router";
 import { sharedHours, sharedWindows, windowEnd, windowRuns, type SharedWindow } from "../lib/sharedWindows";
 import type { Overview, Provenance } from "../lib/types";
@@ -39,9 +41,9 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
   const pickA = (value: string) => update({ a: value, b: value === b.station ? a.station : b.station });
   const pickB = (value: string) => update({ b: value, a: value === a.station ? b.station : a.station });
   const same = a.station === b.station;
-  const age = hoursSince(data.latest, now);
-  const stale = provenance.is_model_estimate && age !== null && age >= STALE_AFTER_HOURS;
-  const usable = !stale && !same;
+  const available = Math.max(futureForecast(a.forecast, now).length, futureForecast(b.forecast, now).length);
+  const status = forecastStatus(data.latest, now, provenance.is_model_estimate === true, available, hours);
+  const usable = status.state !== "expired" && !same;
   const timeline = usable ? sharedHours(a.forecast, b.forecast, now) : [];
   const windows = usable ? sharedWindows(a.forecast, b.forecast, hours, threshold, now, route.conservative) : [];
   const first = windows[0];
@@ -111,7 +113,8 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
           </select>
         </label>
         <p className="muted small planner-meta">
-          <DataTime latest={data.latest} nowMs={now} /> · 台北時間{provenance.is_model_estimate && " · CAMS 模型網格估算"} · 時段結束時間為該時段結束的時刻
+          <DataTime latest={data.latest} nowMs={now} /> · 台北時間{provenance.is_model_estimate && " · CAMS 模型網格估算"}
+          {!same && (status.state === "expired" ? " · 預報已過期" : ` · 剩餘 ${timeline.length} 個共同預報小時`)}
         </p>
       </section>
 
@@ -121,7 +124,7 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
         <p className="notice" role="status" data-testid="same-location">
           地點 A 與地點 B 都是「{a.station}」。請改選另一個地點，才能比較兩地的共同時段。
         </p>
-      ) : stale ? (
+      ) : status.state === "expired" ? (
         <EmptyState title="目前暫停提供共同時段"><p>最近發布的預報已過期，請稍後再試。</p></EmptyState>
       ) : first ? (
         <Chapter
