@@ -1,4 +1,4 @@
-import { expect, expectAccessible, openRoute, test } from "./fixtures";
+import { expect, expectAccessible, fetchJson, openRoute, test } from "./fixtures";
 
 test("兩地出門規劃 keeps settings after reload", async ({ page }) => {
   await openRoute(page, "/planner");
@@ -18,9 +18,11 @@ test("兩地出門規劃 keeps settings after reload", async ({ page }) => {
 });
 
 test("兩地出門規劃 shows controls in a row, a chart of both forecasts and a compact list", async ({ page }) => {
-  // Fixture forecasts start 2026-10-21 00:00 Taiwan time; stand just before them.
-  await page.clock.install({ time: new Date("2026-10-20T15:30:00Z") });
-  await openRoute(page, "/planner?a=%E6%9D%BE%E5%B1%B1%E6%B8%AC%E7%AB%99&b=%E5%89%8D%E9%87%91%E6%B8%AC%E7%AB%99&hours=1&threshold=500");
+  const overview = await fetchJson<{ latest: string; stations: { station: string }[] }>(page, "overview.json");
+  const [a, b] = overview.stations.map(({ station }) => station);
+  const recent = /(?:Z|[+-]\d{2}:\d{2})$/.test(overview.latest) ? overview.latest : `${overview.latest}+08:00`;
+  await page.clock.install({ time: new Date(recent) });
+  await openRoute(page, `/planner?${new URLSearchParams({ a: a!, b: b!, hours: "1", threshold: "500" })}`);
   await expect(page.locator(".page-head .lede")).toBeVisible();
   await expect(page.getByTestId("first-window")).toHaveText(/^\d+\/\d+ \d{2}:00–(\d+\/\d+ )?\d{2}:00$/);
   const figure = page.locator("figure.chart-frame");
@@ -46,11 +48,11 @@ test("兩地出門規劃 shows controls in a row, a chart of both forecasts and 
   expect(await page.evaluate(() => history.length)).toBe(length);
 
   // Picking B's location for A swaps the two instead of comparing a place with itself.
-  await page.getByLabel("地點 A").selectOption("前金測站");
-  await expect(page.getByLabel("地點 B")).toHaveValue("松山測站");
+  await page.getByLabel("地點 A").selectOption(b!);
+  await expect(page.getByLabel("地點 B")).toHaveValue(a!);
   await expectAccessible(page);
 
-  await openRoute(page, "/planner?a=%E6%9D%BE%E5%B1%B1%E6%B8%AC%E7%AB%99&b=%E6%9D%BE%E5%B1%B1%E6%B8%AC%E7%AB%99");
+  await openRoute(page, `/planner?${new URLSearchParams({ a: a!, b: a! })}`);
   await expect(page.getByTestId("same-location")).toBeVisible();
   await expect(page.getByRole("button", { name: "下載共同時段 CSV" })).toHaveCount(0);
 });
