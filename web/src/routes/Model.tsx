@@ -68,7 +68,7 @@ function ModelView({ model }: { model: Model }) {
             {beatsPersistence}/{horizons.length}
           </span>
           <span className="muted small">
-            1 小時預報的技術分數 {formatPercent(skill(horizons[0]?.mae ?? 0, horizons[0]?.persistence_mae ?? 0), 0)}（相對「維持現狀」的誤差降幅，負值代表誤差較大）
+            1 小時預報的技術分數 {formatPercent(skill(horizons[0]?.mae ?? 0, horizons[0]?.persistence_mae ?? 0), 0)}
           </span>
         </div>
         <div className="kpi">
@@ -77,7 +77,7 @@ function ModelView({ model }: { model: Model }) {
             {beatsClimatology.length}/{horizons.length}
           </span>
           <span className="muted small">
-            {losesClimatology.length ? `第 ${losesClimatology.join("、")} 小時沒有贏過「這個時段的典型值」，長時距的預報價值有限。` : "所有時距都贏過典型值。"}
+            {losesClimatology.length ? `第 ${losesClimatology.join("、")} 小時輸給典型值` : "所有時距都贏過典型值"}
           </span>
         </div>
         <div className="kpi">
@@ -85,12 +85,12 @@ function ModelView({ model }: { model: Model }) {
           <span className="stat-value" data-testid="mean-coverage">
             {formatPercent(meanCoverage, 1)}
           </span>
-          <span className="muted small">目標 {formatPercent(model.target_coverage, 0)}；略高代表區間保守</span>
+          <span className="muted small">目標 {formatPercent(model.target_coverage, 0)}</span>
         </div>
         <div className="kpi">
           <span className="stat-label">上游特徵對下游地點的幫助</span>
           <span className="stat-value">{avgShortGain === null ? "—" : formatSigned(avgShortGain * 100, 1) + "%"}</span>
-          <span className="muted small">1–6 小時的平均誤差降幅；正值代表誤差較低，負值代表較高</span>
+          <span className="muted small">1–6 小時的平均誤差降幅</span>
         </div>
       </section>
 
@@ -106,6 +106,7 @@ function ModelView({ model }: { model: Model }) {
           <>
             <p>縱軸是平均絕對誤差（MAE，單位 AQI），越低越好；橫軸是往後預報幾小時。</p>
             <p>「維持現狀」假設未來和現在一樣；「典型值」用這個時段的歷史平均。贏不過它們的時距，預報就沒有額外價值。</p>
+            <p>上方的技術分數是 1 小時預報相對「維持現狀」的誤差降幅；負值代表誤差反而較大。</p>
             {longest && (
               <p data-testid="shift-note">
                 校準期的誤差中位數（{longest.h} 小時時距為 {formatSigned(longest.calibration_median_residual, 1)}）只列為診斷，沒有加到預報上：它只由約{" "}
@@ -245,7 +246,12 @@ function ModelView({ model }: { model: Model }) {
             </>
           )
         }
-        howTo={<p>比較同一測試期有無上游特徵的誤差；結果反映預測表現差異，不能據此判定污染傳播的因果。</p>}
+        howTo={
+          <>
+            <p>比較同一測試期有無上游特徵的誤差：正值代表加入上游特徵後誤差變低，負值代表變高。</p>
+            <p>結果反映預測表現差異，不能據此判定污染傳播的因果。</p>
+          </>
+        }
       >
         <div className="card">
           <ChartFrame
