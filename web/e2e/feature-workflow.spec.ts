@@ -38,6 +38,11 @@ test("兩地出門規劃 shows controls in a row, a chart of both forecasts and 
   if (page.viewportSize()!.width >= 900) {
     const tops = await page.locator(".planner-form select").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
     expect(new Set(tops).size, "all five controls share one row").toBe(1);
+  } else if (page.viewportSize()!.width === 390) {
+    const tops = await page.locator(".planner-form select").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+    expect(tops[0], "location selectors share one row").toBe(tops[1]);
+    expect(tops[2], "duration and threshold share one row").toBe(tops[3]);
+    expect(tops[4]).toBeGreaterThan(tops[3]!);
   }
 
   // Control changes replace the history entry instead of stacking one per select.

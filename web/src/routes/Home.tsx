@@ -221,11 +221,16 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
           <DataTime latest={overview.latest} nowMs={nowMs} />
         </span>
         <h1>空氣會移動，預報也該告訴你不確定性。</h1>
-        <p className="outlook-remaining" data-testid="outlook-remaining">
-          <strong>{status.state === "expired" ? "預報已過期" : status.state === "short" ? "預報時數不足" : "預報可用"}</strong>
-          {status.state !== "expired" && ` · 目前還剩 ${status.hours} 小時（各地點取最長）`}
-          {status.stale && " · 模型資料較舊，已暫停提供時段建議"}
-        </p>
+        <div className="hero-status">
+          <p className="outlook-remaining" data-testid="outlook-remaining">
+            <strong>{status.state === "expired" ? "預報已過期" : status.state === "short" ? "預報時數不足" : "預報可用"}</strong>
+            {status.state !== "expired" && ` · 目前還剩 ${status.hours} 小時（各地點取最長）`}
+            {status.stale && " · 模型資料較舊，已暫停提供時段建議"}
+          </p>
+          {worst && <p className="hero-aqi small">
+            快照中 AQI 最高 · {shortName(worst.station)} <AqiChip value={worst.aqi} categories={overview.categories} />
+          </p>}
+        </div>
         <div className="hero-brief">
         <p className="lede">
           {isModel

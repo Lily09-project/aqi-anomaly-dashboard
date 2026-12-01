@@ -105,7 +105,7 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
             {[...new Set([threshold, 50, 75, 100, 150, data.planner_thresholds.sensitive, data.planner_thresholds.general])].sort((x, y) => x - y).map((value) => <option key={value}>{value}</option>)}
           </select>
         </label>
-        <label className="field">
+        <label className="field planner-rule">
           <span className="label">判讀條件</span>
           <select className="input" value={route.conservative ? "upper" : "point"} onChange={(e) => update({ conservative: e.target.value === "upper" })}>
             <option value="point">點預測符合門檻</option>
@@ -278,9 +278,9 @@ export default function Planner({ route }: { route: PlannerRoute }) {
   const data = useDataset("overview.json");
   const provenance = useDataset("provenance.json");
   return (
-    <div className="page stack">
+    <div className="page stack planner-page">
       <PageHead icon={PAGE_ICON.planner} kicker="出門規劃 · 兩地共同時段" title="兩地出門規劃">
-        <p className="lede">選兩個地點與活動時數，找出兩地預報都不超過 AQI 門檻的共同時段；改用預測區間上界判讀會更保守。</p>
+        <p className="lede">比較兩地預報，找出同時符合 AQI 門檻的活動時段。</p>
       </PageHead>
       <Gate<[Overview, Provenance]> states={[data, provenance]}>
         {(overview, source) => <PlannerView data={overview} provenance={source} route={route} />}

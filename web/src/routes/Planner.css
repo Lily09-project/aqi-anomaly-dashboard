@@ -1,10 +1,32 @@
-/* Five conditions in one responsive row: one line on a desktop, two or three columns on a tablet, stacked on a phone. */
 .planner-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr));
   gap: var(--space-3) var(--space-4);
   align-items: end;
   background: var(--surface-tint);
+}
+
+@media (max-width: 640px) {
+  .planner-page .page-head {
+    gap: var(--space-2);
+    padding: var(--space-4);
+  }
+
+  .planner-form {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+    gap: var(--space-3) var(--space-2);
+    padding: var(--space-3);
+  }
+
+  .planner-form .input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .planner-rule {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Wide screens: all five on one line, the rule select widest so its label is never cut off. */
