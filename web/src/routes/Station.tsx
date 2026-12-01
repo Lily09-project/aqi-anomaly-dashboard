@@ -3,6 +3,8 @@ import { useDataset, useDocumentTitle, useNow, useRoute } from "../app/hooks";
 import { Chapter } from "../components/Chapter";
 import { ChartFrame, ForecastBand, Legend, type LegendItem } from "../components/charts";
 import { DataTime, StaleNotice } from "../components/Freshness";
+import { Icon } from "../components/Icon";
+import { PAGE_ICON } from "../components/pageIcons";
 import { EmptyState, Gate } from "../components/States";
 import { ADVICE, bestWindow, categoryOf, exceedanceProbability, futureForecast, windowRisks } from "../lib/air";
 import { addHours, formatHour, formatNumber, formatPercent, formatSpan } from "../lib/format";
@@ -84,6 +86,7 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
       <header className="station-head">
         <div className="station-title">
           <span className="eyebrow">
+            <Icon name={PAGE_ICON.station} size={14} />
             {station.county} · <DataTime latest={overview.latest} nowMs={nowMs} />
           </span>
           <h1>{station.station}</h1>
