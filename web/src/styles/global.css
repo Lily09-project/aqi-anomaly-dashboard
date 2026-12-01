@@ -1098,3 +1098,58 @@ details.card[open] > summary {
 details.card > summary:hover {
   color: var(--accent);
 }
+
+/* ---- 2026-12 presentation pass: finish on controls, buttons and figure rows. Palette unchanged:
+   the one literal colour below is --ink-soft (#34473e), needed because a select cannot hold a pseudo-element. ---- */
+
+/* Selects: one chevron in every browser instead of each platform's native arrow. */
+select.input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2334473e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 1rem;
+  cursor: pointer;
+}
+
+/* Any focused field (mouse or keyboard) gets a soft accent ring; keyboard focus keeps the blue outline too. */
+.input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Buttons settle a soft shadow under the pointer. */
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    box-shadow: 0 1px 2px rgb(18 35 28 / 0.06), 0 6px 14px -8px rgb(18 35 28 / 0.35);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    box-shadow: 0 1px 2px rgb(18 35 28 / 0.1), 0 8px 18px -8px rgb(18 35 28 / 0.55);
+  }
+}
+
+/* Figure rows: a faint mint wash at the top of each stat, the same tint as the page headers. */
+.kpis > .kpi {
+  background: linear-gradient(180deg, var(--surface-tint), var(--bg-raised) 65%);
+}
+
+/* The chosen toggle option sits slightly above its track. */
+.segmented input:checked + span {
+  box-shadow: 0 1px 2px rgb(18 35 28 / 0.18), 0 2px 6px -2px rgb(18 35 28 / 0.25);
+}
+
+/* Chapter number tiles get a hairline in their own tint, so they read as tiles on white and on the wash. */
+.chapter-no {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* Thin scrollbars in the site's colours (page, nav rail, scrolling tables and lists). */
+html,
+.table-scroll,
+.site-nav {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
