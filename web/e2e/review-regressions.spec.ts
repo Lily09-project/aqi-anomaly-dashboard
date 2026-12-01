@@ -97,6 +97,21 @@ test.describe("review regressions", () => {
     expect(await external.evaluate((a) => getComputedStyle(a, "::after").maskImage || getComputedStyle(a, "::after").webkitMaskImage)).toContain("data:image/svg+xml");
   });
 
+  test("the footer links to the source code and its licence, opening a new tab", async ({ page }) => {
+    await openRoute(page, "/");
+    const links = page.locator(".footer-links a[target=_blank]");
+    await expect(links).toHaveCount(2);
+    await expect(links.nth(0)).toHaveAttribute("href", "https://github.com/Lily09-project/aqi-anomaly-dashboard");
+    await expect(links.nth(1)).toHaveAttribute("href", /\/blob\/main\/LICENSE$/);
+    for (const link of await links.all()) await expect(link).toHaveAttribute("rel", /noopener/);
+  });
+
+  test("the station page header shows the overview icon like the other pages", async ({ page }) => {
+    const overview = await fetchJson<Overview>(page, "overview.json");
+    await openRoute(page, `/station/${encodeURIComponent(overview.stations[0]!.station)}`);
+    await expect(page.locator(".station-head .eyebrow svg.icon")).toHaveCount(1);
+  });
+
   test("the replay button is labelled play/pause without also being a pressed toggle", async ({ page }) => {
     await openRoute(page, "/propagation");
     const play = page.getByRole("button", { name: "播放" });

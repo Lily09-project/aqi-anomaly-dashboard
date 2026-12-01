@@ -6,6 +6,8 @@ import { Icon } from "./Icon";
 import { PAGE_ICON } from "./pageIcons";
 import "./Shell.css";
 
+const SOURCE_URL = "https://github.com/Lily09-project/aqi-anomaly-dashboard";
+
 /** Each page is a chapter of the lab notebook; the icon and question help a first-time reader choose. */
 const NAV: { route: Route; label: string; hint: string; match: Route["name"][] }[] = [
   { route: { name: "home" }, label: "空品總覽", hint: "現在與未來 24 小時", match: ["home", "station"] },
@@ -92,6 +94,12 @@ export function Shell({ children }: { children: ReactNode }) {
           </p>
           <p className="footer-links">
             <a href={routeToHash({ name: "data" })}>方法、限制與資料完整性 →</a>
+            <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">
+              原始碼（GitHub）<span className="visually-hidden">（在新分頁開啟）</span>
+            </a>
+            <a href={`${SOURCE_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">
+              MIT 授權<span className="visually-hidden">（在新分頁開啟）</span>
+            </a>
           </p>
         </div>
       </footer>
