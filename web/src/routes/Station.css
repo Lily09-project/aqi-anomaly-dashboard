@@ -16,8 +16,26 @@
   margin: 0;
 }
 
-.station-switch {
-  min-width: min(100%, 220px);
+.station-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+  min-width: min(100%, 360px);
+}
+
+.station-actions .input,
+.station-actions .btn {
+  min-width: 0;
+  min-height: 44px;
+}
+
+.station-actions .input {
+  width: 100%;
+}
+
+.station-actions .btn {
+  text-align: center;
 }
 
 /* Weather-app "now" panel: the big reading on its category colour, then the details. */
@@ -93,6 +111,15 @@
 }
 
 @media (max-width: 640px) {
+  .station-head {
+    gap: var(--space-3);
+  }
+
+  .station-actions {
+    width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+  }
+
   .now-panel {
     border-radius: var(--radius-m);
   }
@@ -105,6 +132,18 @@
 @media (max-width: 380px) {
   .now-panel {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .now-panel > .now-main {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .now-main .aqi-big {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin-inline-end: var(--space-2);
   }
 }
 

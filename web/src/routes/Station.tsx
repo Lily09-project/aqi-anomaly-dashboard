@@ -90,26 +90,28 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
             {station.county} · <DataTime latest={overview.latest} nowMs={nowMs} />
           </span>
           <h1>{station.station}</h1>
+        </div>
+        <div className="station-actions">
+          <label className="field station-switch">
+            <span className="label">切換{locationLabel}</span>
+            <select
+              id="station-switch"
+              className="input"
+              value={station.station}
+              onChange={(e) => {
+                requestFocusAfterRoute("station-switch");
+                navigate({ name: "station", station: e.target.value, sensitivity, hours });
+              }}
+            >
+              {overview.stations.map((s) => (
+                <option key={s.station} value={s.station}>
+                  {s.station}
+                </option>
+              ))}
+            </select>
+          </label>
           <a className="btn" href={routeToHash({ name: "planner", a: station.station, hours, threshold })}>比較另一個地點</a>
         </div>
-        <label className="field station-switch">
-          <span className="label">切換{locationLabel}</span>
-          <select
-            id="station-switch"
-            className="input"
-            value={station.station}
-            onChange={(e) => {
-              requestFocusAfterRoute("station-switch");
-              navigate({ name: "station", station: e.target.value, sensitivity, hours });
-            }}
-          >
-            {overview.stations.map((s) => (
-              <option key={s.station} value={s.station}>
-                {s.station}
-              </option>
-            ))}
-          </select>
-        </label>
       </header>
 
       {provenance.is_model_estimate && <StaleNotice latest={overview.latest} nowMs={nowMs} />}
