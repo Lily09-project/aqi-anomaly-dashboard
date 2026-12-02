@@ -146,6 +146,7 @@ function OutlookBoard({ outlooks, categories, threshold, isModel, next }: { outl
           <ul className="station-list">
             {outlooks.map((o) => {
               const six = next.get(o.station.station);
+              const peakCategory = o.peak ? categoryOf(o.peak.p50, categories) : null;
               return (
                 <li key={o.station.station}>
                   <a className="station-card" href={routeToHash({ name: "station", station: o.station.station })}>
@@ -174,7 +175,12 @@ function OutlookBoard({ outlooks, categories, threshold, isModel, next }: { outl
                     <span className="station-meta small">
                       {o.peak ? (
                         <>
-                          最高 <strong>{formatNumber(o.peak.p50)}</strong>（{formatHour(o.peak.t)}）
+                          <span className="station-peak">
+                            <span>P50 峰值</span>
+                            <strong>{formatHour(o.peak.t)}</strong>
+                            <span>AQI {formatNumber(o.peak.p50)}</span>
+                            {peakCategory && <span className="station-peak-band" data-category={peakCategory.key}>{peakCategory.label}</span>}
+                          </span>
                         </>
                       ) : (
                         "沒有未來預報"

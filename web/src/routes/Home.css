@@ -299,6 +299,21 @@
   color: var(--ink);
 }
 
+.station-peak {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.station-peak-band {
+  padding: 1px 6px;
+  border-radius: var(--radius-s);
+  color: var(--cat-ink, var(--ink));
+  background: var(--cat, var(--bg-sunken));
+}
+
 .outlook-legend {
   display: grid;
   gap: var(--space-1);

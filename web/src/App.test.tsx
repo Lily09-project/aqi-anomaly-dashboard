@@ -121,7 +121,7 @@ describe("two-location planner", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T12:00:00+08:00") });
     window.history.replaceState(null, "", "#/planner");
     render(<App loader={fakeLoader(datasets(TWO_STATIONS))} />);
-    expect(await screen.findByText("目前暫停提供共同時段", { exact: true })).toBeInTheDocument();
+    expect(await screen.findByText("預報已過期，暫停提供共同時段", { exact: true })).toBeInTheDocument();
     expect(screen.queryByTestId("first-window")).toBeNull();
     expect(screen.queryByRole("button", { name: "下載共同時段 CSV" })).toBeNull();
   });

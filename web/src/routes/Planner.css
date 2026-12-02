@@ -42,6 +42,59 @@
   margin: 0;
 }
 
+.planner-first-time {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(1.45rem, 1.2rem + 0.8vw, 2.2rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.planner-first-rule {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.planner-first-readings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.planner-first-readings > div {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface-tint);
+}
+
+.planner-first-readings dt,
+.planner-first-readings dd span {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.planner-first-readings dd {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+}
+
+.planner-first-readings dd strong {
+  font-size: var(--step-2);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.planner-first-readings dd .planner-above {
+  color: var(--bad);
+  font-weight: var(--weight-bold);
+}
+
 .planner-hours {
   align-self: start;
 }

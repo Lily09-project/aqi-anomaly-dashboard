@@ -125,17 +125,18 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
           地點 A 與地點 B 都是「{a.station}」。請改選另一個地點，才能比較兩地的共同時段。
         </p>
       ) : status.state === "expired" ? (
-        <EmptyState title="目前暫停提供共同時段"><p>最近發布的預報已過期，請稍後再試。</p></EmptyState>
+        <EmptyState title="預報已過期，暫停提供共同時段"><p>下次資料更新後再查看兩地預報。</p></EmptyState>
       ) : first ? (
         <Chapter
           no="01"
           title="最早符合門檻的時段"
+          className="planner-first"
           testId="first-shared-window"
           liveTakeaway
           takeaway={
             <>
-              最早是 <strong data-testid="first-window">{spanOf(first)}</strong>：兩地最高點預測 {show(first.highest)}，預測區間上界最高 {show(first.upper)}
-              {first.upper > threshold ? `，上界超過門檻 ${threshold}` : `，上界也不超過門檻 ${threshold}`}。
+              <strong className="planner-first-time" data-testid="first-window">{spanOf(first)}</strong>
+              <span className="planner-first-rule">台北時間 · {hours} 小時 · {rule}（AQI {threshold}）</span>
             </>
           }
           howTo={
@@ -144,6 +145,18 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
             </p>
           }
         >
+          <dl className="planner-first-readings" aria-label="時段 AQI">
+            <div>
+              <dt>最高點預測（P50）</dt>
+              <dd><strong>{show(first.highest)}</strong><span>符合門檻</span></dd>
+            </div>
+            <div>
+              <dt>最高區間上界（P90）</dt>
+              <dd><strong>{show(first.upper)}</strong><span className={first.upper > threshold ? "planner-above" : undefined}>
+                {first.upper > threshold ? "上界超過門檻" : "上界符合門檻"}
+              </span></dd>
+            </div>
+          </dl>
           <details className="card planner-hours">
             <summary>查看最早時段的逐時預測</summary>
             <ScrollRegion label="最早時段的逐時預測">
