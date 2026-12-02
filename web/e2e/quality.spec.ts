@@ -14,7 +14,7 @@ const ROUTES = [
   "/planner",
   "/data",
 ];
-const FIXED_BACKGROUND = "rgb(250, 252, 251)";
+const FIXED_BACKGROUND = "rgb(244, 248, 246)";
 const LEGACY_THEME_KEY = "taiwan-air-lab-theme";
 
 test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {

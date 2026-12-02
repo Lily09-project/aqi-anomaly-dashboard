@@ -1153,3 +1153,43 @@ html,
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
 }
+
+/* ---- 2026-12 hierarchy pass ----
+   Cards stand off the page: the page background is a step deeper (--bg) and cards rest on a faint shadow.
+   Green is kept for what can be clicked and for key figures; labels, eyebrows and chapter numbers turn neutral.
+   The smallest labels move from 13px to 14px. */
+.card,
+.kpis,
+.how-to {
+  box-shadow: 0 1px 2px rgb(18 35 28 / 0.04), 0 4px 12px -8px rgb(18 35 28 / 0.12);
+}
+
+.eyebrow {
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.eyebrow .icon,
+.stat-label .icon {
+  color: var(--muted);
+}
+
+.chapter-no {
+  background: var(--bg-sunken);
+  color: var(--ink-soft);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.stat-label,
+.how-to-title {
+  font-size: var(--step--1);
+}
+
+/* "How to read" notes: a soft tinted panel instead of a grey left rule. */
+.how-to {
+  border-left: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--accent-soft) 40%, var(--bg-raised));
+}
