@@ -229,10 +229,10 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
           <p className="muted small"><DataTime latest={overview.latest} nowMs={nowMs} /></p>
         </div>
         <div className="hero-status">
-          <p className="outlook-remaining" data-testid="outlook-remaining">
-            <strong>{status.state === "expired" ? "預報已過期" : status.state === "short" ? "預報時數不足" : "預報可用"}</strong>
-            {status.state !== "expired" && ` · 目前還剩 ${status.hours} 小時（各地點取最長）`}
-            {status.stale && " · 模型資料較舊，已暫停提供時段建議"}
+          <p className="outlook-remaining" data-testid="outlook-remaining" data-state={status.state}>
+            <strong>{status.state === "expired" ? "預報已過期" : status.state === "short" ? "預報時數不足" : "預報可用"}</strong>{" "}
+            {status.state !== "expired" && <span>目前還剩 {status.hours} 小時（各地點取最長）</span>}
+            {status.stale && <span>模型資料較舊，已暫停提供時段建議</span>}
           </p>
           {focusStation && <p className="hero-aqi small">
             <span>{worstOutlook ? "預報 AQI 最高" : "快照中 AQI 最高"}</span>

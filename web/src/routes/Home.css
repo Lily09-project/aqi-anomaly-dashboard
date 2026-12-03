@@ -146,7 +146,25 @@
 }
 
 .outlook-remaining {
-  margin: var(--space-1) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.outlook-remaining strong {
+  padding-inline: var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-raised);
+  color: var(--ink);
+}
+
+.outlook-remaining[data-state="available"] strong {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .outlook-takeaway strong {
