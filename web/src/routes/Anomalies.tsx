@@ -197,6 +197,7 @@ function EventDetail({ event, all, filter, windowHours }: { event: AnomalyEvent;
 
 function AnomaliesView({ data, id, station: requestedStation, kind }: Props & { data: Anomalies }) {
   const [, navigate] = useRoute();
+  const stationFilter = useRef<HTMLSelectElement>(null);
   const stations = [...new Set(data.events.map((e) => e.station))].sort((a, b) => a.localeCompare(b, "zh-Hant"));
   // A shared or hand-edited link can name a place with no events (or a typo). The select cannot show that value,
   // so filter by all places and say why, instead of an empty list under a select that reads "全部地點".
@@ -273,7 +274,7 @@ function AnomaliesView({ data, id, station: requestedStation, kind }: Props & { 
         <div className="filters">
           <label className="field">
             <span className="label">地點</span>
-            <select className="input" value={station ?? ""} onChange={(e) => update({ station: e.target.value || undefined })}>
+            <select ref={stationFilter} className="input" value={station ?? ""} onChange={(e) => update({ station: e.target.value || undefined })}>
               <option value="">全部地點</option>
               {stations.map((s) => (
                 <option key={s} value={s}>
@@ -327,8 +328,15 @@ function AnomaliesView({ data, id, station: requestedStation, kind }: Props & { 
       </Chapter>
 
       {filtered.length === 0 ? (
-        <EmptyState title="沒有符合條件的事件">
-          <p>換一個地點或類型試試。</p>
+        <EmptyState title={data.events.length ? "沒有符合條件的事件" : "這段資料沒有異常事件"}>
+          {data.events.length > 0 && (
+            <button type="button" className="btn" onClick={() => {
+              stationFilter.current?.focus();
+              update({ station: undefined, kind: undefined });
+            }}>
+              查看全部異常事件
+            </button>
+          )}
         </EmptyState>
       ) : (
         <div className="anomalies-layout">
