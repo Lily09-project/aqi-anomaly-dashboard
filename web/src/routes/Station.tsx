@@ -151,11 +151,11 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
         howTo={
           <>
             <p>
-              實線是過去 {HISTORY_SHOWN} 小時，虛線是點預測，陰影是目標覆蓋率為 80% 的預測區間。紅色虛線是{AUDIENCE[sensitivity]}門檻，綠色區塊是比較後挑出的時段。
+              實線為歷史資料，虛線為點預測，陰影為 80% 目標覆蓋率區間。
             </p>
             <p>
-              區間怎麼來：每個預報時距各有一個 ridge 迴歸模型，P50 就是它的預報值；P10／P90 是往上下各取校準期預報誤差絕對值的第 80 百分位（分割式保形預測）。測試期各時距實際值落在 80% 區間內的比例為{" "}
-              {formatPercent(Math.min(...coverage), 0)}–{formatPercent(Math.max(...coverage), 0)}。<a href={routeToHash({ name: "model" })}>查看模型監控</a>
+              各時距實測覆蓋率 {formatPercent(Math.min(...coverage), 0)}–{formatPercent(Math.max(...coverage), 0)}。{" "}
+              <a href={routeToHash({ name: "model" })}>模型與區間說明</a>
             </p>
           </>
         }
@@ -193,14 +193,13 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
             <>
               {best.risk >= HIGH_RISK && (
                 <p className="notice planner-warning" data-testid="planner-warning">
-                  未來每個可選的 {hours} 小時時段{best.risk >= 0.995 ? "都預估會超標" : `的平均超標機率都不低於 ${formatPercent(best.risk, 0)}`}，{AUDIENCE[sensitivity]}可考慮改到室內或縮短時間；上面是相對風險最低的時段。
+                  所有候選時段{best.risk >= 0.995 ? "都預估會超標" : `的平均超標機率至少 ${formatPercent(best.risk, 0)}`}。{AUDIENCE[sensitivity]}可改到室內或縮短時間。
                 </p>
               )}
               <p className="muted">
-                以尚未發生的 {availableForecast.length} 個預報時點比較 {validRisks.length} 個連續 {hours} 小時候選時段，這一段平均超標機率最低、預估中位數 AQI 約{" "}
-                {formatNumber(best.meanP50)}。
+                比較 {validRisks.length} 個連續 {hours} 小時時段。選中時段的預估中位數 AQI 約 {formatNumber(best.meanP50)}。
                 {worstRisk !== null && worstRisk - best.risk > 0.005 && availableForecast[worstStart] && (
-                  <> 最該避開的是 {formatHour(availableForecast[worstStart].t)} 起的時段（{formatPercent(worstRisk, 1)}）。</>
+                  <> 風險最高：{formatHour(availableForecast[worstStart].t)} 起（{formatPercent(worstRisk, 1)}）。</>
                 )}
               </p>
             </>

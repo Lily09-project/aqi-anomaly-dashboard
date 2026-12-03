@@ -165,7 +165,7 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
           }
           howTo={
             <p>
-              「點預測符合門檻」只看兩地每小時的 P50；「區間上界也符合門檻」連 P90 都要不超過門檻，比較保守，符合的時段通常較少。80% 預測區間仍有預測誤差，只採用尚未開始的時段。
+              P50 為點預測。P90 為區間上界，判定較保守。預報有誤差。
             </p>
           }
         >

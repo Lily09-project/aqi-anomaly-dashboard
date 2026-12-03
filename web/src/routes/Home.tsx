@@ -76,21 +76,21 @@ function OutlookBoard({ outlooks, worst, categories, threshold, isModel, next }:
         <p className="outlook-takeaway" data-testid="outlook-takeaway">
           {worst?.peak ? (
             <>
-              預估最差的是 <strong>{worst.station.station}</strong>：{formatHour(worst.peak.t)} 前後中位數 AQI {formatNumber(worst.peak.p50, 1)}
+              預報峰值：<strong>{worst.station.station}</strong> · {formatHour(worst.peak.t)} AQI {formatNumber(worst.peak.p50, 1)}
               {worstCategory ? `（${worstCategory.label}）` : ""}。
               {exceeding.length > 0
-                ? `${outlooks.length} 個地點中有 ${exceeding.length} 個會有時段的中位數超過敏感族群門檻 ${threshold}。`
-                : `${outlooks.length} 個地點的中位數都不超過敏感族群門檻 ${threshold}。`}
+                ? `有 ${exceeding.length} 個地點的 P50 超過敏感族群門檻 ${threshold}。`
+                : `P50 均未超過敏感族群門檻 ${threshold}。`}
             </>
           ) : (
-            "目前資料已沒有尚未發生的預報時段，等下次資料更新後再看。"
+            "目前無可用預報時段。"
           )}
         </p>
       </header>
 
       <ChartFrame
         interactive
-        title={`各${isModel ? "模型格點" : "測站"}逐時預報（色塊為中位數 P50 的 AQI 分級，上緣細條為 P90）`}
+        title={`各${isModel ? "模型格點" : "測站"}逐時預報`}
         summary={outlooks
           .map((o) => (o.peak ? `${o.station.station} 現在 ${formatNumber(o.station.aqi)}，未來最高 ${formatNumber(o.peak.p50, 1)}（${formatHour(o.peak.t)}）` : `${o.station.station} 現在 ${formatNumber(o.station.aqi)}，沒有未來預報`))
           .join("；")}
@@ -98,7 +98,7 @@ function OutlookBoard({ outlooks, worst, categories, threshold, isModel, next }:
           <div className="outlook-legend">
             <ScaleLegend categories={categories} />
             <p className="muted small">
-              每格一小時，顏色依預報中位數（P50）分級；上緣細條依 P90（十次約一次會更糟）分級。外框標出各地點的最高時段。
+              每格一小時 · 色塊 P50（中位數）· 上緣 P90（上界）· 外框為峰值
             </p>
           </div>
         }
@@ -282,9 +282,9 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
         <OutlookBoard outlooks={outlooks} worst={worstOutlook} categories={overview.categories} threshold={threshold} isModel={isModel} next={next} />
         <p className="outlook-source small">
           {isModel
-            ? "資料：Open-Meteo · CAMS Global 模型估算，非環境部測站實測，也不是健康警示。"
+            ? "Open-Meteo · CAMS Global 模型估算。非測站實測或健康警示。"
             : provenance.is_simulated
-              ? "資料：固定種子測試資料，只用於測試與預覽。"
+              ? "固定種子測試資料。"
               : `資料：${provenance.data_source}。`}{" "}
           <a href={routeToHash({ name: "data" })}>方法與資料可信度</a>
         </p>
