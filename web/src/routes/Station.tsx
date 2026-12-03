@@ -49,7 +49,8 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
   const availableForecast = futureForecast(forecast, nowMs);
   const best = bestWindow(availableForecast, hours, threshold);
   const risks = windowRisks(availableForecast, hours, threshold);
-  const worstRisk = risks.length ? Math.max(...risks) : null;
+  const validRisks = risks.filter((risk) => risk !== null);
+  const worstRisk = validRisks.length ? Math.max(...validRisks) : null;
   const worstStart = worstRisk === null ? -1 : risks.indexOf(worstRisk);
   const category = categoryOf(station.aqi, overview.categories);
   const advice = category ? ADVICE[category.key] : undefined;
@@ -186,7 +187,7 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
                 </p>
               )}
               <p className="muted">
-                以尚未發生的 {availableForecast.length} 個預報時點比較 {risks.length} 個連續 {hours} 小時候選時段，這一段平均超標機率最低、預估中位數 AQI 約{" "}
+                以尚未發生的 {availableForecast.length} 個預報時點比較 {validRisks.length} 個連續 {hours} 小時候選時段，這一段平均超標機率最低、預估中位數 AQI 約{" "}
                 {formatNumber(best.meanP50)}。
                 {worstRisk !== null && worstRisk - best.risk > 0.005 && availableForecast[worstStart] && (
                   <> 最該避開的是 {formatHour(availableForecast[worstStart].t)} 起的時段（{formatPercent(worstRisk, 1)}）。</>
