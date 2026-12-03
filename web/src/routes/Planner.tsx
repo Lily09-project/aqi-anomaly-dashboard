@@ -7,7 +7,7 @@ import { DataTime, StaleNotice } from "../components/Freshness";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { EmptyState, Gate } from "../components/States";
 import { downloadText, toCsv } from "../lib/csv";
-import { formatHour, formatNumber, formatSpan, taiwanLocalIso } from "../lib/format";
+import { formatHour, formatNumber, formatSpan, taiwanLocalIso, taiwanLocalTimestampMs } from "../lib/format";
 import { forecastStatus } from "../lib/forecastStatus";
 import { futureForecast } from "../lib/air";
 import type { Route } from "../lib/router";
@@ -44,10 +44,18 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
   const available = Math.max(futureForecast(a.forecast, now).length, futureForecast(b.forecast, now).length);
   const status = forecastStatus(data.latest, now, provenance.is_model_estimate === true, available, hours);
   const usable = status.state !== "expired" && !same;
-  const timeline = usable ? sharedHours(a.forecast, b.forecast, now) : [];
-  const windows = usable ? sharedWindows(a.forecast, b.forecast, hours, threshold, now, route.conservative) : [];
+  const from = route.from ? taiwanLocalTimestampMs(route.from) : null;
+  const until = route.until ? taiwanLocalTimestampMs(route.until) : null;
+  const rangeActive = from !== null || until !== null;
+  const reversed = from !== null && until !== null && from >= until;
+  const startAt = Math.max(now, from ?? now);
+  const withinRange = (time: number) => until === null || time <= until;
+  const timeline = usable && !reversed ? sharedHours(a.forecast, b.forecast, startAt).filter(row => withinRange(row.time + 3_600_000)) : [];
+  const candidates = usable && !reversed
+    ? sharedWindows(a.forecast, b.forecast, hours, Number.MAX_VALUE, startAt).filter(window => withinRange(windowEnd(window))) : [];
+  const windows = candidates.filter(window => (route.conservative ? window.upper : window.highest) <= threshold);
   const first = windows[0];
-  const hasForecast = first !== undefined || (usable && sharedWindows(a.forecast, b.forecast, hours, Number.MAX_VALUE, now).length > 0);
+  const hasForecast = candidates.length > 0;
   const runs = windowRuns(timeline, windows);
   const coveredHours = runs.reduce((sum, [start, end]) => sum + end - start + 1, 0);
   const listed = showAll ? windows : windows.slice(0, SHOWN_WINDOWS);
@@ -118,6 +126,20 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
         </p>
       </section>
 
+      <fieldset className="card planner-range">
+        <legend>可活動的時間（台北時間）</legend>
+        <div className="planner-range-fields">
+          <label className="field"><span className="label">最早開始</span>
+            <input className="input" type="datetime-local" value={route.from ?? ""} onChange={event => update({ from: event.target.value || undefined })} />
+          </label>
+          <label className="field"><span className="label">最晚結束</span>
+            <input className="input" type="datetime-local" value={route.until ?? ""} onChange={event => update({ until: event.target.value || undefined })} />
+          </label>
+          {rangeActive && <button className="btn" type="button" onClick={() => update({ from: undefined, until: undefined })}>清除時間限制</button>}
+        </div>
+        <p className="muted small">可只填一側。候選時段須完整落在指定範圍內。</p>
+      </fieldset>
+
       {provenance.is_model_estimate && <StaleNotice latest={data.latest} nowMs={now} />}
 
       {same ? (
@@ -126,6 +148,8 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
         </p>
       ) : status.state === "expired" ? (
         <EmptyState title="預報已過期，暫停提供共同時段"><p>下次資料更新後再查看兩地預報。</p></EmptyState>
+      ) : reversed ? (
+        <EmptyState title="最晚結束必須晚於最早開始" />
       ) : first ? (
         <Chapter
           no="01"
@@ -176,6 +200,10 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
         </Chapter>
       ) : hasForecast ? (
         <EmptyState title="沒有符合門檻的共同時段"><p>可縮短時數、調整門檻或選擇其他地點；下方圖表標出兩地逐時預報與門檻。</p></EmptyState>
+      ) : rangeActive && timeline.length > 0 ? (
+        <EmptyState title="指定範圍內沒有足夠的連續預報"><p>可能有缺測或剩餘時數不足，可延長時間範圍或縮短活動時數。</p></EmptyState>
+      ) : rangeActive ? (
+        <EmptyState title="指定範圍內沒有共同預報資料"><p>可調整時間範圍，或清除時間限制以查看全部可用預報。</p></EmptyState>
       ) : (
         <EmptyState title="兩地共同預報時數不足"><p>可縮短時數或選擇其他地點。</p></EmptyState>
       )}

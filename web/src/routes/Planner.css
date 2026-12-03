@@ -138,3 +138,24 @@
 .planner-more {
   justify-self: start;
 }
+
+.planner-range {
+  min-width: 0;
+}
+
+.planner-range-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.planner-range-fields .field {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.planner-range-fields input {
+  min-width: 0;
+  width: 100%;
+}
