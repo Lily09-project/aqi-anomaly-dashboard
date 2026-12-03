@@ -218,9 +218,9 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
                   availableForecast.map((f) => (
                     <tr key={f.h} data-forecast-time={f.t}>
                       <th scope="row">{formatHour(f.t)}</th>
-                      <td className="num">{formatNumber(f.p10)}</td>
-                      <td className="num">{formatNumber(f.p50)}</td>
-                      <td className="num">{formatNumber(f.p90)}</td>
+                      <td className="num">{formatNumber(f.p10, 1)}</td>
+                      <td className="num">{formatNumber(f.p50, 1)}</td>
+                      <td className="num">{formatNumber(f.p90, 1)}</td>
                       <td className="num">{formatPercent(exceedanceProbability(f, threshold), 1)}</td>
                     </tr>
                   ))

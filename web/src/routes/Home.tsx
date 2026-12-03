@@ -121,7 +121,7 @@ function OutlookBoard({ outlooks, worst, categories, threshold, isModel, next }:
                     const hour = o.future[i];
                     return (
                       <td className="num" key={o.station.station}>
-                        {hour ? `${formatNumber(hour.p50)}（${formatNumber(hour.p10)}–${formatNumber(hour.p90)}）` : "—"}
+                        {hour ? `${formatNumber(hour.p50, 1)}（${formatNumber(hour.p10, 1)}–${formatNumber(hour.p90, 1)}）` : "—"}
                       </td>
                     );
                   })}
