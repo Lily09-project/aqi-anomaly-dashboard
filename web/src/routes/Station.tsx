@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDataset, useDocumentTitle, useNow, useRoute } from "../app/hooks";
 import { Chapter } from "../components/Chapter";
 import { ChartFrame, ForecastBand, Legend, type LegendItem } from "../components/charts";
@@ -9,6 +9,7 @@ import { EmptyState, Gate } from "../components/States";
 import { ADVICE, bestWindow, categoryOf, exceedanceProbability, futureForecast, windowRisks } from "../lib/air";
 import { addHours, formatHour, formatNumber, formatPercent, formatSpan } from "../lib/format";
 import { claimFocusRequest, requestFocusAfterRoute } from "../lib/focus";
+import { readFavoriteStations, setFavoriteStation } from "../lib/favoriteStations";
 import { routeToHash, type Sensitivity } from "../lib/router";
 import type { Model, Overview, Provenance } from "../lib/types";
 import "./Station.css";
@@ -28,6 +29,9 @@ interface Props {
 function StationView({ overview, model, provenance, station: name, sensitivity, hours }: Props & { overview: Overview; model: Model; provenance: Provenance }) {
   const [, navigate] = useRoute();
   const nowMs = useNow();
+  const [favoriteNames, setFavoriteNames] = useState(readFavoriteStations);
+  const [favoriteError, setFavoriteError] = useState(false);
+  const favorite = favoriteNames.includes(name);
   const station = overview.stations.find((s) => s.station === name);
   const locationLabel = provenance.is_model_estimate ? "模型格點" : "測站";
   // The page remounts per station, so a station switch lands here: give focus back to the switcher the user used.
@@ -91,6 +95,12 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
             {station.county} · <DataTime latest={overview.latest} nowMs={nowMs} />
           </span>
           <h1>{station.station}</h1>
+          <button className="btn" type="button" aria-pressed={favorite} aria-label="常用地點" onClick={() => {
+            const saved = setFavoriteStation(name, !favorite);
+            setFavoriteError(!saved);
+            if (saved) setFavoriteNames(readFavoriteStations());
+          }}>{favorite ? "已加入常用地點" : "加入常用地點"}</button>
+          {favoriteError && <p className="muted small" role="status">這個瀏覽器目前無法儲存常用地點。</p>}
         </div>
         <div className="station-actions">
           <label className="field station-switch">

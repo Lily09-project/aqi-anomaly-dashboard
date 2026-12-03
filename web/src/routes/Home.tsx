@@ -8,6 +8,7 @@ import { PAGE_ICON } from "../components/pageIcons";
 import { Gate } from "../components/States";
 import { categoryOf, futureForecast } from "../lib/air";
 import { forecastStatus } from "../lib/forecastStatus";
+import { readFavoriteStations } from "../lib/favoriteStations";
 import { formatClock, formatHour, formatNumber, formatSigned } from "../lib/format";
 import { routeToHash } from "../lib/router";
 import type { Category, Overview, Propagation, Provenance, QuantileHour, Station } from "../lib/types";
@@ -211,6 +212,11 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
   const outlooks = futureByStation.map(({ station, future }) => outlookOf(station, status.stale ? [] : future, threshold));
   const worstOutlook = outlooks.reduce<Outlook | undefined>((top, o) => (o.peak && (!top?.peak || o.peak.p50 > top.peak.p50) ? o : top), undefined);
   const focusStation = worstOutlook?.station ?? worst;
+  const favoriteNames = readFavoriteStations();
+  const favorites = favoriteNames.flatMap(name => {
+    const match = outlooks.find(outlook => outlook.station.station === name);
+    return match ? [match] : [];
+  });
   const next = new Map(outlooks.map(({ station, future }) => [station.station, nextSix(future)]));
   const risings = overview.stations.flatMap((s) => {
     const hours = next.get(s.station);
@@ -254,6 +260,23 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
       </header>
 
       {isModel && <StaleNotice latest={overview.latest} nowMs={nowMs} />}
+
+      {favorites.length > 0 && (
+        <section className="card home-favorites" aria-labelledby="favorite-stations-title">
+          <h2 id="favorite-stations-title">常用地點</h2>
+          <ul>
+            {favorites.map(({ station, peak }) => (
+              <li key={station.station}>
+                <a className="btn" href={routeToHash({ name: "station", station: station.station })}>
+                  {station.station}
+                </a>
+                <span className="muted small">{peak ? "預報峰值" : "快照 AQI"}{" "}</span>
+                <AqiChip value={peak?.p50 ?? station.aqi} categories={overview.categories} digits={peak ? 1 : 0} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="outlook-section">
         <OutlookBoard outlooks={outlooks} worst={worstOutlook} categories={overview.categories} threshold={threshold} isModel={isModel} next={next} />
