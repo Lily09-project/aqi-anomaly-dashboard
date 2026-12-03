@@ -99,7 +99,7 @@ describe("home forecast outlook", () => {
     expect(screen.getByRole("heading", { name: /現在.*未來 24 小時/ })).toBeInTheDocument();
     expect(screen.getByTestId("outlook-remaining")).toHaveTextContent("目前還剩 8 小時");
     // The hero gives judges and first-time visitors one obvious place to start.
-    const start = screen.getByRole("link", { name: /的 24 小時預報開始/ });
+    const start = screen.getByRole("link", { name: /^查看.+預報$/ });
     expect(start.getAttribute("href")).toMatch(/^#\/station\//);
     expect(screen.getByRole("heading", { name: "四個分析頁，各回答一個問題" })).toBeInTheDocument();
   });
@@ -121,7 +121,7 @@ describe("two-location planner", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T12:00:00+08:00") });
     window.history.replaceState(null, "", "#/planner");
     render(<App loader={fakeLoader(datasets(TWO_STATIONS))} />);
-    expect(await screen.findByText("目前暫停提供共同時段", { exact: true })).toBeInTheDocument();
+    expect(await screen.findByText("預報已過期，暫停提供共同時段", { exact: true })).toBeInTheDocument();
     expect(screen.queryByTestId("first-window")).toBeNull();
     expect(screen.queryByRole("button", { name: "下載共同時段 CSV" })).toBeNull();
   });

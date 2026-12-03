@@ -13,6 +13,17 @@ test.describe("review regressions", () => {
     await openRoute(page, `/station/${encodeURIComponent(name)}?hours=5`);
     await expect(page.getByLabel("活動時長")).toHaveValue("5");
     await expect(page.getByLabel("活動時長").locator("option:checked")).toHaveText("5 小時");
+    const compare = page.getByRole("link", { name: "比較另一個地點" });
+    if (page.viewportSize()?.width === 390) {
+      const switcher = await page.locator("#station-switch").boundingBox();
+      const link = await compare.boundingBox();
+      expect(link!.x).toBeGreaterThan(switcher!.x);
+      expect(switcher!.height).toBeGreaterThanOrEqual(44);
+      expect(link!.height).toBeGreaterThanOrEqual(44);
+    }
+    await compare.click();
+    await expect(page.getByLabel("地點 A")).toHaveValue(name);
+    await expect(page.getByLabel("連續時數")).toHaveValue("5");
   });
 
   test("switching the station keeps keyboard focus on the switcher", async ({ page }) => {

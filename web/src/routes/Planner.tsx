@@ -7,7 +7,7 @@ import { DataTime, StaleNotice } from "../components/Freshness";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { EmptyState, Gate } from "../components/States";
 import { downloadText, toCsv } from "../lib/csv";
-import { formatHour, formatNumber, formatSpan, taiwanLocalIso } from "../lib/format";
+import { formatHour, formatNumber, formatSpan, taiwanLocalIso, taiwanLocalTimestampMs } from "../lib/format";
 import { forecastStatus } from "../lib/forecastStatus";
 import { futureForecast } from "../lib/air";
 import type { Route } from "../lib/router";
@@ -44,10 +44,18 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
   const available = Math.max(futureForecast(a.forecast, now).length, futureForecast(b.forecast, now).length);
   const status = forecastStatus(data.latest, now, provenance.is_model_estimate === true, available, hours);
   const usable = status.state !== "expired" && !same;
-  const timeline = usable ? sharedHours(a.forecast, b.forecast, now) : [];
-  const windows = usable ? sharedWindows(a.forecast, b.forecast, hours, threshold, now, route.conservative) : [];
+  const from = route.from ? taiwanLocalTimestampMs(route.from) : null;
+  const until = route.until ? taiwanLocalTimestampMs(route.until) : null;
+  const rangeActive = from !== null || until !== null;
+  const reversed = from !== null && until !== null && from >= until;
+  const startAt = Math.max(now, from ?? now);
+  const withinRange = (time: number) => until === null || time <= until;
+  const timeline = usable && !reversed ? sharedHours(a.forecast, b.forecast, startAt).filter(row => withinRange(row.time + 3_600_000)) : [];
+  const candidates = usable && !reversed
+    ? sharedWindows(a.forecast, b.forecast, hours, Number.MAX_VALUE, startAt).filter(window => withinRange(windowEnd(window))) : [];
+  const windows = candidates.filter(window => (route.conservative ? window.upper : window.highest) <= threshold);
   const first = windows[0];
-  const hasForecast = first !== undefined || (usable && sharedWindows(a.forecast, b.forecast, hours, Number.MAX_VALUE, now).length > 0);
+  const hasForecast = candidates.length > 0;
   const runs = windowRuns(timeline, windows);
   const coveredHours = runs.reduce((sum, [start, end]) => sum + end - start + 1, 0);
   const listed = showAll ? windows : windows.slice(0, SHOWN_WINDOWS);
@@ -105,7 +113,7 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
             {[...new Set([threshold, 50, 75, 100, 150, data.planner_thresholds.sensitive, data.planner_thresholds.general])].sort((x, y) => x - y).map((value) => <option key={value}>{value}</option>)}
           </select>
         </label>
-        <label className="field">
+        <label className="field planner-rule">
           <span className="label">判讀條件</span>
           <select className="input" value={route.conservative ? "upper" : "point"} onChange={(e) => update({ conservative: e.target.value === "upper" })}>
             <option value="point">點預測符合門檻</option>
@@ -118,6 +126,20 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
         </p>
       </section>
 
+      <fieldset className="card planner-range">
+        <legend>可活動的時間（台北時間）</legend>
+        <div className="planner-range-fields">
+          <label className="field"><span className="label">最早開始</span>
+            <input className="input" type="datetime-local" value={route.from ?? ""} onChange={event => update({ from: event.target.value || undefined })} />
+          </label>
+          <label className="field"><span className="label">最晚結束</span>
+            <input className="input" type="datetime-local" value={route.until ?? ""} onChange={event => update({ until: event.target.value || undefined })} />
+          </label>
+          {rangeActive && <button className="btn" type="button" onClick={() => update({ from: undefined, until: undefined })}>清除時間限制</button>}
+        </div>
+        <p className="muted small">可只填一側。候選時段須完整落在指定範圍內。</p>
+      </fieldset>
+
       {provenance.is_model_estimate && <StaleNotice latest={data.latest} nowMs={now} />}
 
       {same ? (
@@ -125,25 +147,40 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
           地點 A 與地點 B 都是「{a.station}」。請改選另一個地點，才能比較兩地的共同時段。
         </p>
       ) : status.state === "expired" ? (
-        <EmptyState title="目前暫停提供共同時段"><p>最近發布的預報已過期，請稍後再試。</p></EmptyState>
+        <EmptyState title="預報已過期，暫停提供共同時段"><p>下次資料更新後再查看兩地預報。</p></EmptyState>
+      ) : reversed ? (
+        <EmptyState title="最晚結束必須晚於最早開始" />
       ) : first ? (
         <Chapter
           no="01"
           title="最早符合門檻的時段"
+          className="planner-first"
           testId="first-shared-window"
           liveTakeaway
           takeaway={
             <>
-              最早是 <strong data-testid="first-window">{spanOf(first)}</strong>：兩地最高點預測 {show(first.highest)}，預測區間上界最高 {show(first.upper)}
-              {first.upper > threshold ? `，上界超過門檻 ${threshold}` : `，上界也不超過門檻 ${threshold}`}。
+              <strong className="planner-first-time" data-testid="first-window">{spanOf(first)}</strong>
+              <span className="planner-first-rule">台北時間 · {hours} 小時 · {rule}（AQI {threshold}）</span>
             </>
           }
           howTo={
             <p>
-              「點預測符合門檻」只看兩地每小時的 P50；「區間上界也符合門檻」連 P90 都要不超過門檻，比較保守，符合的時段通常較少。80% 預測區間仍有預測誤差，只採用尚未開始的時段。
+              P50 為點預測。P90 為區間上界，判定較保守。預報有誤差。
             </p>
           }
         >
+          <dl className="planner-first-readings" aria-label="時段 AQI">
+            <div>
+              <dt>最高點預測（P50）</dt>
+              <dd><strong>{show(first.highest)}</strong><span>符合門檻</span></dd>
+            </div>
+            <div>
+              <dt>最高區間上界（P90）</dt>
+              <dd><strong>{show(first.upper)}</strong><span className={first.upper > threshold ? "planner-above" : undefined}>
+                {first.upper > threshold ? "上界超過門檻" : "上界符合門檻"}
+              </span></dd>
+            </div>
+          </dl>
           <details className="card planner-hours">
             <summary>查看最早時段的逐時預測</summary>
             <ScrollRegion label="最早時段的逐時預測">
@@ -163,6 +200,10 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
         </Chapter>
       ) : hasForecast ? (
         <EmptyState title="沒有符合門檻的共同時段"><p>可縮短時數、調整門檻或選擇其他地點；下方圖表標出兩地逐時預報與門檻。</p></EmptyState>
+      ) : rangeActive && timeline.length > 0 ? (
+        <EmptyState title="指定範圍內沒有足夠的連續預報"><p>可能有缺測或剩餘時數不足，可延長時間範圍或縮短活動時數。</p></EmptyState>
+      ) : rangeActive ? (
+        <EmptyState title="指定範圍內沒有共同預報資料"><p>可調整時間範圍，或清除時間限制以查看全部可用預報。</p></EmptyState>
       ) : (
         <EmptyState title="兩地共同預報時數不足"><p>可縮短時數或選擇其他地點。</p></EmptyState>
       )}
@@ -278,9 +319,9 @@ export default function Planner({ route }: { route: PlannerRoute }) {
   const data = useDataset("overview.json");
   const provenance = useDataset("provenance.json");
   return (
-    <div className="page stack">
+    <div className="page stack planner-page">
       <PageHead icon={PAGE_ICON.planner} kicker="出門規劃 · 兩地共同時段" title="兩地出門規劃">
-        <p className="lede">選兩個地點與活動時數，找出兩地預報都不超過 AQI 門檻的共同時段；改用預測區間上界判讀會更保守。</p>
+        <p className="lede">比較兩地預報，找出同時符合 AQI 門檻的活動時段。</p>
       </PageHead>
       <Gate<[Overview, Provenance]> states={[data, provenance]}>
         {(overview, source) => <PlannerView data={overview} provenance={source} route={route} />}

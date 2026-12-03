@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDataset, useDocumentTitle, useNow, useRoute } from "../app/hooks";
 import { Chapter } from "../components/Chapter";
 import { ChartFrame, ForecastBand, Legend, type LegendItem } from "../components/charts";
@@ -9,6 +9,7 @@ import { EmptyState, Gate } from "../components/States";
 import { ADVICE, bestWindow, categoryOf, exceedanceProbability, futureForecast, windowRisks } from "../lib/air";
 import { addHours, formatHour, formatNumber, formatPercent, formatSpan } from "../lib/format";
 import { claimFocusRequest, requestFocusAfterRoute } from "../lib/focus";
+import { readFavoriteStations, setFavoriteStation } from "../lib/favoriteStations";
 import { routeToHash, type Sensitivity } from "../lib/router";
 import type { Model, Overview, Provenance } from "../lib/types";
 import "./Station.css";
@@ -28,6 +29,9 @@ interface Props {
 function StationView({ overview, model, provenance, station: name, sensitivity, hours }: Props & { overview: Overview; model: Model; provenance: Provenance }) {
   const [, navigate] = useRoute();
   const nowMs = useNow();
+  const [favoriteNames, setFavoriteNames] = useState(readFavoriteStations);
+  const [favoriteError, setFavoriteError] = useState(false);
+  const favorite = favoriteNames.includes(name);
   const station = overview.stations.find((s) => s.station === name);
   const locationLabel = provenance.is_model_estimate ? "模型格點" : "測站";
   // The page remounts per station, so a station switch lands here: give focus back to the switcher the user used.
@@ -49,7 +53,8 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
   const availableForecast = futureForecast(forecast, nowMs);
   const best = bestWindow(availableForecast, hours, threshold);
   const risks = windowRisks(availableForecast, hours, threshold);
-  const worstRisk = risks.length ? Math.max(...risks) : null;
+  const validRisks = risks.filter((risk) => risk !== null);
+  const worstRisk = validRisks.length ? Math.max(...validRisks) : null;
   const worstStart = worstRisk === null ? -1 : risks.indexOf(worstRisk);
   const category = categoryOf(station.aqi, overview.categories);
   const advice = category ? ADVICE[category.key] : undefined;
@@ -72,7 +77,7 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
     best && windowStart && windowEnd ? (
       <>
         {best.risk >= HIGH_RISK ? "相對最低" : "建議"}{" "}
-        <strong data-testid="best-window" data-window-start={windowStart.t}>
+        <strong className="station-best-window" data-testid="best-window" data-window-start={windowStart.t}>
           {formatSpan(windowStart.t, addHours(windowEnd.t, 1))}
         </strong>
         ，平均超標機率 <strong data-testid="best-risk">{formatPercent(best.risk, 1)}</strong>。
@@ -90,26 +95,34 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
             {station.county} · <DataTime latest={overview.latest} nowMs={nowMs} />
           </span>
           <h1>{station.station}</h1>
+          <button className="btn" type="button" aria-pressed={favorite} aria-label="常用地點" onClick={() => {
+            const saved = setFavoriteStation(name, !favorite);
+            setFavoriteError(!saved);
+            if (saved) setFavoriteNames(readFavoriteStations());
+          }}>{favorite ? "已加入常用地點" : "加入常用地點"}</button>
+          {favoriteError && <p className="muted small" role="status">這個瀏覽器目前無法儲存常用地點。</p>}
+        </div>
+        <div className="station-actions">
+          <label className="field station-switch">
+            <span className="label">切換{locationLabel}</span>
+            <select
+              id="station-switch"
+              className="input"
+              value={station.station}
+              onChange={(e) => {
+                requestFocusAfterRoute("station-switch");
+                navigate({ name: "station", station: e.target.value, sensitivity, hours });
+              }}
+            >
+              {overview.stations.map((s) => (
+                <option key={s.station} value={s.station}>
+                  {s.station}
+                </option>
+              ))}
+            </select>
+          </label>
           <a className="btn" href={routeToHash({ name: "planner", a: station.station, hours, threshold })}>比較另一個地點</a>
         </div>
-        <label className="field station-switch">
-          <span className="label">切換{locationLabel}</span>
-          <select
-            id="station-switch"
-            className="input"
-            value={station.station}
-            onChange={(e) => {
-              requestFocusAfterRoute("station-switch");
-              navigate({ name: "station", station: e.target.value, sensitivity, hours });
-            }}
-          >
-            {overview.stations.map((s) => (
-              <option key={s.station} value={s.station}>
-                {s.station}
-              </option>
-            ))}
-          </select>
-        </label>
       </header>
 
       {provenance.is_model_estimate && <StaleNotice latest={overview.latest} nowMs={nowMs} />}
@@ -122,22 +135,7 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
           </span>
           <span className="now-main-cat">{category?.label ?? "無資料"}</span>
         </div>
-        <div className="now-cell">
-          <span className="stat-label">污染物與氣象</span>
-          <dl className="mini-dl">
-            <dt>PM2.5</dt>
-            <dd>{formatNumber(station.pm25, 1)} µg/m³</dd>
-            <dt>PM10</dt>
-            <dd>{formatNumber(station.pm10, 1)} µg/m³</dd>
-            <dt>臭氧</dt>
-            <dd>
-              {formatNumber(station.o3, 1)} {provenance.ozone_unit ?? "ppb"}
-            </dd>
-            <dt>風速</dt>
-            <dd>{formatNumber(station.wind_speed, 1)} m/s</dd>
-          </dl>
-        </div>
-        <div className="now-cell now-advice">
+        <div className="now-advice">
           <span className="stat-label">{AUDIENCE[sensitivity]}活動建議</span>
           <p data-testid="advice">{advice ? advice[sensitivity] : "無資料"}</p>
           <span className="muted small">{provenance.is_model_estimate ? "參考美國 AQI 分級 · 模型估算" : "依環境部 AQI 分級的活動建議改寫"}</span>
@@ -147,17 +145,17 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
       <Chapter
         no="01"
         title="最佳出門時段"
-        className="planner"
+        className="planner station-forecast"
         takeaway={answer}
         liveTakeaway
         howTo={
           <>
             <p>
-              實線是過去 {HISTORY_SHOWN} 小時，虛線是點預測，陰影是 目標覆蓋率為 80% 的預測區間。紅色虛線是{AUDIENCE[sensitivity]}門檻，綠色區塊是比較後挑出的時段。
+              實線為歷史資料，虛線為點預測，陰影為 80% 目標覆蓋率區間。
             </p>
             <p>
-              區間怎麼來：每個預報時距各有一個 ridge 迴歸模型，P50 就是它的預報值；P10／P90 是往上下各取校準期預報誤差絕對值的第 80 百分位（分割式保形預測）。測試期各時距實際值落在 80% 區間內的比例為{" "}
-              {formatPercent(Math.min(...coverage), 0)}–{formatPercent(Math.max(...coverage), 0)}。<a href={routeToHash({ name: "model" })}>查看模型監控</a>
+              各時距實測覆蓋率 {formatPercent(Math.min(...coverage), 0)}–{formatPercent(Math.max(...coverage), 0)}。{" "}
+              <a href={routeToHash({ name: "model" })}>模型與區間說明</a>
             </p>
           </>
         }
@@ -195,14 +193,13 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
             <>
               {best.risk >= HIGH_RISK && (
                 <p className="notice planner-warning" data-testid="planner-warning">
-                  未來每個可選的 {hours} 小時時段{best.risk >= 0.995 ? "都預估會超標" : `的平均超標機率都不低於 ${formatPercent(best.risk, 0)}`}，{AUDIENCE[sensitivity]}可考慮改到室內或縮短時間；上面是相對風險最低的時段。
+                  所有候選時段{best.risk >= 0.995 ? "都預估會超標" : `的平均超標機率至少 ${formatPercent(best.risk, 0)}`}。{AUDIENCE[sensitivity]}可改到室內或縮短時間。
                 </p>
               )}
               <p className="muted">
-                以尚未發生的 {availableForecast.length} 個預報時點比較 {risks.length} 個連續 {hours} 小時候選時段，這一段平均超標機率最低、預估中位數 AQI 約{" "}
-                {formatNumber(best.meanP50)}。
+                比較 {validRisks.length} 個連續 {hours} 小時時段。選中時段的預估中位數 AQI 約 {formatNumber(best.meanP50)}。
                 {worstRisk !== null && worstRisk - best.risk > 0.005 && availableForecast[worstStart] && (
-                  <> 最該避開的是 {formatHour(availableForecast[worstStart].t)} 起的時段（{formatPercent(worstRisk, 1)}）。</>
+                  <> 風險最高：{formatHour(availableForecast[worstStart].t)} 起（{formatPercent(worstRisk, 1)}）。</>
                 )}
               </p>
             </>
@@ -231,9 +228,9 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
                   availableForecast.map((f) => (
                     <tr key={f.h} data-forecast-time={f.t}>
                       <th scope="row">{formatHour(f.t)}</th>
-                      <td className="num">{formatNumber(f.p10)}</td>
-                      <td className="num">{formatNumber(f.p50)}</td>
-                      <td className="num">{formatNumber(f.p90)}</td>
+                      <td className="num">{formatNumber(f.p10, 1)}</td>
+                      <td className="num">{formatNumber(f.p50, 1)}</td>
+                      <td className="num">{formatNumber(f.p90, 1)}</td>
                       <td className="num">{formatPercent(exceedanceProbability(f, threshold), 1)}</td>
                     </tr>
                   ))
@@ -258,6 +255,15 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
           )}
         </ChartFrame>
       </Chapter>
+      <section className="card station-environment" aria-labelledby="station-environment-title">
+        <h2 id="station-environment-title">污染物與氣象</h2>
+        <dl>
+          <div><dt>PM2.5</dt><dd>{formatNumber(station.pm25, 1)} µg/m³</dd></div>
+          <div><dt>PM10</dt><dd>{formatNumber(station.pm10, 1)} µg/m³</dd></div>
+          <div><dt>臭氧</dt><dd>{formatNumber(station.o3, 1)} {provenance.ozone_unit ?? "ppb"}</dd></div>
+          <div><dt>風速</dt><dd>{formatNumber(station.wind_speed, 1)} m/s</dd></div>
+        </dl>
+      </section>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import type { Manifest, Overview } from "../src/lib/types";
 import { expect, expectAccessible, fetchJson, openRoute, test } from "./fixtures";
 
 test("兩地出門規劃 keeps settings after reload", async ({ page }) => {
@@ -15,6 +17,31 @@ test("兩地出門規劃 keeps settings after reload", async ({ page }) => {
   await page.reload();
   await expect(page.getByText(/共同預報時數不足|暫停提供共同時段/)).toBeVisible();
   await expect(page.getByRole("button", { name: "下載共同時段 CSV" })).toHaveCount(0);
+});
+
+test("the earliest time distinguishes the median result from a high upper bound", async ({ page }) => {
+  const [overview, manifest] = await Promise.all([
+    fetchJson<Overview>(page, "overview.json"),
+    fetchJson<Manifest>(page, "manifest.json"),
+  ]);
+  const recent = /(?:Z|[+-]\d{2}:\d{2})$/.test(overview.latest) ? overview.latest : `${overview.latest}+08:00`;
+  await page.clock.setFixedTime(new Date(recent));
+  for (const station of overview.stations) {
+    station.forecast = station.forecast.map((hour) => ({ ...hour, p10: 30, p50: 60, p90: 120 }));
+  }
+  const body = JSON.stringify(overview);
+  manifest.files["overview.json"] = createHash("sha256").update(body).digest("hex");
+  await page.route("**/data/manifest.json", (route) => route.fulfill({ json: manifest }));
+  await page.route("**/data/overview.json", (route) => route.fulfill({ body, contentType: "application/json" }));
+  await openRoute(page, "/planner?hours=1&threshold=75");
+  const result = page.getByTestId("first-shared-window");
+  await expect(result).toContainText("點預測（P50）不超過門檻（AQI 75）");
+  await expect(result).toContainText("60.0");
+  await expect(result).toContainText("120.0");
+  await expect(result).toContainText("上界超過門檻");
+  await page.getByLabel("判讀條件").selectOption("upper");
+  await expect(page.getByText("沒有符合門檻的共同時段", { exact: true })).toBeVisible();
+  await expect(result).toHaveCount(0);
 });
 
 test("兩地出門規劃 shows controls in a row, a chart of both forecasts and a compact list", async ({ page }) => {
@@ -38,6 +65,11 @@ test("兩地出門規劃 shows controls in a row, a chart of both forecasts and 
   if (page.viewportSize()!.width >= 900) {
     const tops = await page.locator(".planner-form select").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
     expect(new Set(tops).size, "all five controls share one row").toBe(1);
+  } else if (page.viewportSize()!.width === 390) {
+    const tops = await page.locator(".planner-form select").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+    expect(tops[0], "location selectors share one row").toBe(tops[1]);
+    expect(tops[2], "duration and threshold share one row").toBe(tops[3]);
+    expect(tops[4]).toBeGreaterThan(tops[3]!);
   }
 
   // Control changes replace the history entry instead of stacking one per select.
