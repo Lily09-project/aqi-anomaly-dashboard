@@ -75,7 +75,7 @@ function OutlookBoard({ outlooks, worst, categories, threshold, isModel, next }:
         <p className="outlook-takeaway" data-testid="outlook-takeaway">
           {worst?.peak ? (
             <>
-              預估最差的是 <strong>{worst.station.station}</strong>：{formatHour(worst.peak.t)} 前後中位數 AQI {formatNumber(worst.peak.p50)}
+              預估最差的是 <strong>{worst.station.station}</strong>：{formatHour(worst.peak.t)} 前後中位數 AQI {formatNumber(worst.peak.p50, 1)}
               {worstCategory ? `（${worstCategory.label}）` : ""}。
               {exceeding.length > 0
                 ? `${outlooks.length} 個地點中有 ${exceeding.length} 個會有時段的中位數超過敏感族群門檻 ${threshold}。`
@@ -91,7 +91,7 @@ function OutlookBoard({ outlooks, worst, categories, threshold, isModel, next }:
         interactive
         title={`各${isModel ? "模型格點" : "測站"}逐時預報（色塊為中位數 P50 的 AQI 分級，上緣細條為 P90）`}
         summary={outlooks
-          .map((o) => (o.peak ? `${o.station.station} 現在 ${formatNumber(o.station.aqi)}，未來最高 ${formatNumber(o.peak.p50)}（${formatHour(o.peak.t)}）` : `${o.station.station} 現在 ${formatNumber(o.station.aqi)}，沒有未來預報`))
+          .map((o) => (o.peak ? `${o.station.station} 現在 ${formatNumber(o.station.aqi)}，未來最高 ${formatNumber(o.peak.p50, 1)}（${formatHour(o.peak.t)}）` : `${o.station.station} 現在 ${formatNumber(o.station.aqi)}，沒有未來預報`))
           .join("；")}
         legend={
           <div className="outlook-legend">
@@ -177,7 +177,7 @@ function OutlookBoard({ outlooks, worst, categories, threshold, isModel, next }:
                           <span className="station-peak">
                             <span>P50 峰值</span>
                             <strong>{formatHour(o.peak.t)}</strong>
-                            <span>AQI {formatNumber(o.peak.p50)}</span>
+                            <span>AQI {formatNumber(o.peak.p50, 1)}</span>
                             {peakCategory && <span className="station-peak-band" data-category={peakCategory.key}>{peakCategory.label}</span>}
                           </span>
                         </>
@@ -237,7 +237,7 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
           {focusStation && <p className="hero-aqi small">
             <span>{worstOutlook ? "預報 AQI 最高" : "快照中 AQI 最高"}</span>
             <strong>{focusStation.station}</strong>
-            <AqiChip value={worstOutlook?.peak?.p50 ?? focusStation.aqi} categories={overview.categories} />
+            <AqiChip value={worstOutlook?.peak?.p50 ?? focusStation.aqi} categories={overview.categories} digits={worstOutlook ? 1 : 0} />
           </p>}
         </div>
         {focusStation && (
