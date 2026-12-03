@@ -72,7 +72,7 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
     best && windowStart && windowEnd ? (
       <>
         {best.risk >= HIGH_RISK ? "相對最低" : "建議"}{" "}
-        <strong data-testid="best-window" data-window-start={windowStart.t}>
+        <strong className="station-best-window" data-testid="best-window" data-window-start={windowStart.t}>
           {formatSpan(windowStart.t, addHours(windowEnd.t, 1))}
         </strong>
         ，平均超標機率 <strong data-testid="best-risk">{formatPercent(best.risk, 1)}</strong>。
@@ -124,22 +124,7 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
           </span>
           <span className="now-main-cat">{category?.label ?? "無資料"}</span>
         </div>
-        <div className="now-cell">
-          <span className="stat-label">污染物與氣象</span>
-          <dl className="mini-dl">
-            <dt>PM2.5</dt>
-            <dd>{formatNumber(station.pm25, 1)} µg/m³</dd>
-            <dt>PM10</dt>
-            <dd>{formatNumber(station.pm10, 1)} µg/m³</dd>
-            <dt>臭氧</dt>
-            <dd>
-              {formatNumber(station.o3, 1)} {provenance.ozone_unit ?? "ppb"}
-            </dd>
-            <dt>風速</dt>
-            <dd>{formatNumber(station.wind_speed, 1)} m/s</dd>
-          </dl>
-        </div>
-        <div className="now-cell now-advice">
+        <div className="now-advice">
           <span className="stat-label">{AUDIENCE[sensitivity]}活動建議</span>
           <p data-testid="advice">{advice ? advice[sensitivity] : "無資料"}</p>
           <span className="muted small">{provenance.is_model_estimate ? "參考美國 AQI 分級 · 模型估算" : "依環境部 AQI 分級的活動建議改寫"}</span>
@@ -149,13 +134,13 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
       <Chapter
         no="01"
         title="最佳出門時段"
-        className="planner"
+        className="planner station-forecast"
         takeaway={answer}
         liveTakeaway
         howTo={
           <>
             <p>
-              實線是過去 {HISTORY_SHOWN} 小時，虛線是點預測，陰影是 目標覆蓋率為 80% 的預測區間。紅色虛線是{AUDIENCE[sensitivity]}門檻，綠色區塊是比較後挑出的時段。
+              實線是過去 {HISTORY_SHOWN} 小時，虛線是點預測，陰影是目標覆蓋率為 80% 的預測區間。紅色虛線是{AUDIENCE[sensitivity]}門檻，綠色區塊是比較後挑出的時段。
             </p>
             <p>
               區間怎麼來：每個預報時距各有一個 ridge 迴歸模型，P50 就是它的預報值；P10／P90 是往上下各取校準期預報誤差絕對值的第 80 百分位（分割式保形預測）。測試期各時距實際值落在 80% 區間內的比例為{" "}
@@ -260,6 +245,15 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
           )}
         </ChartFrame>
       </Chapter>
+      <section className="card station-environment" aria-labelledby="station-environment-title">
+        <h2 id="station-environment-title">污染物與氣象</h2>
+        <dl>
+          <div><dt>PM2.5</dt><dd>{formatNumber(station.pm25, 1)} µg/m³</dd></div>
+          <div><dt>PM10</dt><dd>{formatNumber(station.pm10, 1)} µg/m³</dd></div>
+          <div><dt>臭氧</dt><dd>{formatNumber(station.o3, 1)} {provenance.ozone_unit ?? "ppb"}</dd></div>
+          <div><dt>風速</dt><dd>{formatNumber(station.wind_speed, 1)} m/s</dd></div>
+        </dl>
+      </section>
     </div>
   );
 }

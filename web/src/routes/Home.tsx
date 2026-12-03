@@ -57,10 +57,9 @@ function tickLabel(iso: string): string {
 }
 
 /** "Now → next 24 hours" for every location: one row of AQI-coloured hours per place. */
-function OutlookBoard({ outlooks, categories, threshold, isModel, next }: { outlooks: Outlook[]; categories: Category[]; threshold: number; isModel: boolean; next: Map<string, QuantileHour[] | null> }) {
+function OutlookBoard({ outlooks, worst, categories, threshold, isModel, next }: { outlooks: Outlook[]; worst?: Outlook; categories: Category[]; threshold: number; isModel: boolean; next: Map<string, QuantileHour[] | null> }) {
   const longest = outlooks.reduce<Outlook | undefined>((top, o) => (!top || o.future.length > top.future.length ? o : top), undefined);
   const columns = longest?.future.length ?? 0;
-  const worst = outlooks.reduce<Outlook | undefined>((top, o) => (o.peak && (!top?.peak || o.peak.p50 > top.peak.p50) ? o : top), undefined);
   const exceeding = outlooks.filter((o) => o.above > 0);
   const worstCategory = worst?.peak ? categoryOf(worst.peak.p50, categories) : null;
   // Labels near the right edge would run past a phone screen; the data table lists every hour.
@@ -210,6 +209,8 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
   const futureByStation = stations.map((station) => ({ station, future: futureForecast(station.forecast, nowMs) }));
   const status = forecastStatus(overview.latest, nowMs, isModel, Math.max(0, ...futureByStation.map(({ future }) => future.length)), NEXT_HOURS);
   const outlooks = futureByStation.map(({ station, future }) => outlookOf(station, status.stale ? [] : future, threshold));
+  const worstOutlook = outlooks.reduce<Outlook | undefined>((top, o) => (o.peak && (!top?.peak || o.peak.p50 > top.peak.p50) ? o : top), undefined);
+  const focusStation = worstOutlook?.station ?? worst;
   const next = new Map(outlooks.map(({ station, future }) => [station.station, nextSix(future)]));
   const risings = overview.stations.flatMap((s) => {
     const hours = next.get(s.station);
@@ -222,50 +223,31 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
   return (
     <div className="home">
       <header className="hero">
-        <span className="eyebrow">
-          <span className="eyebrow-kicker">空氣品質實驗室 · </span>
-          <DataTime latest={overview.latest} nowMs={nowMs} />
-        </span>
-        <h1>空氣會移動，預報也該告訴你不確定性。</h1>
+        <div className="hero-heading">
+          <span className="eyebrow">{isModel ? "CAMS 模型估算" : provenance.is_simulated ? "測試資料" : "空氣品質總覽"}</span>
+          <h1>台灣空品預報</h1>
+          <p className="muted small"><DataTime latest={overview.latest} nowMs={nowMs} /></p>
+        </div>
         <div className="hero-status">
           <p className="outlook-remaining" data-testid="outlook-remaining">
             <strong>{status.state === "expired" ? "預報已過期" : status.state === "short" ? "預報時數不足" : "預報可用"}</strong>
             {status.state !== "expired" && ` · 目前還剩 ${status.hours} 小時（各地點取最長）`}
             {status.stale && " · 模型資料較舊，已暫停提供時段建議"}
           </p>
-          {worst && <p className="hero-aqi small">
-            快照中 AQI 最高 · {shortName(worst.station)} <AqiChip value={worst.aqi} categories={overview.categories} />
+          {focusStation && <p className="hero-aqi small">
+            <span>{worstOutlook ? "預報 AQI 最高" : "快照中 AQI 最高"}</span>
+            <strong>{focusStation.station}</strong>
+            <AqiChip value={worstOutlook?.peak?.p50 ?? focusStation.aqi} categories={overview.categories} />
           </p>}
         </div>
-        <div className="hero-brief">
-        <p className="lede">
-          {isModel
-            ? `用 ${overview.stations.length} 個 CAMS 區域模型格點回答三件事：現在哪裡空氣最差、未來 24 小時可能多糟（附 80% 預測區間）、哪些時段異常偏高，以及當時哪些因子一起偏離。`
-            : provenance.is_simulated
-              ? "使用固定種子測試資料驗證預報、時序關聯、異常偵測與情境分析。"
-              : "整理公開空品資料，查看風險趨勢、預報區間、異常事件與情境分析。"}
-        </p>
-        <p className="hero-source small">
-          {isModel
-            ? "資料：Open-Meteo · CAMS Global 模型估算，非環境部測站實測，也不是健康警示。"
-            : provenance.is_simulated
-              ? "資料：固定種子測試資料，只用於測試與預覽。"
-              : `資料：${provenance.data_source}。`}{" "}
-          <a href={routeToHash({ name: "data" })}>方法與資料可信度</a>
-        </p>
-        </div>
-        {worst && (
+        {focusStation && (
           <div className="hero-actions">
-            <a className="btn btn-primary" href={routeToHash({ name: "station", station: worst.station })}>
-              {status.state === "expired" ? `查看${shortName(worst.station)}的最近資料 →` : `從${shortName(worst.station)}的 24 小時預報開始 →`}
+            <a className="btn btn-primary" href={routeToHash({ name: "station", station: focusStation.station })}>
+              {status.state === "expired" ? `查看${shortName(focusStation.station)}快照` : `查看${shortName(focusStation.station)}預報`}
             </a>
             <a className="btn" href={routeToHash({ name: "planner" })}>
               <Icon name="route" size={16} />
               比較兩地時段
-            </a>
-            <a className="btn" href={routeToHash({ name: "anomalies" })}>
-              <Icon name="activity" size={16} />
-              看異常事件
             </a>
           </div>
         )}
@@ -273,7 +255,17 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
 
       {isModel && <StaleNotice latest={overview.latest} nowMs={nowMs} />}
 
-      <OutlookBoard outlooks={outlooks} categories={overview.categories} threshold={threshold} isModel={isModel} next={next} />
+      <div className="outlook-section">
+        <OutlookBoard outlooks={outlooks} worst={worstOutlook} categories={overview.categories} threshold={threshold} isModel={isModel} next={next} />
+        <p className="outlook-source small">
+          {isModel
+            ? "資料：Open-Meteo · CAMS Global 模型估算，非環境部測站實測，也不是健康警示。"
+            : provenance.is_simulated
+              ? "資料：固定種子測試資料，只用於測試與預覽。"
+              : `資料：${provenance.data_source}。`}{" "}
+          <a href={routeToHash({ name: "data" })}>方法與資料可信度</a>
+        </p>
+      </div>
 
       <section className="insights" aria-label="重點">
         {worst && (
