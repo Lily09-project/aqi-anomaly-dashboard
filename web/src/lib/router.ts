@@ -1,10 +1,11 @@
 /** Hash routes keep every view shareable on a static host. */
+import { taiwanLocalTimestampMs } from "./format";
 export type Sensitivity = "sensitive" | "general";
 
 export type Route =
   | { name: "home" }
   | { name: "station"; station: string; sensitivity?: Sensitivity; hours?: number }
-  | { name: "planner"; a?: string; b?: string; hours?: number; threshold?: number; conservative?: boolean }
+  | { name: "planner"; a?: string; b?: string; hours?: number; threshold?: number; conservative?: boolean; from?: string; until?: string }
   | { name: "propagation"; frame?: number }
   | { name: "anomalies"; id?: string; station?: string; kind?: "local" | "regional" }
   | { name: "whatif" }
@@ -13,6 +14,10 @@ export type Route =
   | { name: "not-found"; path: string };
 
 const MAX_HOURS = 12;
+
+function localDateTime(value: string | null): string | undefined {
+  return value && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) && taiwanLocalTimestampMs(value) !== null ? value : undefined;
+}
 
 /** Integer query parameter, or undefined when it is absent or malformed. */
 function intParam(params: URLSearchParams, key: string): number | undefined {
@@ -52,6 +57,8 @@ export function parseRoute(hash: string): Route {
       return {
         name: "planner",
         conservative: params.get("rule") === "upper" ? true : undefined,
+        from: localDateTime(params.get("from")),
+        until: localDateTime(params.get("until")),
         a: params.get("a")?.slice(0, 80),
         b: params.get("b")?.slice(0, 80),
         hours: hours !== undefined && hours >= 1 && hours <= MAX_HOURS ? hours : undefined,
@@ -118,7 +125,7 @@ export function routeToHash(route: Route): string {
     case "station":
       return `#/station/${encodeURIComponent(route.station)}${query({ for: route.sensitivity, hours: route.hours })}`;
     case "planner":
-      return `#/planner${query({ a: route.a, b: route.b, hours: route.hours, threshold: route.threshold, rule: route.conservative ? "upper" : undefined })}`;
+      return `#/planner${query({ a: route.a, b: route.b, hours: route.hours, threshold: route.threshold, rule: route.conservative ? "upper" : undefined, from: route.from, until: route.until })}`;
     case "propagation":
       return `#/propagation${query({ frame: route.frame })}`;
     case "anomalies":

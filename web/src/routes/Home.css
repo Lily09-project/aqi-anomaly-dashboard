@@ -10,17 +10,16 @@
 }
 
 /* ---- Hero: one glance of context, then straight to the forecast ---- */
-/* One reading column: eyebrow, title, brief, then a single row of actions. */
 .hero {
   position: relative;
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
   justify-items: start;
-  padding: var(--space-7) var(--space-6);
+  padding: var(--space-5) var(--space-6);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   background:
-    radial-gradient(ellipse at 96% 8%, color-mix(in srgb, var(--mint-bright) 24%, transparent), transparent 62%),
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--mint-bright) 16%, transparent), transparent 58%),
     linear-gradient(155deg, var(--land-top), var(--bg-raised) 72%);
   box-shadow: var(--shadow-card);
   isolation: isolate;
@@ -40,7 +39,7 @@
 .hero::after {
   content: "";
   position: absolute;
-  inset: 0 0 0 34%;
+  inset: 0 0 15% 60%;
   z-index: -1;
   background: repeating-radial-gradient(
     ellipse at 88% 0%,
@@ -59,29 +58,89 @@
   text-wrap: balance;
 }
 
-.hero .lede {
-  margin: 0;
-  max-width: var(--measure);
-}
-
-.hero-brief {
+.hero-heading {
   display: grid;
-  gap: var(--space-2);
+  justify-items: start;
+  gap: var(--space-1);
+  min-width: 0;
 }
 
-.hero-source {
+.hero-heading p {
   margin: 0;
+}
+
+.hero-status {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.hero-status > p {
+  margin: 0;
+}
+
+.hero-aqi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
   color: var(--muted);
 }
 
-.hero-source a {
+.hero-aqi strong {
+  color: var(--ink);
+}
+
+.outlook-source {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+}
+
+.outlook-source a {
   display: inline-block;
+}
+
+.home-favorites h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--step-1);
+}
+
+.home-favorites ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.home-favorites li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
+}
+
+@media (min-width: 1000px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    align-items: center;
+  }
+
+  .hero-status {
+    padding: var(--space-3) var(--space-4);
+    border-inline-start: 2px solid var(--line-strong);
+  }
+
+  .hero-actions {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ---- Outlook board: now → next 24 hours ---- */
@@ -109,7 +168,25 @@
 }
 
 .outlook-remaining {
-  margin: var(--space-1) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.outlook-remaining strong {
+  padding-inline: var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-raised);
+  color: var(--ink);
+}
+
+.outlook-remaining[data-state="available"] strong {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .outlook-takeaway strong {
@@ -284,6 +361,21 @@
 
 .station-meta strong {
   color: var(--ink);
+}
+
+.station-peak {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.station-peak-band {
+  padding: 1px 6px;
+  border-radius: var(--radius-s);
+  color: var(--cat-ink, var(--ink));
+  background: var(--cat, var(--bg-sunken));
 }
 
 .outlook-legend {
@@ -502,7 +594,7 @@ a.insight,
 
 @media (max-width: 640px) {
   .home {
-    gap: var(--space-6);
+    gap: var(--space-4);
   }
 
   .tour {
@@ -510,7 +602,8 @@ a.insight,
   }
 
   .hero {
-    padding: var(--space-5) var(--space-4);
+    gap: var(--space-2);
+    padding: var(--space-4);
     border-radius: var(--radius-card);
   }
 
@@ -522,16 +615,14 @@ a.insight,
     font-size: clamp(1.6rem, 6.4vw, 2rem);
   }
 
-  /* The four questions are repeated in the chapter index below; phones go straight to the board. */
-  .hero .lede,
-  .eyebrow-kicker {
-    display: none;
-  }
-
   .hero-actions .btn {
     min-height: 44px;
     padding-inline: var(--space-3);
     font-size: 0.9375rem;
+  }
+
+  .hero-actions {
+    gap: var(--space-1) var(--space-2);
   }
 
   .outlook {

@@ -78,25 +78,44 @@ export interface Window {
   meanP50: number;
 }
 
-/** Average exceedance probability of every window of the given length, by start index. */
-export function windowRisks(forecast: Pick<QuantileHour, "p10" | "p50" | "p90">[], hours: number, threshold: number): number[] {
-  if (hours < 1 || hours > forecast.length) return [];
-  const risks = forecast.map((h) => exceedanceProbability(h, threshold));
-  const out: number[] = [];
+type PlannerHour = Pick<QuantileHour, "p10" | "p50" | "p90"> & Partial<Pick<QuantileHour, "t">>;
+
+/** Average exceedance risk by start index. A missing/invalid hour breaks the window. */
+export function windowRisks(forecast: readonly PlannerHour[], hours: number, threshold: number): (number | null)[] {
+  if (!Number.isInteger(hours) || hours < 1 || hours > forecast.length || !Number.isFinite(threshold)) return [];
+  const times = forecast.map(({ t }) => t === undefined ? undefined : taiwanLocalTimestampMs(t));
+  const risks = forecast.map((hour) =>
+    [hour.p10, hour.p50, hour.p90].every(Number.isFinite) && hour.p10 >= 0 && hour.p10 <= hour.p50 && hour.p50 <= hour.p90
+      ? exceedanceProbability(hour, threshold) : null,
+  );
+  const out: (number | null)[] = [];
   for (let start = 0; start + hours <= forecast.length; start += 1) {
-    let risk = 0;
-    for (let i = start; i < start + hours; i += 1) risk += risks[i] ?? 0;
-    out.push(risk / hours);
+    let total = 0;
+    let valid = true;
+    for (let i = start; i < start + hours; i += 1) {
+      const risk = risks[i]!;
+      const time = times[i];
+      const previous = times[i - 1];
+      const discontinuous = i > start && (time !== undefined || previous !== undefined)
+        && (typeof time !== "number" || typeof previous !== "number" || time - previous !== 3_600_000);
+      if (risk === null || time === null || discontinuous) {
+        valid = false;
+        break;
+      }
+      total += risk;
+    }
+    out.push(valid ? total / hours : null);
   }
   return out;
 }
 
 /** Lowest average exceedance probability; ties prefer cleaner air, then the earlier start. */
-export function bestWindow(forecast: Pick<QuantileHour, "p10" | "p50" | "p90">[], hours: number, threshold: number): Window | null {
+export function bestWindow(forecast: readonly PlannerHour[], hours: number, threshold: number): Window | null {
   const risks = windowRisks(forecast, hours, threshold);
   let best: Window | null = null;
   const eps = 1e-12;
   risks.forEach((risk, start) => {
+    if (risk === null) return;
     let meanP50 = 0;
     for (let i = start; i < start + hours; i += 1) meanP50 += forecast[i]?.p50 ?? 0;
     meanP50 /= hours;

@@ -116,6 +116,19 @@ describe("outing planner (mirrors src/analytics/planner.py)", () => {
     ];
     expect(bestWindow(clean, 1, 150)?.start).toBe(1);
   });
+
+  it("does not recommend a window across a missing or invalid forecast hour", () => {
+    const clean = { p10: 10, p50: 20, p90: 30 };
+    const timed = [
+      { ...clean, t: "2026-10-26T09:00:00+08:00" },
+      { ...clean, t: "2026-10-26T11:00:00+08:00" },
+      { ...clean, t: "2026-10-26T04:00:00Z" },
+      { ...clean, p90: 5, t: "2026-10-26T13:00:00+08:00" },
+    ];
+    expect(windowRisks(timed, 2, 100)).toEqual([null, 0, null]);
+    expect(bestWindow(timed, 2, 100)?.start).toBe(1);
+    expect(bestWindow(timed, 3, 100)).toBeNull();
+  });
 });
 
 describe("what-if model", () => {
