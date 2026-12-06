@@ -9,7 +9,7 @@ import { EmptyState, Gate } from "../components/States";
 import { ADVICE, bestWindow, categoryOf, exceedanceProbability, futureForecast, windowRisks } from "../lib/air";
 import { addHours, formatHour, formatNumber, formatPercent, formatSpan } from "../lib/format";
 import { claimFocusRequest, requestFocusAfterRoute } from "../lib/focus";
-import { readFavoriteStations, setFavoriteStation } from "../lib/favoriteStations";
+import { setFavoriteStation, useFavoriteStations } from "../lib/favoriteStations";
 import { routeToHash, type Sensitivity } from "../lib/router";
 import type { Model, Overview, Provenance } from "../lib/types";
 import "./Station.css";
@@ -29,7 +29,7 @@ interface Props {
 function StationView({ overview, model, provenance, station: name, sensitivity, hours }: Props & { overview: Overview; model: Model; provenance: Provenance }) {
   const [, navigate] = useRoute();
   const nowMs = useNow();
-  const [favoriteNames, setFavoriteNames] = useState(readFavoriteStations);
+  const favoriteNames = useFavoriteStations();
   const [favoriteError, setFavoriteError] = useState(false);
   const favorite = favoriteNames.includes(name);
   const station = overview.stations.find((s) => s.station === name);
@@ -95,11 +95,10 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
             {station.county} · <DataTime latest={overview.latest} nowMs={nowMs} />
           </span>
           <h1>{station.station}</h1>
-          <button className="btn" type="button" aria-pressed={favorite} aria-label="常用地點" onClick={() => {
-            const saved = setFavoriteStation(name, !favorite);
-            setFavoriteError(!saved);
-            if (saved) setFavoriteNames(readFavoriteStations());
-          }}>{favorite ? "已加入常用地點" : "加入常用地點"}</button>
+          {/* The visible text names the action and is the accessible name, so voice control and screen readers agree. */}
+          <button className="btn" type="button" data-testid="favorite-toggle" onClick={() => setFavoriteError(!setFavoriteStation(name, !favorite))}>
+            {favorite ? "移出常用地點" : "加入常用地點"}
+          </button>
           {favoriteError && <p className="muted small" role="status">這個瀏覽器目前無法儲存常用地點。</p>}
         </div>
         <div className="station-actions">
@@ -228,9 +227,9 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
                   availableForecast.map((f) => (
                     <tr key={f.h} data-forecast-time={f.t}>
                       <th scope="row">{formatHour(f.t)}</th>
-                      <td className="num">{formatNumber(f.p10, 1)}</td>
-                      <td className="num">{formatNumber(f.p50, 1)}</td>
-                      <td className="num">{formatNumber(f.p90, 1)}</td>
+                      <td className="num">{formatNumber(f.p10)}</td>
+                      <td className="num">{formatNumber(f.p50)}</td>
+                      <td className="num">{formatNumber(f.p90)}</td>
                       <td className="num">{formatPercent(exceedanceProbability(f, threshold), 1)}</td>
                     </tr>
                   ))

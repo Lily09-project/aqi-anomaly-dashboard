@@ -130,4 +130,35 @@ test.describe("review regressions", () => {
     await play.click();
     await expect(page.getByRole("button", { name: /暫停/ })).not.toHaveAttribute("aria-pressed", /.*/);
   });
+
+  test("editing one segment of the activity time keeps the rest of the field", async ({ page }) => {
+    await openRoute(page, "/planner");
+    const from = page.getByLabel("最早開始");
+    await from.fill("2030-01-02T10:00");
+    await expect(page).toHaveURL(/from=2030-01-02T10%3A00|from=2030-01-02T10:00/);
+    // Clearing one segment leaves the input incomplete: the typed segments must stay and the route keeps the last value.
+    await from.focus();
+    await page.keyboard.press("Backspace");
+    expect(await from.evaluate((input: HTMLInputElement) => input.validity.badInput)).toBe(true);
+    await expect(page).toHaveURL(/from=2030-01-02T10/);
+    await page.getByRole("button", { name: "清除時間限制" }).click();
+    await expect(from).toHaveValue("");
+    await expect(page).not.toHaveURL(/from=/);
+  });
+
+  test("the favourite button is named by its visible text and stays in step across tabs", async ({ page, context }) => {
+    const overview = await fetchJson<Overview>(page, "overview.json");
+    const name = overview.stations[0]!.station;
+    await openRoute(page, "/");
+    const other = await context.newPage();
+    await openRoute(other, `/station/${encodeURIComponent(name)}`);
+    const toggle = other.getByRole("button", { name: "加入常用地點" });
+    await expect(toggle).not.toHaveAttribute("aria-pressed", /.*/);
+    await toggle.click();
+    await expect(other.getByRole("button", { name: "移出常用地點" })).toBeVisible();
+    // The overview in the first tab picks up the change without a reload.
+    await expect(page.locator(".home-favorites")).toContainText(name);
+    await other.getByRole("button", { name: "移出常用地點" }).click();
+    await expect(page.locator(".home-favorites")).toHaveCount(0);
+  });
 });

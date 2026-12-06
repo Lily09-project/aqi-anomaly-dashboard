@@ -8,7 +8,7 @@ import { PAGE_ICON } from "../components/pageIcons";
 import { Gate } from "../components/States";
 import { categoryOf, futureForecast } from "../lib/air";
 import { forecastStatus } from "../lib/forecastStatus";
-import { readFavoriteStations } from "../lib/favoriteStations";
+import { useFavoriteStations } from "../lib/favoriteStations";
 import { formatClock, formatHour, formatNumber, formatSigned } from "../lib/format";
 import { routeToHash } from "../lib/router";
 import type { Category, Overview, Propagation, Provenance, QuantileHour, Station } from "../lib/types";
@@ -76,7 +76,7 @@ function OutlookBoard({ outlooks, worst, categories, threshold, isModel, next }:
         <p className="outlook-takeaway" data-testid="outlook-takeaway">
           {worst?.peak ? (
             <>
-              預報峰值：<strong>{worst.station.station}</strong> · {formatHour(worst.peak.t)} AQI {formatNumber(worst.peak.p50, 1)}
+              預報峰值：<strong>{worst.station.station}</strong> · {formatHour(worst.peak.t)} AQI {formatNumber(worst.peak.p50)}
               {worstCategory ? `（${worstCategory.label}）` : ""}。
               {exceeding.length > 0
                 ? `有 ${exceeding.length} 個地點的 P50 超過敏感族群門檻 ${threshold}。`
@@ -92,7 +92,7 @@ function OutlookBoard({ outlooks, worst, categories, threshold, isModel, next }:
         interactive
         title={`各${isModel ? "模型格點" : "測站"}逐時預報`}
         summary={outlooks
-          .map((o) => (o.peak ? `${o.station.station} 現在 ${formatNumber(o.station.aqi)}，未來最高 ${formatNumber(o.peak.p50, 1)}（${formatHour(o.peak.t)}）` : `${o.station.station} 現在 ${formatNumber(o.station.aqi)}，沒有未來預報`))
+          .map((o) => (o.peak ? `${o.station.station} 現在 ${formatNumber(o.station.aqi)}，未來最高 ${formatNumber(o.peak.p50)}（${formatHour(o.peak.t)}）` : `${o.station.station} 現在 ${formatNumber(o.station.aqi)}，沒有未來預報`))
           .join("；")}
         legend={
           <div className="outlook-legend">
@@ -122,7 +122,7 @@ function OutlookBoard({ outlooks, worst, categories, threshold, isModel, next }:
                     const hour = o.future[i];
                     return (
                       <td className="num" key={o.station.station}>
-                        {hour ? `${formatNumber(hour.p50, 1)}（${formatNumber(hour.p10, 1)}–${formatNumber(hour.p90, 1)}）` : "—"}
+                        {hour ? `${formatNumber(hour.p50)}（${formatNumber(hour.p10)}–${formatNumber(hour.p90)}）` : "—"}
                       </td>
                     );
                   })}
@@ -178,7 +178,7 @@ function OutlookBoard({ outlooks, worst, categories, threshold, isModel, next }:
                           <span className="station-peak">
                             <span>P50 峰值</span>
                             <strong>{formatHour(o.peak.t)}</strong>
-                            <span>AQI {formatNumber(o.peak.p50, 1)}</span>
+                            <span>AQI {formatNumber(o.peak.p50)}</span>
                             {peakCategory && <span className="station-peak-band" data-category={peakCategory.key}>{peakCategory.label}</span>}
                           </span>
                         </>
@@ -212,7 +212,7 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
   const outlooks = futureByStation.map(({ station, future }) => outlookOf(station, status.stale ? [] : future, threshold));
   const worstOutlook = outlooks.reduce<Outlook | undefined>((top, o) => (o.peak && (!top?.peak || o.peak.p50 > top.peak.p50) ? o : top), undefined);
   const focusStation = worstOutlook?.station ?? worst;
-  const favoriteNames = readFavoriteStations();
+  const favoriteNames = useFavoriteStations();
   const favorites = favoriteNames.flatMap(name => {
     const match = outlooks.find(outlook => outlook.station.station === name);
     return match ? [match] : [];
@@ -243,7 +243,7 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
           {focusStation && <p className="hero-aqi small">
             <span>{worstOutlook ? "預報 AQI 最高" : "快照中 AQI 最高"}</span>
             <strong>{focusStation.station}</strong>
-            <AqiChip value={worstOutlook?.peak?.p50 ?? focusStation.aqi} categories={overview.categories} digits={worstOutlook ? 1 : 0} />
+            <AqiChip value={worstOutlook?.peak?.p50 ?? focusStation.aqi} categories={overview.categories} />
           </p>}
         </div>
         {focusStation && (
@@ -271,7 +271,7 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
                   {station.station}
                 </a>
                 <span className="muted small">{peak ? "預報峰值" : "快照 AQI"}{" "}</span>
-                <AqiChip value={peak?.p50 ?? station.aqi} categories={overview.categories} digits={peak ? 1 : 0} />
+                <AqiChip value={peak?.p50 ?? station.aqi} categories={overview.categories} />
               </li>
             ))}
           </ul>

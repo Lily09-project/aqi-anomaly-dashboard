@@ -24,6 +24,34 @@ const show = (value: number) => formatNumber(value, 1);
 /** "11/20 15:00–17:00": the end is the moment the window is over. */
 const spanOf = (window: SharedWindow) => formatSpan(taiwanLocalIso(window.rows[0]!.time), taiwanLocalIso(windowEnd(window)));
 
+/**
+ * A date-time input that keeps what the user is typing. While any segment is empty the browser reports "" with
+ * badInput set; committing that would clear the URL value and wipe the other segments mid-edit. Only a complete
+ * value, or a field cleared on purpose, reaches the route.
+ */
+function DateTimeField({ value, onCommit }: { value: string | undefined; onCommit: (value: string | undefined) => void }) {
+  const [draft, setDraft] = useState(value ?? "");
+  const [shown, setShown] = useState(value);
+  // The route changed from outside (clear button, back/forward): show the new value.
+  if (value !== shown) {
+    setShown(value);
+    setDraft(value ?? "");
+  }
+  return (
+    <input
+      className="input"
+      type="datetime-local"
+      value={draft}
+      onChange={(event) => {
+        const next = event.target.value;
+        setDraft(next);
+        if (next) onCommit(next);
+        else if (!event.target.validity.badInput) onCommit(undefined);
+      }}
+    />
+  );
+}
+
 function PlannerView({ data, provenance, route }: { data: Overview; provenance: Provenance; route: PlannerRoute }) {
   const [, navigate] = useRoute();
   const now = useNow();
@@ -130,10 +158,10 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
         <legend>可活動的時間（台北時間）</legend>
         <div className="planner-range-fields">
           <label className="field"><span className="label">最早開始</span>
-            <input className="input" type="datetime-local" value={route.from ?? ""} onChange={event => update({ from: event.target.value || undefined })} />
+            <DateTimeField value={route.from} onCommit={(value) => update({ from: value })} />
           </label>
           <label className="field"><span className="label">最晚結束</span>
-            <input className="input" type="datetime-local" value={route.until ?? ""} onChange={event => update({ until: event.target.value || undefined })} />
+            <DateTimeField value={route.until} onCommit={(value) => update({ until: value })} />
           </label>
           {rangeActive && <button className="btn" type="button" onClick={() => update({ from: undefined, until: undefined })}>清除時間限制</button>}
         </div>
