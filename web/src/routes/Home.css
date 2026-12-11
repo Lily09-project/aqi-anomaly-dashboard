@@ -71,7 +71,8 @@
 
 .hero-status {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  min-inline-size: 0;
 }
 
 .hero-status > p {
@@ -134,8 +135,12 @@
   }
 
   .hero-status {
+    justify-self: stretch;
     padding: var(--space-3) var(--space-4);
-    border-inline-start: 2px solid var(--line-strong);
+    border: 1px solid var(--line);
+    border-inline-start: 3px solid var(--accent);
+    border-radius: var(--radius-m);
+    background: color-mix(in srgb, var(--bg-raised) 82%, var(--accent-soft));
   }
 
   .hero-actions {
@@ -157,6 +162,11 @@
 .outlook-head h2 {
   margin: 0 0 var(--space-1);
   font-size: var(--step-2);
+}
+
+.outlook-head {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: var(--space-3);
 }
 
 .outlook-takeaway {
@@ -282,6 +292,12 @@
 
 .outlook .station-list li + li .station-card {
   box-shadow: 0 -1px 0 var(--line);
+}
+
+.outlook .station-card:hover .station-name,
+.outlook .station-card:focus-visible .station-name {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
 .now-tile {
