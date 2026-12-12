@@ -88,13 +88,12 @@ def _climatology(aqi: pd.DataFrame, until: pd.Timestamp) -> pd.DataFrame:
     return history.groupby(history.index.hour).mean()
 
 
-def design_matrix(
+def _origin_features(
     panels: dict[str, pd.DataFrame],
     climatology: pd.DataFrame,
-    horizon: int,
     upstream: dict[str, str] | None = None,
 ) -> pd.DataFrame:
-    """Long table of features at each origin and the target ``horizon`` hours later."""
+    """Build features that are shared by all forecast horizons."""
     aqi = panels["aqi"]
     anomaly = aqi - climatology.reindex(aqi.index.hour).to_numpy()
     rows = []
@@ -111,8 +110,6 @@ def design_matrix(
                 "pm25_now": panels["pm25"][station].to_numpy(),
                 "wind_now": panels["wind_speed"][station].to_numpy(),
                 "clim_now": climatology[station].reindex(aqi.index.hour).to_numpy(),
-                "clim_target": climatology[station].reindex((aqi.index + pd.Timedelta(hours=horizon)).hour).to_numpy(),
-                "target": panels.get("aqi_observed", aqi)[station].shift(-horizon).to_numpy(),
             }
         )
         if upstream is not None:
@@ -120,6 +117,33 @@ def design_matrix(
             frame[UPSTREAM_FEATURE] = anomaly[source].to_numpy() if source else 0.0
         rows.append(frame)
     return pd.concat(rows, ignore_index=True)
+
+
+def _with_targets(
+    origins: pd.DataFrame, observed: pd.DataFrame, climatology: pd.DataFrame, horizon: int
+) -> pd.DataFrame:
+    target_hours = (observed.index + pd.Timedelta(hours=horizon)).hour
+    # The long feature table is grouped by station, then by origin.
+    return origins.assign(
+        clim_target=climatology.reindex(target_hours).reindex(columns=observed.columns).to_numpy().T.ravel(),
+        target=observed.shift(-horizon).to_numpy().T.ravel(),
+    )
+
+
+def design_matrix(
+    panels: dict[str, pd.DataFrame],
+    climatology: pd.DataFrame,
+    horizon: int,
+    upstream: dict[str, str] | None = None,
+) -> pd.DataFrame:
+    """Long table of features at each origin and the target ``horizon`` hours later."""
+    aqi = panels["aqi"]
+    observed = panels.get("aqi_observed", aqi).reindex_like(aqi)
+    table = _with_targets(_origin_features(panels, climatology, upstream), observed, climatology, horizon)
+    columns = ["origin", "station", *FEATURE_NAMES, "target"]
+    if upstream is not None:
+        columns.append(UPSTREAM_FEATURE)
+    return table[columns]
 
 
 def split_times(index: pd.DatetimeIndex) -> tuple[pd.Timestamp, pd.Timestamp]:
@@ -136,11 +160,13 @@ def fit_forecaster(
 ) -> ForecastResult:
     aqi = panels["aqi"]
     train_end, calibration_end = split_times(aqi.index)
-    climatology = _climatology(panels.get("aqi_observed", aqi), train_end)
+    observed = panels.get("aqi_observed", aqi).reindex_like(aqi)
+    climatology = _climatology(observed, train_end)
+    origins = _origin_features(panels, climatology, upstream)
     results = []
     features = list(FEATURE_NAMES) + ([UPSTREAM_FEATURE] if upstream is not None else [])
     for horizon in HORIZONS:
-        table = design_matrix(panels, climatology, horizon, upstream).dropna()
+        table = _with_targets(origins, observed, climatology, horizon).dropna()
         # The target must also fall inside the split, so no future value leaks backwards.
         target_time = table["origin"] + pd.Timedelta(hours=horizon)
         train = table[target_time <= train_end]
