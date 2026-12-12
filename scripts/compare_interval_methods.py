@@ -60,7 +60,7 @@ def score(panels: dict[str, pd.DataFrame]) -> pd.DataFrame:
     train_end, calibration_end = forecast.split_times(aqi.index)
     links, _ = propagation.lead_lag_links(panels["pm25"].loc[:train_end])
     upstream = {station: link.upstream for station, link in propagation.nearest_upstream(links).items()}
-    climatology = forecast._climatology(aqi, train_end)
+    climatology = forecast._climatology(panels.get("aqi_observed", aqi), train_end)
     features = [*forecast.FEATURE_NAMES, forecast.UPSTREAM_FEATURE]
     rows = []
     for horizon in forecast.HORIZONS:

@@ -231,6 +231,7 @@ def build_model(base: forecast.ForecastResult, enhanced: forecast.ForecastResult
                 "calibration_size": e.calibration_size,
                 "test_size": e.test_size,
                 "station_coverage": {s: _num(v, 3) for s, v in e.station_coverage.items()},
+                "station_test_size": e.station_test_size,
                 "station_mae": {s: _num(v, 2) for s, v in e.station_mae.items()},
             }
         )

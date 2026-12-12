@@ -57,6 +57,7 @@ class HorizonResult:
     climatology_mae: float
     test_size: int
     station_coverage: dict[str, float] = field(default_factory=dict)
+    station_test_size: dict[str, int] = field(default_factory=dict)
     station_mae: dict[str, float] = field(default_factory=dict)
 
 
@@ -169,6 +170,7 @@ def fit_forecaster(
                 climatology_mae=float(np.abs(actual - test["clim_target"].to_numpy()).mean()),
                 test_size=int(len(test)),
                 station_coverage=pd.Series(inside, index=errors.index).groupby(level=0).mean().to_dict(),
+                station_test_size={station: int(count) for station, count in errors.groupby(level=0).size().items()},
                 station_mae={k: float(v) for k, v in errors.groupby(level=0).mean().items()},
             )
         )
