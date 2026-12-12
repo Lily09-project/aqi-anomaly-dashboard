@@ -59,6 +59,7 @@ class HorizonResult:
     station_coverage: dict[str, float] = field(default_factory=dict)
     station_test_size: dict[str, int] = field(default_factory=dict)
     station_mae: dict[str, float] = field(default_factory=dict)
+    test_errors: pd.Series = field(default_factory=lambda: pd.Series(dtype=float), repr=False)
 
 
 @dataclass
@@ -181,7 +182,8 @@ def fit_forecaster(
         point = model.predict(test[features].to_numpy())
         actual = test["target"].to_numpy()
         inside = np.abs(actual - point) <= half_width
-        errors = pd.Series(np.abs(actual - point), index=test["station"].to_numpy())
+        cases = pd.MultiIndex.from_frame(test[["station", "origin"]])
+        errors = pd.Series(np.abs(actual - point), index=cases)
         results.append(
             HorizonResult(
                 horizon=horizon,
@@ -198,6 +200,7 @@ def fit_forecaster(
                 station_coverage=pd.Series(inside, index=errors.index).groupby(level=0).mean().to_dict(),
                 station_test_size={station: int(count) for station, count in errors.groupby(level=0).size().items()},
                 station_mae={k: float(v) for k, v in errors.groupby(level=0).mean().items()},
+                test_errors=errors,
             )
         )
     result = ForecastResult(
