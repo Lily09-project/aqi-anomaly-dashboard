@@ -42,13 +42,14 @@ def training_table(panels: dict[str, pd.DataFrame]) -> pd.DataFrame:
             pd.DataFrame(
                 {
                     "origin": panels["aqi"].index,
+                "station": station,
                     "aqi_now": panels["aqi"][station].to_numpy(),
                     "pm25_now": panels["pm25"][station].to_numpy(),
                     "pm10_now": panels["pm10"][station].to_numpy(),
                     "o3_now": panels["o3"][station].to_numpy(),
                     "wind_now": panels["wind_speed"][station].to_numpy(),
                     "hour": panels["aqi"].index.hour,
-                    "target": panels["aqi"][station].shift(-1).to_numpy(),
+                    "target": panels.get("aqi_observed", panels["aqi"])[station].shift(-1).to_numpy(),
                 }
             )
         )

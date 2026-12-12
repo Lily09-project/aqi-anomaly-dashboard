@@ -92,18 +92,22 @@ def build_overview(panels: dict[str, pd.DataFrame], meta: dict[str, dict[str, An
     latest_time = aqi.index[-1]
     stations = []
     for station in aqi.columns:
-        recent = aqi[station].iloc[-HISTORY_HOURS:]
-        current = aqi[station].iloc[-1]
+        recent = panels.get("aqi_observed", aqi)[station].iloc[-HISTORY_HOURS:]
+        observed = panels.get("aqi_observed", aqi)[station]
+        last = observed.last_valid_index()
+        current = observed.iloc[-1]
         key, label = aqi_scale.category(float(current))
         stations.append(
             {
                 "station": station,
                 **meta[station],
                 "aqi": _num(current),
-                "pm25": _num(panels["pm25"][station].iloc[-1]),
-                "pm10": _num(panels["pm10"][station].iloc[-1]),
-                "o3": _num(panels["o3"][station].iloc[-1]),
-                "wind_speed": _num(panels["wind_speed"][station].iloc[-1], 2),
+                "last_observed": _iso(last) if last is not None else None,
+                "forecast_input_filled": bool(pd.isna(current) and pd.notna(aqi[station].iloc[-1])),
+                "pm25": _num(panels.get("pm25_observed", panels["pm25"])[station].iloc[-1]),
+                "pm10": _num(panels.get("pm10_observed", panels["pm10"])[station].iloc[-1]),
+                "o3": _num(panels.get("o3_observed", panels["o3"])[station].iloc[-1]),
+                "wind_speed": _num(panels.get("wind_speed_observed", panels["wind_speed"])[station].iloc[-1], 2),
                 "category": key,
                 "category_label": label,
                 "history": [{"t": _iso(t), "aqi": _num(v)} for t, v in recent.items()],
@@ -119,12 +123,13 @@ def build_overview(panels: dict[str, pd.DataFrame], meta: dict[str, dict[str, An
 
 
 def build_propagation(panels: dict[str, pd.DataFrame], truth_lags: dict[str, int] | None) -> tuple[dict[str, Any], dict[str, str]]:
-    links, matrix = propagation.lead_lag_links(panels["pm25"])
+    links, matrix = propagation.lead_lag_links(panels.get("pm25_observed", panels["pm25"]))
     upstream = propagation.nearest_upstream(links)
     chain = sorted({l.upstream for l in links} | {l.downstream for l in links})
-    episode = propagation.strongest_episode(panels["pm25"], chain or list(panels["pm25"].columns))
+    episode = propagation.strongest_episode(panels.get("pm25_observed", panels["pm25"]), chain or list(panels["pm25"].columns))
     start, end = episode if episode is not None else (None, None)
-    window = panels["aqi"].loc[start:end] if episode is not None else panels["aqi"].iloc[:0]
+    raw_aqi = panels.get("aqi_observed", panels["aqi"])
+    window = raw_aqi.loc[start:end] if episode is not None else raw_aqi.iloc[:0]
     payload = {
         "max_lag": propagation.MAX_LAG,
         "min_correlation": propagation.MIN_CORRELATION,
@@ -207,6 +212,7 @@ def build_anomalies(panels: dict[str, pd.DataFrame], regional_window: int, truth
 def build_model(base: forecast.ForecastResult, enhanced: forecast.ForecastResult, downstream: list[str], panels: dict[str, pd.DataFrame]) -> dict[str, Any]:
     horizons = []
     for b, e in zip(base.horizons, enhanced.horizons):
+        comparable = sorted(set(downstream) & b.station_mae.keys() & e.station_mae.keys())
         horizons.append(
             {
                 "h": e.horizon,
@@ -215,8 +221,8 @@ def build_model(base: forecast.ForecastResult, enhanced: forecast.ForecastResult
                 "mae_without_upstream": _num(b.test_mae, 2),
                 "persistence_mae": _num(e.persistence_mae, 2),
                 "climatology_mae": _num(e.climatology_mae, 2),
-                "downstream_mae": _num(np.mean([e.station_mae[s] for s in downstream]), 2) if downstream else None,
-                "downstream_mae_without_upstream": _num(np.mean([b.station_mae[s] for s in downstream]), 2) if downstream else None,
+                "downstream_mae": _num(np.mean([e.station_mae[s] for s in comparable]), 2) if comparable else None,
+                "downstream_mae_without_upstream": _num(np.mean([b.station_mae[s] for s in comparable]), 2) if comparable else None,
                 # Offsets of P10/P50/P90 from the point forecast: symmetric by construction.
                 "interval": [_num(-e.half_width, 1), 0.0, _num(e.half_width, 1)],
                 "interval_half_width": _num(e.half_width, 2),
@@ -224,6 +230,8 @@ def build_model(base: forecast.ForecastResult, enhanced: forecast.ForecastResult
                 "mae_with_calibration_shift": _num(e.shifted_test_mae, 2),
                 "calibration_size": e.calibration_size,
                 "test_size": e.test_size,
+                "station_coverage": {s: _num(v, 3) for s, v in e.station_coverage.items()},
+                "station_mae": {s: _num(v, 2) for s, v in e.station_mae.items()},
             }
         )
     return {
@@ -231,10 +239,10 @@ def build_model(base: forecast.ForecastResult, enhanced: forecast.ForecastResult
         "features": enhanced.features,
         "target_coverage": forecast.INTERVAL_LEVEL,
         "interval_method": "split_conformal_absolute_residual",
-        "preprocessing": "causal forward fill up to 3 hours; upstream topology selected on training interval only",
+        "preprocessing": "causal forward fill up to 3 hours; upstream topology selected on training interval only; observed targets only",
         "horizons": horizons,
         "downstream_stations": downstream,
-        "drift": drift.mean_shift(panels["pm25"]),
+        "drift": drift.mean_shift(panels.get("pm25_observed", panels["pm25"])),
     }
 
 
@@ -314,7 +322,7 @@ class InsufficientHistoryError(ValueError):
 def training_upstream(panels: dict[str, pd.DataFrame]) -> dict[str, str]:
     """Select predictive topology using the training interval only."""
     train_end, _ = forecast.split_times(panels["aqi"].index)
-    links, _ = propagation.lead_lag_links(panels["pm25"].loc[:train_end])
+    links, _ = propagation.lead_lag_links(panels.get("pm25_observed", panels["pm25"]).loc[:train_end])
     return {station: link.upstream for station, link in propagation.nearest_upstream(links).items()}
 
 
@@ -347,6 +355,9 @@ def export(out_dir: Path, cleaned_path: Path | None = None) -> dict[str, str]:
     enhanced = forecast.fit_forecaster(panels, upstream=upstream)
     _, whatif_payload = whatif.fit_whatif(panels, ozone_unit=str(provenance_payload["ozone_unit"]))
     meta = _station_meta(cleaned)
+    if not simulated:
+        for link in propagation_payload["links"]:
+            link.update(propagation.wind_alignment(cleaned, meta, link))
 
     files = {
         "overview.json": build_overview(panels, meta, enhanced.forecasts),

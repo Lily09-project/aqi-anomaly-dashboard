@@ -10,6 +10,7 @@ from src.display_names import add_display_columns
 from src.fetch_aqi_data import ALIASES
 from src.source_metadata import load_source_metadata, resolve_effective_run_mode
 from src.time_segments import hourly_segments
+from src.analytics.panel import GAP_FILL_HOURS
 from src.utils import latest_csv, load_config, project_path, resolve_path, write_csv
 
 
@@ -83,7 +84,8 @@ def preprocess(
     # Only short consecutive hourly gaps may borrow an earlier measurement.
     segments = hourly_segments(df)
     for col in NUMERIC_COLUMNS:
-        df[col] = df.groupby(segments, sort=False)[col].ffill(limit=3)
+        df[f"{col}_observed"] = df[col].notna()
+        df[col] = df.groupby(segments, sort=False)[col].ffill(limit=GAP_FILL_HOURS)
 
     df = df.dropna(subset=NUMERIC_COLUMNS)
     df = df.drop_duplicates(["site_name", "datetime"]).reset_index(drop=True)

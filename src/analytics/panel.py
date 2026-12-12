@@ -21,8 +21,13 @@ def build_panels(cleaned: pd.DataFrame, *, causal: bool = False) -> dict[str, pd
     stations = sorted(frame["site_name"].unique())
     panels = {}
     for variable in VARIABLES:
-        wide = frame.pivot_table(index="datetime", columns="site_name", values=variable, aggfunc="mean")
+        # Reconstruct the unfilled grid so prior fills never restart the clock.
+        flag = f"{variable}_observed"
+        source = frame.loc[frame[flag].eq(True)] if flag in frame else frame
+        wide = source.pivot_table(index="datetime", columns="site_name", values=variable, aggfunc="mean")
         wide = wide.reindex(index=index, columns=stations)
+        if causal:
+            panels[f"{variable}_observed"] = wide
         panels[variable] = wide.ffill(limit=GAP_FILL_HOURS) if causal else fill_short_gaps(wide, GAP_FILL_HOURS)
     return panels
 
