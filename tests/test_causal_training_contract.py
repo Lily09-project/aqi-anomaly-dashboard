@@ -105,3 +105,24 @@ def test_wind_direction_is_from_and_only_paired_non_calm_hours_count():
     assert result == {"wind_pairs": 718, "wind_alignment": round(717/718, 3)}
     assert wind_alignment(raw, {}, link)["wind_alignment"] is None
     assert all(np.isnan(v) for v in cross_correlation(np.ones(40), np.ones(40), 42).values())
+
+
+def test_upstream_comparison_uses_the_same_station_and_origin():
+    from src.export_web import build_model
+
+    raw = frames()
+    gap = raw["datetime"].between(pd.Timestamp("2026-01-28"), pd.Timestamp("2026-01-29"))
+    raw.loc[gap & raw["site_name"].eq("A"), "aqi"] = np.nan
+    panels = build_panels(raw, causal=True)
+    base = forecast.fit_forecaster(panels)
+    enhanced = forecast.fit_forecaster(panels, upstream={"B": "A"})
+    b, e = base.horizons[0], enhanced.horizons[0]
+    assert b.test_size > e.test_size
+    paired = b.test_errors.loc[e.test_errors.index]
+    assert len(paired) == e.test_size
+    assert round(paired.mean(), 2) != round(b.test_mae, 2)
+
+    rows = build_model(base, enhanced, ["B"], panels)["horizons"]
+    assert rows[0]["mae_without_upstream"] == pytest.approx(round(paired.mean(), 2))
+    assert rows[0]["downstream_mae_without_upstream"] == pytest.approx(round(paired.loc["B"].mean(), 2))
+    assert rows[0]["downstream_mae"] == pytest.approx(round(e.test_errors.loc["B"].mean(), 2))

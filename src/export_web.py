@@ -211,18 +211,23 @@ def build_anomalies(panels: dict[str, pd.DataFrame], regional_window: int, truth
 
 def build_model(base: forecast.ForecastResult, enhanced: forecast.ForecastResult, downstream: list[str], panels: dict[str, pd.DataFrame]) -> dict[str, Any]:
     horizons = []
-    for b, e in zip(base.horizons, enhanced.horizons):
-        comparable = sorted(set(downstream) & b.station_mae.keys() & e.station_mae.keys())
+    for b, e in zip(base.horizons, enhanced.horizons, strict=True):
+        baseline_errors = b.test_errors.reindex(e.test_errors.index)
+        if b.horizon != e.horizon or baseline_errors.isna().any():
+            raise ValueError("Baseline must cover every enhanced forecast test case.")
+        downstream_cases = e.test_errors.index.get_level_values("station").isin(downstream)
+        downstream_base = baseline_errors[downstream_cases].groupby(level="station").mean()
+        downstream_enhanced = e.test_errors[downstream_cases].groupby(level="station").mean()
         horizons.append(
             {
                 "h": e.horizon,
                 "coverage": _num(e.test_coverage, 3),
                 "mae": _num(e.test_mae, 2),
-                "mae_without_upstream": _num(b.test_mae, 2),
+                "mae_without_upstream": _num(baseline_errors.mean(), 2),
                 "persistence_mae": _num(e.persistence_mae, 2),
                 "climatology_mae": _num(e.climatology_mae, 2),
-                "downstream_mae": _num(np.mean([e.station_mae[s] for s in comparable]), 2) if comparable else None,
-                "downstream_mae_without_upstream": _num(np.mean([b.station_mae[s] for s in comparable]), 2) if comparable else None,
+                "downstream_mae": _num(downstream_enhanced.mean(), 2) if not downstream_enhanced.empty else None,
+                "downstream_mae_without_upstream": _num(downstream_base.mean(), 2) if not downstream_base.empty else None,
                 # Offsets of P10/P50/P90 from the point forecast: symmetric by construction.
                 "interval": [_num(-e.half_width, 1), 0.0, _num(e.half_width, 1)],
                 "interval_half_width": _num(e.half_width, 2),
