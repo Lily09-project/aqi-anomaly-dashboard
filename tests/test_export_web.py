@@ -77,6 +77,11 @@ def test_model_export_compares_against_baselines(exported: Path) -> None:
     for h in payload["horizons"]:
         assert h["mae"] < h["persistence_mae"]
         assert 0 < h["coverage"] <= 1
+        counts = h["station_test_size"]
+        assert sum(counts.values()) == h["test_size"]
+        assert counts.keys() == h["station_coverage"].keys() == h["station_mae"].keys()
+        weighted_coverage = sum(n * h["station_coverage"][s] for s, n in counts.items()) / h["test_size"]
+        assert weighted_coverage == pytest.approx(h["coverage"], abs=0.001)
         low, centre, high = h["interval"]
         assert centre == 0 and low == -high and high > 0
         assert h["interval_half_width"] == pytest.approx(high, abs=0.051)

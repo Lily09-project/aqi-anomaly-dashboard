@@ -136,6 +136,7 @@ export interface HorizonMetrics {
   calibration_size: number;
   test_size: number;
   station_coverage?: Record<string, number>;
+  station_test_size?: Record<string, number>;
   station_mae?: Record<string, number>;
 }
 

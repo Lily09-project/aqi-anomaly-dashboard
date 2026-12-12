@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useDataset, useDocumentTitle } from "../app/hooks";
 import { downloadText, toCsv } from "../lib/csv";
 import { Chapter, PageHead } from "../components/Chapter";
@@ -27,8 +28,10 @@ const FEATURE_LABEL: Record<string, string> = {
 
 function ModelView({ model }: { model: Model }) {
   const horizons = model.horizons;
+  const [diagnosticHours, setDiagnosticHours] = useState(horizons[0]?.h ?? 1);
   const diagnostics = horizons.flatMap(h => Object.entries(h.station_mae ?? {}).map(([station, mae]) => ({
-    station, hours: h.h, mae, coverage: h.station_coverage?.[station] ?? null, test_end: model.split.test_end,
+    station, hours: h.h, mae, coverage: h.station_coverage?.[station] ?? null,
+    test_size: h.station_test_size?.[station] ?? null, test_end: model.split.test_end,
   })));
   const labels = horizons.map((h) => `${h.h}h`);
   const beatsPersistence = horizons.filter((h) => h.mae < h.persistence_mae).length;
@@ -231,12 +234,18 @@ function ModelView({ model }: { model: Model }) {
             <summary>各地點與預測時距的誤差及覆蓋率</summary>
             <p className="small muted">只評估來源有提供的 AQI，排除本站自行補值。CAMS 的每小時值包含供應商內插，屬模型估計。</p>
             <button className="btn" type="button" onClick={() => downloadText("aqi-evaluation.csv",
-              toCsv(["station","hours","mae","coverage","test_end"], diagnostics), "text/csv;charset=utf-8")}>下載評估 CSV</button>
+              toCsv(["station", "hours", "mae", "coverage", "test_size", "test_end"], diagnostics), "text/csv;charset=utf-8")}>下載評估 CSV</button>
+            <label className="field">
+              <span>預測時距</span>
+              <select className="input" value={diagnosticHours} onChange={(event) => setDiagnosticHours(Number(event.target.value))}>
+                {horizons.filter(h => Object.keys(h.station_mae ?? {}).length > 0).map(h => <option key={h.h} value={h.h}>{h.h} 小時</option>)}
+              </select>
+            </label>
             <ScrollRegion label="逐地點預報驗證">
               <table>
-                <thead><tr><th>地點</th><th>時距</th><th>MAE</th><th>覆蓋率</th></tr></thead>
-                <tbody>{diagnostics.map(d => <tr key={d.station + "-" + d.hours}>
-                  <th scope="row">{d.station}</th><td>{d.hours} h</td><td>{formatNumber(d.mae,2)}</td><td>{formatPercent(d.coverage,1)}</td>
+                <thead><tr><th scope="col">地點</th><th scope="col">樣本</th><th scope="col">MAE</th><th scope="col">覆蓋率</th></tr></thead>
+                <tbody>{diagnostics.filter(d => d.hours === diagnosticHours).map(d => <tr key={d.station}>
+                  <th scope="row">{d.station}</th><td>{formatNumber(d.test_size)}</td><td>{formatNumber(d.mae,2)}</td><td>{formatPercent(d.coverage,1)}</td>
                 </tr>)}</tbody>
               </table>
             </ScrollRegion>
