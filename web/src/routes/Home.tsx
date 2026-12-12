@@ -240,9 +240,11 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
             {status.state !== "expired" && <span>目前還剩 {status.hours} 小時（各地點取最長）</span>}
             {status.stale && <span>模型資料較舊，已暫停提供時段建議</span>}
           </p>
-          {focusStation && <p className="hero-aqi small">
-            <span>{worstOutlook ? "預報 AQI 最高" : "快照中 AQI 最高"}</span>
-            <strong>{focusStation.station}</strong>
+          {focusStation && <p className="hero-aqi">
+            <span className="hero-aqi-place">
+              <span className="small">{worstOutlook ? "預報 AQI 最高" : "快照中 AQI 最高"}</span>
+              <strong>{focusStation.station}</strong>
+            </span>
             <AqiChip value={worstOutlook?.peak?.p50 ?? focusStation.aqi} categories={overview.categories} />
           </p>}
         </div>
