@@ -56,6 +56,7 @@ class HorizonResult:
     persistence_mae: float
     climatology_mae: float
     test_size: int
+    station_coverage: dict[str, float] = field(default_factory=dict)
     station_mae: dict[str, float] = field(default_factory=dict)
 
 
@@ -110,7 +111,7 @@ def design_matrix(
                 "wind_now": panels["wind_speed"][station].to_numpy(),
                 "clim_now": climatology[station].reindex(aqi.index.hour).to_numpy(),
                 "clim_target": climatology[station].reindex((aqi.index + pd.Timedelta(hours=horizon)).hour).to_numpy(),
-                "target": series.shift(-horizon).to_numpy(),
+                "target": panels.get("aqi_observed", aqi)[station].shift(-horizon).to_numpy(),
             }
         )
         if upstream is not None:
@@ -134,7 +135,7 @@ def fit_forecaster(
 ) -> ForecastResult:
     aqi = panels["aqi"]
     train_end, calibration_end = split_times(aqi.index)
-    climatology = _climatology(aqi, train_end)
+    climatology = _climatology(panels.get("aqi_observed", aqi), train_end)
     results = []
     features = list(FEATURE_NAMES) + ([UPSTREAM_FEATURE] if upstream is not None else [])
     for horizon in HORIZONS:
@@ -144,6 +145,8 @@ def fit_forecaster(
         train = table[target_time <= train_end]
         calibration = table[(table["origin"] > train_end) & (target_time <= calibration_end)]
         test = table[table["origin"] > calibration_end]
+        if train.empty or calibration.empty or test.empty:
+            raise ValueError(f"Insufficient observed targets for horizon {horizon}")
         model = fit_ridge(train[features].to_numpy(), train["target"].to_numpy(), alpha=alpha)
         residuals = calibration["target"].to_numpy() - model.predict(calibration[features].to_numpy())
         half_width = conformal_half_width(residuals)
@@ -165,6 +168,7 @@ def fit_forecaster(
                 persistence_mae=float(np.abs(actual - test["aqi_now"].to_numpy()).mean()),
                 climatology_mae=float(np.abs(actual - test["clim_target"].to_numpy()).mean()),
                 test_size=int(len(test)),
+                station_coverage=pd.Series(inside, index=errors.index).groupby(level=0).mean().to_dict(),
                 station_mae={k: float(v) for k, v in errors.groupby(level=0).mean().items()},
             )
         )
@@ -191,9 +195,13 @@ def forecast_latest(
     aqi = panels["aqi"]
     origin = aqi.index[-1]
     out: dict[str, list[dict[str, float | str | int]]] = {}
+    # Only the target-hour climatology changes across forecast horizons.
+    tail = {key: values.tail(6) for key, values in panels.items()}
+    table = design_matrix(tail, climatology, 1, upstream)
+    latest = table[table["origin"] == origin].set_index("station")
     for horizon_result in result.horizons:
-        table = design_matrix(panels, climatology, horizon_result.horizon, upstream)
-        latest = table[table["origin"] == origin].set_index("station")
+        target_hour = (origin + pd.Timedelta(hours=horizon_result.horizon)).hour
+        latest["clim_target"] = climatology.reindex([target_hour]).iloc[0]
         for station in aqi.columns:
             row = latest.loc[station, result.features]
             if row.isna().any():

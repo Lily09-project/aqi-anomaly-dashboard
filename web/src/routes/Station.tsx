@@ -256,6 +256,10 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
       </Chapter>
       <section className="card station-environment" aria-labelledby="station-environment-title">
         <h2 id="station-environment-title">污染物與氣象</h2>
+        {station.last_observed !== undefined && (
+          <p className="muted small">本次資料最近一筆有效 AQI 為 {station.last_observed?.replace("T", " ") ?? "無資料"}。
+            {station.forecast_input_filled && "此時段缺測，預測輸入沿用三小時內的有效值。"}</p>
+        )}
         <dl>
           <div><dt>PM2.5</dt><dd>{formatNumber(station.pm25, 1)} µg/m³</dd></div>
           <div><dt>PM10</dt><dd>{formatNumber(station.pm10, 1)} µg/m³</dd></div>

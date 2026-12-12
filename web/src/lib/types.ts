@@ -7,6 +7,8 @@ export interface QuantileHour {
 }
 
 export interface Station {
+  last_observed?: string | null;
+  forecast_input_filled?: boolean;
   station: string;
   county: string;
   latitude: number | null;
@@ -43,6 +45,8 @@ export interface Link {
   r: number;
   r_synchronous: number | null;
   truth_lag: number | null;
+  wind_alignment?: number | null;
+  wind_pairs?: number;
 }
 
 export interface Propagation {
@@ -131,6 +135,8 @@ export interface HorizonMetrics {
   mae_with_calibration_shift: number;
   calibration_size: number;
   test_size: number;
+  station_coverage?: Record<string, number>;
+  station_mae?: Record<string, number>;
 }
 
 export interface Model {

@@ -32,6 +32,9 @@ def cross_correlation(a: np.ndarray, b: np.ndarray, max_lag: int = MAX_LAG) -> d
     out: dict[int, float] = {}
     n = len(a)
     for k in range(-max_lag, max_lag + 1):
+        if abs(k) >= n:
+            out[k] = float("nan")
+            continue
         if k >= 0:
             x, y = a[: n - k], b[k:]
         else:
@@ -40,7 +43,8 @@ def cross_correlation(a: np.ndarray, b: np.ndarray, max_lag: int = MAX_LAG) -> d
         if mask.sum() < 30:
             out[k] = float("nan")
             continue
-        out[k] = float(np.corrcoef(x[mask], y[mask])[0, 1])
+        xv, yv = x[mask], y[mask]
+        out[k] = float(np.corrcoef(xv, yv)[0, 1]) if np.ptp(xv) and np.ptp(yv) else float("nan")
     return out
 
 
@@ -88,3 +92,37 @@ def strongest_episode(pm25: pd.DataFrame, stations: list[str], before: int = 18,
     start = max(pm25.index[0], peak - pd.Timedelta(hours=before))
     end = min(pm25.index[-1], peak + pd.Timedelta(hours=after))
     return start, end
+
+
+def wind_alignment(cleaned: pd.DataFrame, metadata: dict, link: dict) -> dict:
+    """Fraction of valid source winds blowing toward the destination within 45°.
+
+    Restrict to available PM pairs at the reported lag. Meteorological wind
+    direction describes where air comes FROM. This is descriptive only.
+    """
+    source, target = link["upstream"], link["downstream"]
+    coords = [metadata.get(site, {}).get(key) for site in (source, target)
+              for key in ("latitude", "longitude")]
+    missing = {"wind_pairs": 0, "wind_alignment": None}
+    if None in coords or "wind_directions" not in cleaned:
+        return missing
+    a, x, b, y = np.radians(coords)
+    if a == b and x == y:
+        return missing
+    bearing = np.degrees(np.arctan2(np.sin(y-x) * np.cos(b),
+        np.cos(a)*np.sin(b) - np.sin(a)*np.cos(b)*np.cos(y-x)))
+    start = cleaned[cleaned.site_name == source].copy()
+    end = cleaned[cleaned.site_name == target]
+    for key in ("wind_directions", "wind_speed", "pm25"):
+        if f"{key}_observed" in start:
+            start = start[start[f"{key}_observed"].eq(True)]
+    if "pm25_observed" in end:
+        end = end[end.pm25_observed.eq(True)]
+    paired = pd.to_datetime(start.datetime) + pd.Timedelta(hours=link["lag_hours"])
+    valid = paired.isin(pd.to_datetime(end.loc[end.pm25.notna(), "datetime"]))
+    winds = start.loc[valid & start.pm25.notna() & start.wind_speed.gt(0)
+                      & start.wind_directions.between(0, 360), "wind_directions"]
+    if winds.empty:
+        return missing
+    delta = (winds - bearing) % 360 - 180
+    return {"wind_pairs": len(winds), "wind_alignment": round(float(delta.abs().le(45).mean()), 3)}

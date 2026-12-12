@@ -58,3 +58,50 @@ def test_ozone_payload_retains_the_numeric_input_unit_and_parity(unit):
 def test_unknown_ozone_unit_is_rejected():
     with pytest.raises(ValueError, match="ozone unit"):
         whatif.fit_whatif(build_panels(frames(), causal=True), ozone_unit="unknown")
+
+
+def test_fills_do_not_restart_or_become_labels(monkeypatch, tmp_path):
+    from src import preprocess
+    raw = frames()
+    raw["wind_directions"] = 90
+    raw["county"] = "Taipei"
+    raw.loc[650:655, "aqi"] = np.nan
+    path = tmp_path / "input.csv"
+    raw.to_csv(path, index=False)
+    monkeypatch.setattr(preprocess, "write_csv", lambda *args, **kwargs: None)
+    panels = build_panels(preprocess.preprocess(input_path=path, source_metadata={}), causal=True)
+    assert panels["aqi"]["A"].iloc[650:656].notna().tolist() == [True]*3 + [False]*3
+    assert panels["aqi_observed"]["A"].iloc[650:656].isna().all()
+    labels = whatif.training_table(panels)
+    assert not ((labels.station == "A") & labels.origin.isin(raw.datetime.iloc[649:655])).any()
+    _, cut = forecast.split_times(panels["aqi"].index)
+    climate = forecast._climatology(panels["aqi_observed"], cut)
+    table = forecast.design_matrix(panels, climate, 1)
+    assert table.target.iloc[649:655].isna().all()
+
+
+def test_station_coverage_and_latest_forecast_match_full_design():
+    panels = build_panels(frames().drop([650, 651, 652]), causal=True)
+    result = forecast.fit_forecaster(panels)
+    assert result.horizons[0].test_size == 211
+    climate = forecast._climatology(panels["aqi_observed"], forecast.split_times(panels["aqi"].index)[0])
+    for h in result.horizons:
+        assert all(0 <= v <= 1 for v in h.station_coverage.values())
+        full = forecast.design_matrix(panels, climate, h.horizon)
+        latest = full.groupby("station").tail(1)
+        for s, value in zip(latest.station, h.model.predict(latest[result.features].to_numpy())):
+            assert result.forecasts[s][h.horizon-1]["p50"] == round(max(value, 0), 1)
+
+
+def test_wind_direction_is_from_and_only_paired_non_calm_hours_count():
+    from src.analytics.propagation import wind_alignment, cross_correlation
+    raw = frames()
+    raw["wind_directions"] = 270
+    raw.loc[0, "wind_speed"] = 0
+    raw.loc[1, "wind_directions"] = 90
+    meta = {"A": {"latitude": 0, "longitude": 1}, "B": {"latitude": 0, "longitude": 2}}
+    link = dict(upstream="A", downstream="B", lag_hours=1)
+    result = wind_alignment(raw, meta, link)
+    assert result == {"wind_pairs": 718, "wind_alignment": round(717/718, 3)}
+    assert wind_alignment(raw, {}, link)["wind_alignment"] is None
+    assert all(np.isnan(v) for v in cross_correlation(np.ones(40), np.ones(40), 42).values())

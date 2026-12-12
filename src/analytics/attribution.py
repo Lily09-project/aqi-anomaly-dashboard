@@ -70,7 +70,7 @@ def detect_events(
     threshold: float = Z_THRESHOLD,
     regional_window_hours: int = REGIONAL_WINDOW_HOURS,
 ) -> list[Event]:
-    zscores = {v: robust_z(panels[v]) for v in EXPLAINED_VARIABLES}
+    zscores = {v: robust_z(panels.get(f"{v}_observed", panels[v])) for v in EXPLAINED_VARIABLES}
     flags = zscores["pm25"] >= threshold
     events: list[Event] = []
     for station in panels["pm25"].columns:
@@ -85,7 +85,7 @@ def detect_events(
                     start=start,
                     end=end,
                     peak=peak,
-                    peak_aqi=float(panels["aqi"].at[peak, station]),
+                    peak_aqi=float(panels.get("aqi_observed", panels["aqi"]).at[peak, station]),
                     peak_pm25=float(panels["pm25"].at[peak, station]),
                     z=z,
                 )

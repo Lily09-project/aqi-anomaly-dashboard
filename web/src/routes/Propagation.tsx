@@ -290,6 +290,7 @@ function PropagationView({ overview, propagation, frame }: { overview: Overview;
           </div>
           <div className="card">
             <h3 className="links-title">所有達門檻的關係</h3>
+            {!hasTruth && <p className="small muted">順風比例指配對時段中，較早地點的風向吹往另一地點（偏差不超過 45°）的比例。排除靜風及缺測，僅供對照，無法證明污染來源。</p>}
             <ScrollRegion label="地點領先落後關係">
               <table data-testid="links-table" className="links-table">
                 <thead>
@@ -299,6 +300,7 @@ function PropagationView({ overview, propagation, frame }: { overview: Overview;
                     {hasTruth && <th scope="col">測試延遲</th>}
                     <th scope="col">r（落後）</th>
                     <th scope="col">r（同時）</th>
+                    {!hasTruth && <th scope="col">順風比例（筆數）</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -322,6 +324,7 @@ function PropagationView({ overview, propagation, frame }: { overview: Overview;
                         )}
                         <td className="num">{l.r.toFixed(2)}</td>
                         <td className="num">{formatNumber(l.r_synchronous, 2)}</td>
+                        {!hasTruth && <td className="num">{l.wind_alignment == null ? "—" : `${formatNumber(100 * l.wind_alignment, 1)}%（${l.wind_pairs}）`}</td>}
                       </tr>
                     );
                   })}
