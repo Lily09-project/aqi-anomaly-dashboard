@@ -33,6 +33,14 @@ test.describe("F2 機率預報與出門規劃", () => {
     await page.clock.install({ time: new Date("2000-01-01T00:00:00Z") });
     await openRoute(page, "/station/前金測站");
     await expect(page.getByTestId("forecast-table").locator("tbody tr")).toHaveCount(24);
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "下載未來預報 CSV" }).click();
+    const file = await download;
+    const csv = await readFile((await file.path())!, "utf8");
+    const rows = csv.trimEnd().split("\r\n");
+    expect(rows[0]).toContain("location,origin,time,horizon_hours,p10,p50,p90,threshold,exceedance_probability,source");
+    expect(rows).toHaveLength(25);
+    expect(rows[1]).toContain("前金測站");
     const first = await page.getByTestId("best-window").innerText();
     await page.getByRole("radio", { name: "一般民眾" }).check();
     await expect(page).toHaveURL(/for=general/);

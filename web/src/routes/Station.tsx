@@ -7,6 +7,7 @@ import { Icon } from "../components/Icon";
 import { PAGE_ICON } from "../components/pageIcons";
 import { EmptyState, Gate } from "../components/States";
 import { ADVICE, bestWindow, categoryOf, exceedanceProbability, futureForecast, windowRisks } from "../lib/air";
+import { downloadText, toCsv } from "../lib/csv";
 import { addHours, formatHour, formatNumber, formatPercent, formatSpan } from "../lib/format";
 import { claimFocusRequest, requestFocusAfterRoute } from "../lib/focus";
 import { setFavoriteStation, useFavoriteStations } from "../lib/favoriteStations";
@@ -253,6 +254,20 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
             <p className="muted">目前沒有可繪製的模型預報資料。</p>
           )}
         </ChartFrame>
+        <div className="row">
+          <button type="button" className="btn" disabled={!availableForecast.length} onClick={() => {
+            const rows = availableForecast.map(hour => ({
+              location: station.station, origin: overview.latest, time: hour.t, horizon_hours: hour.h,
+              p10: hour.p10, p50: hour.p50, p90: hour.p90,
+              threshold, exceedance_probability: exceedanceProbability(hour, threshold),
+              source: provenance.provider,
+            }));
+            downloadText("aqi-forecast.csv", toCsv([
+              "location", "origin", "time", "horizon_hours", "p10", "p50", "p90",
+              "threshold", "exceedance_probability", "source",
+            ], rows), "text/csv;charset=utf-8");
+          }}>下載未來預報 CSV</button>
+        </div>
       </Chapter>
       <section className="card station-environment" aria-labelledby="station-environment-title">
         <h2 id="station-environment-title">污染物與氣象</h2>
