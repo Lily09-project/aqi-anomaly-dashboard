@@ -1,7 +1,7 @@
 /* Site frame. Three layouts:
    ≥1200px  left notebook rail (index of chapters)
    641–1199 sticky top bar; the chapters sit beside the brand from 1100px and on their own row below it,
-            sized so all six fit without scrolling (the row still scrolls if text is enlarged)
+            sized so all seven fit without scrolling (the row still scrolls if text is enlarged)
    ≤640px   compact top bar + bottom tab bar that is always within reach */
 
 html {
@@ -426,22 +426,39 @@ html {
   }
 }
 
-/* ---- Narrow tablet: tighter chapter links so all six fit on the second row ---- */
-@media (min-width: 641px) and (max-width: 759px) {
+/* Tablets: all seven chapters share a row, even when their labels reflow. */
+@media (min-width: 641px) and (max-width: 1099px) {
   .site-nav ul {
-    gap: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
 
   .site-nav a {
+    justify-content: center;
+    height: 100%;
+    width: 100%;
     gap: var(--space-1);
-    padding: 0 var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-wrap: balance;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 819px) {
+  .site-nav .nav-no {
+    display: none;
   }
 }
 
 /* ---- Phone: compact top bar, chapters in a bottom tab bar ---- */
 @media (max-width: 640px) {
   html {
-    scroll-padding-bottom: calc(var(--tabbar) + var(--space-4));
+    /* The fixed navigation can gain lines when the browser enlarges text. */
+    --tabbar-clearance: max(var(--tabbar), calc(40px + 4.7rem));
+    scroll-padding-bottom: calc(var(--tabbar-clearance) + env(safe-area-inset-bottom, 0px));
   }
 
   .site-header {
@@ -474,20 +491,27 @@ html {
   }
 
   .site-nav ul {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
     gap: 0;
   }
 
-  .site-nav li {
-    flex: 1 0 auto;
+  .site-nav a .nav-label {
     min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-wrap: balance;
   }
 
   .site-nav a {
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 0;
     width: 100%;
+    height: 100%;
     min-height: var(--tabbar);
     padding: 6px 2px;
     border-radius: 0;
@@ -535,7 +559,8 @@ html {
 
   /* Phone tab bar: icon in a pill above the label (the familiar app tab-bar pattern). */
   .nav-no {
-    min-width: 44px;
+    min-width: 0;
+    width: min(44px, 100%);
     height: 26px;
     margin-bottom: 2px;
     border-radius: var(--radius-pill);
@@ -543,15 +568,15 @@ html {
 
   .site-nav a[aria-current="page"] .nav-no {
     color: var(--accent);
-  }
-
-  .site-nav a[aria-current="page"] .nav-no {
     background: var(--accent-soft);
   }
 
-  main,
+  main {
+    padding-bottom: var(--tabbar);
+  }
+
   .site-footer {
-    padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--tabbar-clearance) + env(safe-area-inset-bottom, 0px));
   }
 }
 
