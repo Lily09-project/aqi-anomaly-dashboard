@@ -1,10 +1,11 @@
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { useDataset, useDocumentTitle, useNow } from "../app/hooks";
 import { AqiChip, ScaleLegend } from "../components/Aqi";
 import { ChartFrame, TaiwanMap } from "../components/charts";
 import { DataTime, StaleNotice } from "../components/Freshness";
 import { Icon } from "../components/Icon";
 import { PAGE_ICON } from "../components/pageIcons";
+import { ScrollRegion } from "../components/ScrollRegion";
 import { Gate } from "../components/States";
 import { categoryOf, futureForecast } from "../lib/air";
 import { forecastStatus } from "../lib/forecastStatus";
@@ -52,25 +53,71 @@ function outlookOf(station: Station, future: QuantileHour[], threshold: number):
   return { station, future, peak: future[peakIndex] ?? null, peakIndex, above: future.filter((f) => f.p50 > threshold).length };
 }
 
-/** A tick every six clock hours; midnight shows the date instead of the time. */
+/** Ticks every three clock hours; midnight shows the date instead of the time. */
 function tickLabel(iso: string): string {
   return hourOf(iso) === 0 ? formatHour(iso).split(" ")[0] ?? iso : formatClock(iso);
 }
 
-/** "Now → next 24 hours" for every location: one row of AQI-coloured hours per place. */
-function OutlookBoard({ outlooks, worst, categories, threshold, isModel, next }: { outlooks: Outlook[]; worst?: Outlook; categories: Category[]; threshold: number; isModel: boolean; next: Map<string, QuantileHour[] | null> }) {
+/** Highest P90 over the whole remaining forecast. */
+const upperOf = (hours: QuantileHour[]) => (hours.length ? Math.max(...hours.map((f) => f.p90)) : null);
+
+/** One card per location: now, the next 24 hours as a colour strip, and the figures behind it. */
+function PlaceCards({ outlooks, categories, isModel, next }: { outlooks: Outlook[]; categories: Category[]; isModel: boolean; next: Map<string, QuantileHour[] | null> }) {
+  return (
+    <section className="places" aria-labelledby="places-title">
+      <div className="places-head">
+        <h2 id="places-title">{outlooks.length === 4 ? "四個地點" : `${outlooks.length} 個地點`}</h2>
+        <p className="muted small">色條是未來 24 小時，每格一小時，依預報中位數（P50）分級</p>
+      </div>
+      <ul className="station-list">
+        {outlooks.map((o) => {
+          const now = categoryOf(o.station.aqi, categories);
+          return (
+            <li key={o.station.station}>
+              <a className="station-card" href={routeToHash({ name: "station", station: o.station.station })}>
+                <span className="place-top">
+                  <span className="station-name">
+                    <strong>{o.station.station}</strong>
+                    <span className="station-sub small">{o.station.county}{isModel ? " · 模型格點" : ""}</span>
+                  </span>
+                  <span className="place-band" data-category={now?.key ?? "none"}>{now?.label ?? o.station.category_label}</span>
+                </span>
+                <span className="place-now">
+                  <span className="place-now-value num">{formatNumber(o.station.aqi)}</span>
+                  <span className="muted small">現在 AQI</span>
+                </span>
+                <span className="strip" aria-hidden="true">
+                  {o.future.map((f, i) => (
+                    <span key={f.t} className={i === o.peakIndex ? "cell is-peak" : "cell"} data-category={categoryOf(f.p50, categories)?.key ?? "none"} />
+                  ))}
+                </span>
+                <span className="place-facts small">
+                  <span><span className="muted">24 小時峰值</span><strong className="num">{o.peak ? formatNumber(o.peak.p50) : "—"}</strong></span>
+                  <span><span className="muted">PM2.5</span><strong className="num">{formatNumber(o.station.pm25, 1)}</strong></span>
+                  <span><span className="muted">風速 m/s</span><strong className="num">{formatNumber(o.station.wind_speed, 1)}</strong></span>
+                </span>
+                {!o.peak ? <span className="muted small">沒有未來預報</span> : !next.get(o.station.station) && <span className="muted small">未來預報不足 6 小時</span>}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** "Now → next 24 hours" for every location: a heat map of hourly medians, peaks outlined. */
+function OutlookBoard({ outlooks, worst, categories, threshold, isModel }: { outlooks: Outlook[]; worst?: Outlook; categories: Category[]; threshold: number; isModel: boolean }) {
   const longest = outlooks.reduce<Outlook | undefined>((top, o) => (!top || o.future.length > top.future.length ? o : top), undefined);
   const columns = longest?.future.length ?? 0;
   const exceeding = outlooks.filter((o) => o.above > 0);
   const worstCategory = worst?.peak ? categoryOf(worst.peak.p50, categories) : null;
-  // Labels near the right edge would run past a phone screen; the data table lists every hour.
-  const ticks = (longest?.future ?? []).flatMap((f, i) => (hourOf(f.t) % 6 === 0 && i <= columns - 3 ? [{ i, label: tickLabel(f.t) }] : []));
 
   return (
     <section className="outlook card" aria-labelledby="outlook-title">
       <header className="outlook-head">
         <h2 id="outlook-title">
-          現在 <span aria-hidden="true">→</span>
+          逐時預報板：現在 <span aria-hidden="true">→</span>
           <span className="visually-hidden">到</span> 未來 24 小時
         </h2>
         <p className="outlook-takeaway" data-testid="outlook-takeaway">
@@ -97,9 +144,7 @@ function OutlookBoard({ outlooks, worst, categories, threshold, isModel, next }:
         legend={
           <div className="outlook-legend">
             <ScaleLegend categories={categories} />
-            <p className="muted small">
-              每格一小時 · 色塊 P50（中位數）· 上緣 P90（上界）· 外框為峰值
-            </p>
+            <p className="muted small">格內數字為 P50（中位數），外框為各地點峰值；P10–P90 區間見資料表與地點頁。</p>
           </div>
         }
         table={
@@ -132,70 +177,31 @@ function OutlookBoard({ outlooks, worst, categories, threshold, isModel, next }:
           </table>
         }
       >
-        <div className="outlook-grid" style={{ "--hours": Math.max(columns, 1) } as CSSProperties}>
-          <div className="outlook-axis" aria-hidden="true">
-            <span className="outlook-axis-now">現在</span>
-            <span className="outlook-axis-ticks">
-              {ticks.map((t) => (
-                <span key={t.i} style={{ gridColumn: `${t.i + 1}` }}>
-                  {t.label}
-                </span>
+        {columns > 0 && (
+          <ScrollRegion label="逐時預報板">
+            <div className="board" style={{ "--hours": columns } as CSSProperties} aria-hidden="true">
+              <span className="board-corner" />
+              {(longest?.future ?? []).map((f, i) => (
+                <span key={f.t} className="board-tick num">{hourOf(f.t) % 3 === 0 && i <= columns - 2 ? tickLabel(f.t) : ""}</span>
               ))}
-            </span>
-          </div>
-          <ul className="station-list">
-            {outlooks.map((o) => {
-              const six = next.get(o.station.station);
-              const peakCategory = o.peak ? categoryOf(o.peak.p50, categories) : null;
-              return (
-                <li key={o.station.station}>
-                  <a className="station-card" href={routeToHash({ name: "station", station: o.station.station })}>
-                    <span className="now-tile" data-category={categoryOf(o.station.aqi, categories)?.key ?? "none"}>
-                      <span className="now-tile-label">現在</span>
-                      <span className="now-tile-value">{formatNumber(o.station.aqi)}</span>
-                    </span>
-                    <span className="station-name">
-                      <strong>{o.station.station}</strong>
-                      <span className="station-sub small">
-                        {o.station.county} · {categoryOf(o.station.aqi, categories)?.label ?? o.station.category_label}
+              {outlooks.map((o) => (
+                <Fragment key={o.station.station}>
+                  <span className="board-name">{shortName(o.station.station)}</span>
+                  {Array.from({ length: columns }, (_, i) => {
+                    const f = o.future[i];
+                    return f ? (
+                      <span key={i} className={i === o.peakIndex ? "board-cell num is-peak" : "board-cell num"} data-category={categoryOf(f.p50, categories)?.key ?? "none"}>
+                        {formatNumber(f.p50)}
                       </span>
-                    </span>
-                    <span className="strip" aria-hidden="true">
-                      {o.future.map((f, i) => (
-                        <span
-                          key={f.t}
-                          className={i === o.peakIndex ? "cell is-peak" : "cell"}
-                          data-category={categoryOf(f.p50, categories)?.key ?? "none"}
-                          data-day-start={hourOf(f.t) === 0 ? "true" : undefined}
-                        >
-                          <span className="cell-p90" data-category={categoryOf(f.p90, categories)?.key ?? "none"} />
-                        </span>
-                      ))}
-                    </span>
-                    <span className="station-meta small">
-                      {o.peak ? (
-                        <>
-                          <span className="station-peak">
-                            <span>P50 峰值</span>
-                            <strong>{formatHour(o.peak.t)}</strong>
-                            <span>AQI {formatNumber(o.peak.p50)}</span>
-                            {peakCategory && <span className="station-peak-band" data-category={peakCategory.key}>{peakCategory.label}</span>}
-                          </span>
-                        </>
-                      ) : (
-                        "沒有未來預報"
-                      )}
-                      <span className="station-meta-extra">
-                        <span className="meta-sep"> · </span>PM2.5 {formatNumber(o.station.pm25, 1)} · 風速 {formatNumber(o.station.wind_speed, 1)} m/s ·{" "}
-                        {six ? `6 小時 P90 ${formatNumber(worstOf(six))}` : "未來預報不足 6 小時"}
-                      </span>
-                    </span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+                    ) : (
+                      <span key={i} className="board-cell is-empty" />
+                    );
+                  })}
+                </Fragment>
+              ))}
+            </div>
+          </ScrollRegion>
+        )}
       </ChartFrame>
     </section>
   );
@@ -212,6 +218,8 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
   const outlooks = futureByStation.map(({ station, future }) => outlookOf(station, status.stale ? [] : future, threshold));
   const worstOutlook = outlooks.reduce<Outlook | undefined>((top, o) => (o.peak && (!top?.peak || o.peak.p50 > top.peak.p50) ? o : top), undefined);
   const focusStation = worstOutlook?.station ?? worst;
+  const focusValue = worstOutlook?.peak?.p50 ?? focusStation?.aqi ?? null;
+  const focusUpper = worstOutlook ? upperOf(worstOutlook.future) : null;
   const favoriteNames = useFavoriteStations();
   const favorites = favoriteNames.flatMap(name => {
     const match = outlooks.find(outlook => outlook.station.station === name);
@@ -230,32 +238,47 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
     <div className="home">
       <header className="hero">
         <div className="hero-heading">
-          <span className="eyebrow">{isModel ? "CAMS 模型估算" : provenance.is_simulated ? "測試資料" : "空氣品質總覽"}</span>
-          <h1>台灣空品預報</h1>
-          <p className="muted small"><DataTime latest={overview.latest} nowMs={nowMs} /></p>
-        </div>
-        <div className="hero-status">
+          <p className="hero-meta small">
+            <DataTime latest={overview.latest} nowMs={nowMs} /> · {isModel ? "CAMS 模型估算" : provenance.is_simulated ? "測試資料" : "公開資料快照"}
+          </p>
+          <h1><span className="hero-line">接下來 24 小時，</span><span className="hero-line">哪裡的空氣要留意？</span></h1>
           <p className="outlook-remaining" data-testid="outlook-remaining" data-state={status.state}>
             <strong>{status.state === "expired" ? "預報已過期" : status.state === "short" ? "預報時數不足" : "預報可用"}</strong>{" "}
             {status.state !== "expired" && <span>目前還剩 {status.hours} 小時（各地點取最長）</span>}
             {status.stale && <span>模型資料較舊，已暫停提供時段建議</span>}
           </p>
-          {focusStation && <p className="hero-aqi small">
-            <span>{worstOutlook ? "預報 AQI 最高" : "快照中 AQI 最高"}</span>
-            <strong>{focusStation.station}</strong>
-            <AqiChip value={worstOutlook?.peak?.p50 ?? focusStation.aqi} categories={overview.categories} />
-          </p>}
         </div>
         {focusStation && (
-          <div className="hero-actions">
-            <a className="btn btn-primary" href={routeToHash({ name: "station", station: focusStation.station })}>
-              {status.state === "expired" ? `查看${shortName(focusStation.station)}快照` : `查看${shortName(focusStation.station)}預報`}
-            </a>
-            <a className="btn" href={routeToHash({ name: "planner" })}>
-              <Icon name="route" size={16} />
-              比較兩地時段
-            </a>
-          </div>
+          <article className="hero-focus" aria-labelledby="hero-focus-title" data-category={categoryOf(focusValue, overview.categories)?.key ?? "none"}>
+            <p className="hero-focus-label">{worstOutlook ? "預報 AQI 最高" : "快照中 AQI 最高"}</p>
+            <div className="hero-focus-main">
+              <div>
+                <h2 id="hero-focus-title">{focusStation.station}</h2>
+                {worstOutlook?.peak && <p className="hero-focus-sub">峰值在 {formatHour(worstOutlook.peak.t)}</p>}
+              </div>
+              <div className="hero-focus-figure">
+                <span className="hero-focus-value num">{formatNumber(focusValue)}</span>
+                <span className="place-band" data-category={categoryOf(focusValue, overview.categories)?.key ?? "none"}>
+                  {categoryOf(focusValue, overview.categories)?.label ?? "無資料"}
+                </span>
+              </div>
+            </div>
+            {worstOutlook && focusUpper !== null && (
+              <p className="hero-focus-sub">
+                現在 {formatNumber(focusStation.aqi)} · 區間上界最高 {formatNumber(focusUpper)}
+                {focusUpper > threshold ? `，可能超過敏感族群門檻 ${threshold}` : `，未超過敏感族群門檻 ${threshold}`}
+              </p>
+            )}
+            <div className="hero-actions">
+              <a className="btn btn-primary" href={routeToHash({ name: "station", station: focusStation.station })}>
+                {status.state === "expired" ? `查看${shortName(focusStation.station)}快照` : `查看${shortName(focusStation.station)}預報`}
+              </a>
+              <a className="btn" href={routeToHash({ name: "planner" })}>
+                <Icon name="route" size={16} />
+                比較兩地時段
+              </a>
+            </div>
+          </article>
         )}
       </header>
 
@@ -278,8 +301,10 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
         </section>
       )}
 
+      <PlaceCards outlooks={outlooks} categories={overview.categories} isModel={isModel} next={next} />
+
       <div className="outlook-section">
-        <OutlookBoard outlooks={outlooks} worst={worstOutlook} categories={overview.categories} threshold={threshold} isModel={isModel} next={next} />
+        <OutlookBoard outlooks={outlooks} worst={worstOutlook} categories={overview.categories} threshold={threshold} isModel={isModel} />
         <p className="outlook-source small">
           {isModel
             ? "Open-Meteo · CAMS Global 模型估算。非測站實測或健康警示。"
@@ -391,9 +416,18 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
 
         <section aria-labelledby="tour-title" className="tour">
           <h2 id="tour-title" className="section-title">
-            四個分析頁，各回答一個問題
+            接著可以看
           </h2>
           <ol className="tour-list">
+            <li>
+              <a className="tour-card" href={routeToHash({ name: "planner" })}>
+                <span className="tour-no" aria-hidden="true">
+                  <Icon name={PAGE_ICON.planner} size={20} />
+                </span>
+                <strong>兩地規劃</strong>
+                <span className="tour-q">出發地和目的地，哪個時段兩邊都好？</span>
+              </a>
+            </li>
             <li>
               <a className="tour-card" href={routeToHash({ name: "propagation" })}>
                 <span className="tour-no" aria-hidden="true">
@@ -415,17 +449,6 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
                 </span>
                 <strong>異常事件</strong>
                 <span className="tour-q">什麼時候異常偏高？和什麼一起偏離？</span>
-                <span className="muted small">以穩健 z 分數標記事件，區分局部與區域，並找出歷史相似事件。</span>
-              </a>
-            </li>
-            <li>
-              <a className="tour-card" href={routeToHash({ name: "whatif" })}>
-                <span className="tour-no" aria-hidden="true">
-                  <Icon name={PAGE_ICON.whatif} size={20} />
-                </span>
-                <strong>情境模擬</strong>
-                <span className="tour-q">條件改變時，下一小時 AQI 會怎麼變？</span>
-                <span className="muted small">拖動目前 AQI、PM2.5、風速等條件滑桿，看每個條件把預測推高或拉低多少。</span>
               </a>
             </li>
             <li>
@@ -435,7 +458,6 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
                 </span>
                 <strong>模型監控</strong>
                 <span className="tour-q">這些預報值得相信嗎？</span>
-                <span className="muted small">和「維持現狀」「同時段典型值」兩個基準比誤差，並檢查區間覆蓋率。</span>
               </a>
             </li>
           </ol>
