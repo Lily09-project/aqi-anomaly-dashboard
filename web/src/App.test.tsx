@@ -101,7 +101,7 @@ describe("home forecast outlook", () => {
     // The hero gives judges and first-time visitors one obvious place to start.
     const start = screen.getByRole("link", { name: /^查看.+預報$/ });
     expect(start.getAttribute("href")).toMatch(/^#\/station\//);
-    expect(screen.getByRole("heading", { name: "四個分析頁，各回答一個問題" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "接著可以看" })).toBeInTheDocument();
   });
 
   it("says when fewer than six future forecast hours remain", async () => {
