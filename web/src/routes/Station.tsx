@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useDataset, useDocumentTitle, useNow, useRoute } from "../app/hooks";
+import { AqiChip } from "../components/Aqi";
+import { ScrollRegion } from "../components/ScrollRegion";
 import { Chapter } from "../components/Chapter";
 import { ChartFrame, ForecastBand, Legend, type LegendItem } from "../components/charts";
 import { DataTime, StaleNotice } from "../components/Freshness";
@@ -93,7 +95,7 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
         <div className="station-title">
           <span className="eyebrow">
             <Icon name={PAGE_ICON.station} size={14} />
-            {station.county} · <DataTime latest={overview.latest} nowMs={nowMs} />
+            {station.county}
           </span>
           <h1>{station.station}</h1>
           {/* The visible text names the action and is the accessible name, so voice control and screen readers agree. */}
@@ -136,6 +138,7 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
           <span className="now-main-cat">{category?.label ?? "無資料"}</span>
         </div>
         <div className="now-advice">
+          <span className="muted small"><DataTime latest={overview.latest} nowMs={nowMs} /></span>
           <span className="stat-label">{AUDIENCE[sensitivity]}活動建議</span>
           <p data-testid="advice">{advice ? advice[sensitivity] : "無資料"}</p>
           <span className="muted small">{provenance.is_model_estimate ? "參考美國 AQI 分級 · 模型估算" : "依環境部 AQI 分級的活動建議改寫"}</span>
@@ -160,6 +163,22 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
           </>
         }
       >
+        {availableForecast.length > 0 && (
+          <ScrollRegion label="逐時 AQI 點預測，可左右捲動">
+            <ol className="station-hourly" role="list">
+              {availableForecast.map((hour, index) => {
+                const inWindow = best !== null && index >= best.start && index < best.start + hours;
+                return (
+                  <li key={hour.h} data-best={inWindow}>
+                    <time dateTime={hour.t}>{formatHour(hour.t)}</time>
+                    <AqiChip value={hour.p50} categories={overview.categories} />
+                    {inWindow && <small className="station-hour-note">{best.risk >= HIGH_RISK ? "相對最低" : "建議"}</small>}
+                  </li>
+                );
+              })}
+            </ol>
+          </ScrollRegion>
+        )}
         <div className="planner-controls">
           <fieldset className="segmented">
             <legend>誰要出門</legend>
@@ -211,7 +230,7 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
         <ChartFrame
           title={`${station.station} AQI：過去 ${HISTORY_SHOWN} 小時與資料時間起算的 24 小時預報`}
           legend={<Legend series={forecastLegend} />}
-          summary={(provenance.is_model_estimate ? "實線為每 3 小時模型估算值與時點間插值" : "實線為來源資料") + "、虛線為點預測，陰影為目標覆蓋率 80% 的預測區間；紅線是" + AUDIENCE[sensitivity] + "門檻 " + threshold + (best ? "，綠色區塊是建議時段" : "") + "；最佳時段只比較尚未發生的預報。"}
+          summary={(provenance.is_model_estimate ? "實線為每 3 小時模型估算值與時點間插值" : "實線為來源資料") + "、虛線為點預測，陰影為目標覆蓋率 80% 的預測區間；紅線是" + AUDIENCE[sensitivity] + "門檻 " + threshold + (windowStart ? `，綠色區塊是${best && best.risk >= HIGH_RISK ? "相對最低" : "建議"}時段` : "") + "；最佳時段只比較尚未發生的預報。"}
           table={
             <table data-testid="forecast-table" data-as-of-ms={nowMs}>
               <thead>
