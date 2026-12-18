@@ -282,7 +282,11 @@ function PropagationView({ overview, propagation, frame }: { overview: Overview;
           <span className="stat-value stat-text" data-testid="isolated">
             {isolated.length ? isolated.map((s) => shortName(s.station)).join("、") : "無"}
           </span>
-          <span className="muted small">部分地點未達關聯門檻</span>
+          <span className="muted small" data-testid="isolated-note">
+            {isolated.length
+              ? `${isolated.length}/${overview.stations.length} 個地點沒有和任何地點達到關聯門檻`
+              : `${overview.stations.length} 個地點都至少和一個地點達到關聯門檻`}
+          </span>
         </div>
       </section>
 

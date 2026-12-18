@@ -66,6 +66,7 @@ test.describe("F3 污染傳播追蹤", () => {
     expect(agreement[0]).toBe(agreement[1]);
     await expect(page.getByTestId("isolated")).toContainText("宜蘭");
     await expect(page.getByTestId("isolated")).toContainText("花蓮");
+    await expect(page.getByTestId("isolated-note")).toContainText("個地點沒有和任何地點達到關聯門檻");
 
     await expect(page.getByRole("slider", { name: "回放時間" })).toHaveCount(1);
     const time = page.getByTestId("replay-time");
