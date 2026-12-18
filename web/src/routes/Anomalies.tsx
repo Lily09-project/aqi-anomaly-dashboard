@@ -5,17 +5,92 @@ import { PAGE_ICON } from "../components/pageIcons";
 import { ChartFrame, DivergingBars, Legend, MultiLine, type Series } from "../components/charts";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { EmptyState, Gate } from "../components/States";
+import { categoryOf } from "../lib/air";
 import { eventRows, filterEvents, kindCounts } from "../lib/analysis";
 import { downloadText, toCsv } from "../lib/csv";
-import { addHours, formatHour, formatNumber, formatPercent, formatSigned, formatSpan } from "../lib/format";
+import { addHours, formatDay, formatHour, formatNumber, formatPercent, formatSigned, formatSpan } from "../lib/format";
 import { routeToHash } from "../lib/router";
-import type { Anomalies, AnomalyEvent } from "../lib/types";
+import type { Anomalies, AnomalyEvent, Provenance } from "../lib/types";
 import "./Anomalies.css";
 
 type Kind = "local" | "regional";
 /** Mirrors REGIONAL_MIN_OTHER_STATIONS in src/analytics/attribution.py. */
 const REGIONAL_MIN_OTHER_STATIONS = 2;
 const KIND_LABEL: Record<Kind, string> = { local: "局部", regional: "區域" };
+
+const DAY_MS = 86_400_000;
+const dayIndex = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / DAY_MS;
+const dayLabel = (day: number) => {
+  const d = new Date(day * DAY_MS);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+};
+const startHour = (e: AnomalyEvent) => Number(e.start.slice(11, 13));
+
+/** The three-hour window (wrapping past midnight) in which the most events start. */
+function busiestStartWindow(events: AnomalyEvent[]) {
+  const perHour = Array.from({ length: 24 }, (_, h) => events.filter((e) => startHour(e) === h).length);
+  let best = { from: 0, count: -1 };
+  for (let h = 0; h < 24; h++) {
+    const count = perHour[h]! + perHour[(h + 1) % 24]! + perHour[(h + 2) % 24]!;
+    if (count > best.count) best = { from: h, count };
+  }
+  return { perHour, ...best };
+}
+
+/** One row per place with events, one cell per day of the data range; event days take the colour of that day's highest event. */
+function EventCalendar({ events, range }: { events: AnomalyEvent[]; range: { start: string; end: string } }) {
+  const first = dayIndex(range.start);
+  const last = Math.max(dayIndex(range.end), first);
+  const days = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+  const stations = [...new Set(events.map((e) => e.station))].sort((a, b) => a.localeCompare(b, "zh-Hant"));
+  const ticks: number[] = [];
+  for (const d of days) {
+    const date = new Date(d * DAY_MS).getUTCDate();
+    if ((d === first || date === 1 || date === 15) && (ticks.length === 0 || d - ticks.at(-1)! >= 6)) ticks.push(d);
+  }
+  return (
+    <div className="calendar" style={{ ["--days" as string]: days.length }}>
+      {stations.map((station) => {
+        const byDay = new Map<number, AnomalyEvent>();
+        for (const e of events) {
+          if (e.station !== station) continue;
+          const d = dayIndex(e.start);
+          const prev = byDay.get(d);
+          if (!prev || e.peak_aqi > prev.peak_aqi) byDay.set(d, e);
+        }
+        return (
+          <div className="calendar-row" key={station}>
+            <span className="calendar-name">{station.replace(/(?:測站|網格)$/, "")}</span>
+            <span className="calendar-days">
+              {days.map((d) => {
+                const e = byDay.get(d);
+                return (
+                  <span
+                    key={d}
+                    className="calendar-day"
+                    data-event={e ? "true" : undefined}
+                    data-category={e ? categoryOf(e.peak_aqi)?.key : undefined}
+                    title={e ? `${station} ${formatHour(e.start)}，高峰 AQI ${formatNumber(e.peak_aqi)}` : undefined}
+                  />
+                );
+              })}
+            </span>
+          </div>
+        );
+      })}
+      <div className="calendar-row calendar-axis" aria-hidden="true">
+        <span />
+        <span className="calendar-ticks">
+          {ticks.map((d) => (
+            <span key={d} style={{ left: `${((d - first) / days.length) * 100}%`, transform: (d - first) / days.length > 0.85 ? "translateX(-100%)" : undefined }}>
+              {dayLabel(d)}
+            </span>
+          ))}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 interface Props {
   id?: string;
@@ -195,7 +270,7 @@ function EventDetail({ event, all, filter, windowHours }: { event: AnomalyEvent;
   );
 }
 
-function AnomaliesView({ data, id, station: requestedStation, kind }: Props & { data: Anomalies }) {
+function AnomaliesView({ data, provenance, id, station: requestedStation, kind }: Props & { data: Anomalies; provenance: Provenance }) {
   const [, navigate] = useRoute();
   const stationFilter = useRef<HTMLSelectElement>(null);
   const stations = [...new Set(data.events.map((e) => e.station))].sort((a, b) => a.localeCompare(b, "zh-Hant"));
@@ -222,13 +297,49 @@ function AnomaliesView({ data, id, station: requestedStation, kind }: Props & { 
   const busiest = [...perStation].filter(([, n]) => n === busiestCount).map(([name]) => name);
   const counts = kindCounts(filterEvents(data.events, { station }));
   const highest = data.events.reduce<AnomalyEvent | undefined>((top, e) => (!top || e.peak_aqi > top.peak_aqi ? e : top), undefined);
+  const startWindow = busiestStartWindow(data.events);
   const update = (patch: Props) => navigate({ name: "anomalies", id: undefined, station, kind, ...patch }, { replace: true });
 
   return (
     <div className="stack">
-      <PageHead icon={PAGE_ICON.anomalies} kicker="異常偵測 · 相關因子" title="異常事件與相關因子">
-        <p className="lede">
-          每個地點、每個時段各自的「正常範圍」不同。我們用中位數與 MAD 算出 PM2.5 的穩健 z 分數，超過 {data.threshold} 就標記為異常；高峰前後 {data.regional_window_hours} 小時內若有至少 {REGIONAL_MIN_OTHER_STATIONS} 個其他地點也異常，標為區域事件，否則為局部事件。
+      <PageHead
+        icon={PAGE_ICON.anomalies}
+        kicker="異常事件 · 相關因子"
+        title="什麼時候異常偏高？"
+        answer={
+          data.events.length > 0 && highest ? (
+            <>
+              <p className="page-answer-label">答案</p>
+              <p className="page-answer-text" data-testid="anomaly-answer">
+                {formatDay(provenance.range.start).slice(5).replace("-", "/")}–{formatDay(provenance.range.end).slice(5).replace("-", "/")} 共 {data.events.length} 起
+                {busiestCount * 2 >= data.events.length ? `，${busiestCount} 起在${busiest.map((b) => b.replace(/(?:測站|網格)$/, "")).join("、")}` : `，最常出現在${busiest.map((b) => b.replace(/(?:測站|網格)$/, "")).join("、")}（${busiestCount} 起）`}
+                {startWindow.count * 2 >= data.events.length ? `，多半從 ${startWindow.from}–${(startWindow.from + 2) % 24} 時開始` : ""}。
+              </p>
+              <dl className="page-answer-figures">
+                <div>
+                  <dt>最高的 PM2.5 高峰時 AQI</dt>
+                  <dd>{formatNumber(highest.peak_aqi)}</dd>
+                </div>
+                <div>
+                  <dt>發生於</dt>
+                  <dd className="page-answer-small">
+                    <a href={routeToHash({ name: "anomalies", id: highest.id })}>
+                      {highest.station.replace(/(?:測站|網格)$/, "")} {formatHour(highest.peak)}
+                    </a>
+                  </dd>
+                </div>
+              </dl>
+            </>
+          ) : (
+            <>
+              <p className="page-answer-label">答案</p>
+              <p className="page-answer-text" data-testid="anomaly-answer">這段資料沒有偵測到異常事件。</p>
+            </>
+          )
+        }
+      >
+        <p>
+          每個地點、每個時段的「正常範圍」不同：PM2.5 的穩健 z 分數超過 {data.threshold} 就標記為異常；高峰前後 {data.regional_window_hours} 小時內若有至少 {REGIONAL_MIN_OTHER_STATIONS} 個其他地點也異常，標為區域事件，否則為局部事件。
         </p>
       </PageHead>
 
@@ -254,8 +365,97 @@ function AnomaliesView({ data, id, station: requestedStation, kind }: Props & { 
         </section>
       )}
 
+      {data.events.length > 0 && (
+        <Chapter
+          no="01"
+          title="哪幾天、幾點開始"
+          takeaway={
+            startWindow.count * 2 >= data.events.length ? (
+              <>
+                {data.events.length} 起中有 <strong>{startWindow.count}</strong> 起在 {startWindow.from}–{(startWindow.from + 2) % 24} 時開始。
+              </>
+            ) : (
+              <>開始時刻分散，沒有哪個三小時區段占一半以上。</>
+            )
+          }
+        >
+          <div className="when-grid">
+            <div className="card">
+              <ChartFrame
+                title={`事件日曆：${formatDay(provenance.range.start)} – ${formatDay(provenance.range.end)}`}
+                summary={`每格一天，有事件的日子依當天最高的 PM2.5 高峰時 AQI 上色；共 ${data.events.length} 起。`}
+                table={
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">地點</th>
+                        <th scope="col">開始</th>
+                        <th scope="col">高峰 AQI</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.events.map((e) => (
+                        <tr key={e.id}>
+                          <th scope="row">{e.station}</th>
+                          <td>{formatHour(e.start)}</td>
+                          <td className="num">{formatNumber(e.peak_aqi)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                }
+              >
+                <ScrollRegion label="事件日曆">
+                  <EventCalendar events={data.events} range={provenance.range} />
+                </ScrollRegion>
+              </ChartFrame>
+              <p className="muted small">每格一天，顏色是當天最高的 AQI 等級；每起事件的細節見下方事件列表。</p>
+            </div>
+            <div className="card">
+              <ChartFrame
+                title="事件在幾點開始"
+                summary={startWindow.perHour.map((n, h) => (n ? `${h} 時 ${n} 起` : "")).filter(Boolean).join("、")}
+                table={
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">開始時刻</th>
+                        <th scope="col">事件數</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {startWindow.perHour.map((n, h) => (
+                        <tr key={h}>
+                          <th scope="row">{h} 時</th>
+                          <td className="num">{n}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                }
+              >
+                <div className="start-hours">
+                  {startWindow.perHour.map((n, h) => {
+                    const inWindow = (h - startWindow.from + 24) % 24 < 3;
+                    return <span key={h} data-busy={inWindow || undefined} style={{ height: n ? `${(n / Math.max(...startWindow.perHour)) * 100}%` : "2px" }} />;
+                  })}
+                </div>
+                <div className="start-hours-axis" aria-hidden="true">
+                  <span>0 時</span>
+                  <span>6</span>
+                  <span>12</span>
+                  <span>18</span>
+                  <span>23 時</span>
+                </div>
+              </ChartFrame>
+              <p className="muted small">每根一小時，高度是在該時開始的事件數；深色是最集中的三小時。</p>
+            </div>
+          </div>
+        </Chapter>
+      )}
+
       <Chapter
-        no="01"
+        no="02"
         title="事件總覽"
         takeaway={
           data.events.length > 0 && highest ? (
@@ -380,9 +580,10 @@ function AnomaliesView({ data, id, station: requestedStation, kind }: Props & { 
 export default function AnomaliesPage(props: Props) {
   useDocumentTitle("異常事件與相關因子");
   const data = useDataset("anomalies.json");
+  const provenance = useDataset("provenance.json");
   return (
     <div className="page">
-      <Gate<[Anomalies]> states={[data]}>{(d) => <AnomaliesView data={d} {...props} />}</Gate>
+      <Gate<[Anomalies, Provenance]> states={[data, provenance]}>{(d, p) => <AnomaliesView data={d} provenance={p} {...props} />}</Gate>
     </div>
   );
 }

@@ -39,7 +39,7 @@ test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {
     await openRoute(page, "/");
     const nav = page.getByRole("navigation", { name: "主要頁面" });
     await nav.getByRole("link", { name: "模型監控" }).click();
-    await expect(page.locator("h1")).toHaveText("模型監控");
+    await expect(page.locator("h1")).toHaveText("預報值得相信嗎？");
     await expect(nav.getByRole("link", { name: "模型監控" })).toHaveAttribute("aria-current", "page");
     await expect(page.locator("main")).toBeFocused();
     await expect(page).toHaveTitle(/模型監控/);

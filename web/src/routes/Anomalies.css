@@ -214,3 +214,94 @@
   align-items: center;
   min-height: 44px;
 }
+
+/* ---- When: event calendar and start hours ---- */
+.when-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(min(100%, 260px), 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .when-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.calendar {
+  display: grid;
+  gap: 6px;
+  min-width: max(100%, calc(var(--days) * 4px + 72px));
+  padding-bottom: var(--space-1);
+}
+
+.calendar-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.calendar-name {
+  font-size: var(--step--1);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+  gap: 2px;
+  height: 26px;
+}
+
+.calendar-day {
+  border-radius: 3px;
+  background: var(--bg-sunken);
+}
+
+.calendar-day[data-event] {
+  background: var(--cat, var(--accent));
+  box-shadow: inset 0 0 0 1px rgb(18 35 28 / 0.18);
+}
+
+.calendar-ticks {
+  position: relative;
+  height: 18px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-ticks span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+
+.start-hours {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 2px;
+  align-items: end;
+  height: 140px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.start-hours span {
+  border-radius: 3px 3px 0 0;
+  background: #8aa89a;
+}
+
+.start-hours span[data-busy] {
+  background: var(--accent);
+}
+
+.start-hours-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+  font-size: 0.75rem;
+  color: var(--muted);
+}

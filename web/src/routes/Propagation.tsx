@@ -9,9 +9,53 @@ import { categoryOf } from "../lib/air";
 import { episodeFrame, lagAgreement, peakFrames } from "../lib/analysis";
 import { formatHour, formatNumber } from "../lib/format";
 import type { Overview, Propagation } from "../lib/types";
+
+type Link = Propagation["links"][number];
 import "./Propagation.css";
 
 const shortName = (name: string) => name.replace(/(?:測站|網格)$/, "");
+
+/** Lagged correlation barely above the synchronous one: the two places mostly move together. */
+const nearlySynchronous = (l: Link) => l.r_synchronous !== null && l.r - l.r_synchronous < 0.05;
+
+function pairNote(l: Link, hasTruth: boolean): string {
+  const parts = [nearlySynchronous(l) ? "落後與同時相關幾乎相同，兩地多半是一起變化。" : "落後相關明顯高於同時相關。"];
+  if (!hasTruth && l.wind_alignment != null && l.wind_alignment < 0.3) {
+    parts.push(`順風時段也少，不能解讀為污染從${shortName(l.upstream)}吹到${shortName(l.downstream)}。`);
+  }
+  return parts.join("");
+}
+
+function PairCard({ link, hasTruth }: { link: Link; hasTruth: boolean }) {
+  const bars: { label: string; value: number | null; text: string; tone: string }[] = [
+    { label: "落後相關", value: link.r, text: link.r.toFixed(2), tone: "lag" },
+    { label: "同時相關", value: link.r_synchronous, text: formatNumber(link.r_synchronous, 2), tone: "sync" },
+  ];
+  if (!hasTruth) bars.push({ label: "順風比例", value: link.wind_alignment ?? null, text: link.wind_alignment == null ? "—" : `${formatNumber(100 * link.wind_alignment, 0)}%`, tone: "wind" });
+  return (
+    <article className="card pair-card">
+      <h3 className="pair-route">
+        <span>{shortName(link.upstream)}</span>
+        <span className="pair-arrow">
+          <span className="pair-lag">早 {link.lag_hours} 小時</span>
+        </span>
+        <span>{shortName(link.downstream)}</span>
+      </h3>
+      <dl className="pair-bars">
+        {bars.map((b) => (
+          <div key={b.label}>
+            <dt>{b.label}</dt>
+            <dd className="pair-track">
+              <span data-tone={b.tone} style={{ width: `${Math.max(0, Math.min(b.value ?? 0, 1)) * 100}%` }} />
+            </dd>
+            <dd className="num">{b.text}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="small muted">{pairNote(link, hasTruth)}</p>
+    </article>
+  );
+}
 
 function Replay({ overview, propagation, urlFrame }: { overview: Overview; propagation: Propagation; urlFrame: number }) {
   const [, navigate] = useRoute();
@@ -192,18 +236,30 @@ function PropagationView({ overview, propagation, frame }: { overview: Overview;
   const hasTruth = propagation.ground_truth !== null;
   const linked = new Set(propagation.links.flatMap((l) => [l.upstream, l.downstream]));
   const isolated = overview.stations.filter((s) => !linked.has(s.station));
-  const chain = Object.entries(propagation.nearest_upstream).map(([downstream, u]) => ({
-    from: u.upstream,
-    to: downstream,
-    label: `${u.lag_hours}h`,
-  }));
   const links = [...propagation.links].sort((a, b) => a.lag_hours - b.lag_hours || b.r - a.r);
-  const strongest = [...propagation.links].sort((a, b) => b.r - a.r)[0];
+  const byStrength = [...propagation.links].sort((a, b) => b.r - a.r);
+  const strongest = byStrength[0];
+  const headline = byStrength.slice(0, 2);
 
   return (
     <div className="stack">
-      <PageHead icon={PAGE_ICON.propagation} kicker="空間分析" title="空品時序關聯">
-        <p className="lede">比較扣除時段基準後的 PM2.5 變化順序。模型原始資料每 3 小時一次，中間時點為插值；相關不代表污染路徑或預警。</p>
+      <PageHead
+        icon={PAGE_ICON.propagation}
+        kicker="時序關聯 · 空間分析"
+        title="誰的 PM2.5 先變化？"
+        answer={
+          <>
+            <p className="page-answer-label">答案</p>
+            <p className="page-answer-text" data-testid="propagation-answer">
+              {headline.length
+                ? headline.map((l) => `${shortName(l.upstream)}的變化比${shortName(l.downstream)}早約 ${l.lag_hours} 小時`).join("，") + "。"
+                : "目前沒有地點對達到先後變化的門檻。"}
+            </p>
+            {headline.some(nearlySynchronous) && <p className="page-answer-note">但同時相關幾乎一樣高，先後差距很小；這是資料的時序相關，不代表污染路徑。</p>}
+          </>
+        }
+      >
+        <p>比較扣除時段基準後的 PM2.5 變化順序。模型原始資料每 3 小時一次，中間時點為插值；相關不代表污染路徑或預警。</p>
       </PageHead>
 
       <section className="kpis" aria-label="摘要">
@@ -245,49 +301,19 @@ function PropagationView({ overview, propagation, frame }: { overview: Overview;
         }
         howTo={
           <>
-            <p>地圖箭頭從較早變化的地點指向較晚的地點，數字是延遲小時數。表格列出所有達門檻的關係：r（落後）要高於 r（同時），才算「先變化」。</p>
+            <p>每張卡片是一組先後關係：箭頭從較早變化的地點指向較晚的地點。長條越長，相關越強；落後相關要高於同時相關，才算「先變化」。</p>
             <p>這只呈現資料的時序相關，不能證明污染傳播或因果。</p>
           </>
         }
       >
         <div className="link-panels">
-          <div className="card">
-            <ChartFrame
-              title="較早關聯地點與時間差"
-              summary={chain.map((c) => `${c.from} 的變化早於 ${c.to} ${c.label}`).join("、")}
-              table={
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">較晚變化地點</th>
-                      <th scope="col">較早關聯地點</th>
-                      <th scope="col">延遲（小時）</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {chain.map((c) => (
-                      <tr key={c.to}>
-                        <th scope="row">{c.to}</th>
-                        <td>{c.from}</td>
-                        <td className="num">{c.label.replace("h", "")}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              }
-            >
-              <TaiwanMap
-                stations={overview.stations.map((s) => ({
-                  name: s.station,
-                  lon: s.longitude,
-                  lat: s.latitude,
-                  category: null,
-                  label: shortName(s.station),
-                }))}
-                links={chain}
-              />
-            </ChartFrame>
-          </div>
+          {byStrength.length > 0 && (
+            <div className="pair-grid" data-testid="pair-cards">
+              {byStrength.map((l) => (
+                <PairCard key={`${l.upstream}-${l.downstream}`} link={l} hasTruth={hasTruth} />
+              ))}
+            </div>
+          )}
           <div className="card">
             <h3 className="links-title">所有達門檻的關係</h3>
             {!hasTruth && <p className="small muted">順風比例指配對時段中，較早地點的風向吹往另一地點（偏差不超過 45°）的比例。排除靜風及缺測，僅供對照，無法證明污染來源。</p>}

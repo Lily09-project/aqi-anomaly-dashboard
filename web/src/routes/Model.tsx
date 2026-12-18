@@ -8,7 +8,8 @@ import { ScrollRegion } from "../components/ScrollRegion";
 import { Gate } from "../components/States";
 import { coverageStatus, skill, upstreamGain } from "../lib/analysis";
 import { formatDay, formatNumber, formatPercent, formatSigned } from "../lib/format";
-import type { Model } from "../lib/types";
+import type { HorizonMetrics, Model } from "../lib/types";
+import "./Model.css";
 
 const COVERAGE_LABEL = { calibrated: "已校準", "too-narrow": "區間太窄", "too-wide": "區間偏寬" } as const;
 const COVERAGE_TONE = { calibrated: "good", "too-narrow": "bad", "too-wide": "warn" } as const;
@@ -25,6 +26,55 @@ const FEATURE_LABEL: Record<string, string> = {
   clim_target: "目標時刻的典型 AQI",
   upstream_anomaly: "上游地點的異常量",
 };
+
+/** One sentence answering "can I trust the forecast?" from which horizons beat persistence. */
+function trustSentence(horizons: HorizonMetrics[]): string {
+  const n = horizons.length;
+  const losing = horizons.filter((h) => h.mae >= h.persistence_mae);
+  if (n === 0) return "沒有可評估的預報時距。";
+  if (losing.length === 0) return `${n} 個時距都贏過「維持現狀」，整段預報都可以參考。`;
+  const leading = horizons.findIndex((h) => h.mae >= h.persistence_mae);
+  const tailOnly = leading > 0 && leading + losing.length === n;
+  if (tailOnly) return `${horizons[leading - 1]!.h} 小時內可以參考；最後 ${losing.length} 小時不如「維持現狀」。`;
+  if (losing.length * 2 <= n) return `${n - losing.length}/${n} 個時距贏過「維持現狀」；第 ${losing.map((h) => h.h).join("、")} 小時不如它。`;
+  return `多數時距沒有贏過「維持現狀」，這份預報較適合用來看 80% 區間的不確定性。`;
+}
+
+/** Skill against persistence per horizon: columns above the line beat it, below lose to it. */
+function SkillColumns({ horizons }: { horizons: HorizonMetrics[] }) {
+  const skills = horizons.map((h) => skill(h.mae, h.persistence_mae) * 100);
+  const top = Math.max(1, ...skills);
+  const bottom = Math.max(0, ...skills.map((v) => -v));
+  const span = top + bottom;
+  const zero = (top / span) * 100;
+  const ticks = new Set([1, 6, 12, 18, 24, horizons.at(-1)?.h ?? 0]);
+  return (
+    <div className="skill-chart">
+      <div className="skill-axis" aria-hidden="true">
+        <span style={{ top: 0 }}>{formatSigned(top, 0)}%</span>
+        <span style={{ top: `${zero}%` }}>0</span>
+        {bottom > 0 && <span style={{ top: "100%" }}>−{bottom.toFixed(0)}%</span>}
+      </div>
+      <div className="skill-plot">
+        <span className="skill-zero" style={{ top: `${zero}%` }} />
+        {skills.map((v, i) => (
+          <span key={horizons[i]!.h} className="skill-col">
+            <span
+              className="skill-bar"
+              data-loses={v < 0 || undefined}
+              style={v >= 0 ? { top: `${zero - (v / span) * 100}%`, height: `${Math.max((v / span) * 100, 0.6)}%` } : { top: `${zero}%`, height: `${(-v / span) * 100}%` }}
+            />
+          </span>
+        ))}
+      </div>
+      <div className="skill-ticks" aria-hidden="true">
+        {horizons.map((h) => (
+          <span key={h.h}>{ticks.has(h.h) ? `${h.h}h` : ""}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function ModelView({ model }: { model: Model }) {
   const horizons = model.horizons;
@@ -61,10 +111,31 @@ function ModelView({ model }: { model: Model }) {
 
   return (
     <div className="stack">
-      <PageHead icon={PAGE_ICON.model} kicker="模型治理" title="模型監控">
-        <p className="lede">
-          一個預報值不值得相信，要看它在沒看過的資料上表現如何。資料依時間切成訓練（至 {formatDay(model.split.train_end)}）、校準（至{" "}
-          {formatDay(model.split.calibration_end)}）與測試（至 {formatDay(model.split.test_end)}）三段，下面所有數字都來自測試期。
+      <PageHead
+        icon={PAGE_ICON.model}
+        kicker={`模型監控 · 測試期至 ${formatDay(model.split.test_end)}`}
+        title="預報值得相信嗎？"
+        answer={
+          <>
+            <p className="page-answer-label">答案</p>
+            <p className="page-answer-text" data-testid="trust-answer">{trustSentence(horizons)}</p>
+            <dl className="page-answer-figures">
+              <div>
+                <dt>個時距贏過「維持現狀」</dt>
+                <dd>
+                  {beatsPersistence}/{horizons.length}
+                </dd>
+              </div>
+              <div>
+                <dt>80% 區間實際涵蓋（目標 {formatPercent(model.target_coverage, 0)}）</dt>
+                <dd>{formatPercent(meanCoverage, 1)}</dd>
+              </div>
+            </dl>
+          </>
+        }
+      >
+        <p>
+          資料依時間切成訓練（至 {formatDay(model.split.train_end)}）、校準（至 {formatDay(model.split.calibration_end)}）與測試（至 {formatDay(model.split.test_end)}）三段，下面數字都來自模型沒看過的測試期。
         </p>
       </PageHead>
 
@@ -131,9 +202,14 @@ function ModelView({ model }: { model: Model }) {
         )}
         <div className="card">
           <ChartFrame
-            title="各預報時距的平均絕對誤差（AQI，越低越好）"
-            legend={<Legend series={maeSeries} />}
-            summary={`本模型在 ${beatsPersistence} 個時距優於持續性基準，${beatsClimatology.length} 個時距優於氣候值基準。`}
+            title="每個時距比「維持現狀」少多少誤差（%）"
+            summary={horizons.map((h) => `${h.h} 小時 ${formatSigned(skill(h.mae, h.persistence_mae) * 100, 0)}%`).join("、")}
+            legend={
+              <ul className="legend skill-legend">
+                <li><span className="skill-swatch" />贏過維持現狀</li>
+                <li><span className="skill-swatch" data-loses="true" />輸給維持現狀</li>
+              </ul>
+            }
             table={
               <table data-testid="mae-table">
                 <thead>
@@ -144,6 +220,7 @@ function ModelView({ model }: { model: Model }) {
                         {s.label}
                       </th>
                     ))}
+                    <th scope="col">相對維持現狀</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -154,14 +231,51 @@ function ModelView({ model }: { model: Model }) {
                       <td className="num">{h.persistence_mae.toFixed(2)}</td>
                       <td className="num">{h.climatology_mae.toFixed(2)}</td>
                       <td className="num">{h.mae_without_upstream.toFixed(2)}</td>
+                      <td className="num">{formatSigned(skill(h.mae, h.persistence_mae) * 100, 1)}%</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             }
           >
-            <MultiLine series={maeSeries} labels={labels} format={(v) => String(v)} yMin={0} />
+            <SkillColumns horizons={horizons} />
           </ChartFrame>
+          <details className="more-chart">
+            <summary>看四種預報的誤差折線（MAE）</summary>
+            <ChartFrame
+              title="各預報時距的平均絕對誤差（AQI，越低越好）"
+              legend={<Legend series={maeSeries} />}
+              summary={`本模型在 ${beatsPersistence} 個時距優於持續性基準，${beatsClimatology.length} 個時距優於氣候值基準。`}
+              table={
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">時距</th>
+                      {maeSeries.map((s) => (
+                        <th scope="col" key={s.key}>
+                          {s.label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {horizons.map((h) => (
+                      <tr key={h.h}>
+                        <th scope="row">{h.h} 小時</th>
+                        {maeSeries.map((s) => (
+                          <td className="num" key={s.key}>
+                            {formatNumber(s.values[horizons.indexOf(h)] ?? null, 2)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              }
+            >
+              <MultiLine series={maeSeries} labels={labels} format={(v) => String(v)} yMin={0} />
+            </ChartFrame>
+          </details>
         </div>
       </Chapter>
 
@@ -190,7 +304,7 @@ function ModelView({ model }: { model: Model }) {
       >
         <div className="card">
           <ChartFrame
-            title="80% 預測區間的實際覆蓋率"
+            title="80% 預測區間的實際覆蓋率（每格一個時距，%）"
             summary={`各時距的實際覆蓋率介於 ${formatPercent(Math.min(...horizons.map((h) => h.coverage)), 0)} 與 ${formatPercent(Math.max(...horizons.map((h) => h.coverage)), 0)}，目標 ${formatPercent(model.target_coverage, 0)}。`}
             table={
               <table data-testid="coverage-table">
@@ -222,13 +336,28 @@ function ModelView({ model }: { model: Model }) {
               </table>
             }
           >
-            <MultiLine
-              series={[{ key: "coverage", label: "實際覆蓋率", values: horizons.map((h) => h.coverage * 100), tone: 1 }]}
-              labels={labels}
-              reference={{ value: model.target_coverage * 100, label: `目標 ${formatPercent(model.target_coverage, 0)}` }}
-              format={(v) => `${v}%`}
-              yMin={Math.min(60, ...horizons.map((h) => h.coverage * 100))}
-            />
+            <div className="coverage-view">
+              <div className="coverage-bullet">
+                <span className="coverage-bullet-fill" data-testid="coverage-fill" style={{ width: `${Math.min(meanCoverage, 1) * 100}%` }} />
+                <span className="coverage-bullet-target" style={{ left: `${model.target_coverage * 100}%` }} />
+              </div>
+              <p className="small coverage-bullet-text">
+                平均實際涵蓋 <strong>{formatPercent(meanCoverage, 1)}</strong> · 目標 {formatPercent(model.target_coverage, 0)}（黑線）
+              </p>
+              <ol className="coverage-cells">
+                {horizons.map((h) => (
+                  <li key={h.h} data-status={coverageStatus(h.coverage, model.target_coverage)}>
+                    <span className="coverage-cell-value">{(h.coverage * 100).toFixed(0)}</span>
+                    <span className="coverage-cell-h">{h.h}h</span>
+                  </li>
+                ))}
+              </ol>
+              <ul className="legend">
+                <li><span className="coverage-swatch" data-status="calibrated" />已校準</li>
+                <li><span className="coverage-swatch" data-status="too-narrow" />區間太窄</li>
+                <li><span className="coverage-swatch" data-status="too-wide" />區間偏寬</li>
+              </ul>
+            </div>
           </ChartFrame>
           {diagnostics.length > 0 && <details>
             <summary>各地點與預測時距的誤差及覆蓋率</summary>

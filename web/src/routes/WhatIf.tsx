@@ -58,7 +58,50 @@ function Simulator({ model, overview }: { model: WhatIf; overview: Overview }) {
   const sweepLow = sweep[0]?.aqi;
   const sweepHigh = sweep.at(-1)?.aqi;
 
+  const nowAqi = inputs.aqi_now;
+  const delta = nowAqi === undefined ? null : prediction - nowAqi;
+  const versusNow =
+    nowAqi === undefined || delta === null
+      ? null
+      : Math.abs(delta) < 0.5
+        ? `與目前 ${formatNumber(nowAqi)} 相近`
+        : `比目前 ${formatNumber(nowAqi)} ${delta > 0 ? "高" : "低"} ${formatNumber(Math.abs(delta))}`;
+
   return (
+    <>
+    <PageHead
+      icon={PAGE_ICON.whatif}
+      kicker="情境模擬 · 模型在你的瀏覽器裡計算"
+      title="條件改變，下一小時 AQI 會怎樣？"
+      answerClassName="whatif-result"
+      answer={
+        <>
+          <h2 className="page-answer-label">下一小時 AQI 預測</h2>
+          <p className="visually-hidden" role="status">
+            預測 {formatNumber(prediction)}，{resultCategory?.label ?? "無資料"}，80% 預測區間 {formatNumber(low)} 到 {formatNumber(high)}
+          </p>
+          <div className="whatif-result-main">
+            <p className="aqi-big" data-testid="whatif-prediction">
+              {formatNumber(prediction)}
+            </p>
+            <div className="whatif-result-side">
+              <span className="aqi-chip whatif-result-cat" data-category={resultCategory?.key ?? "none"}>
+                {resultCategory?.label ?? "無資料"}
+              </span>
+              {versusNow && <span className="whatif-versus" data-testid="whatif-versus">{versusNow}</span>}
+            </div>
+          </div>
+          <p className="page-answer-note">
+            80% 預測區間 <strong data-testid="whatif-interval">{formatNumber(low)}–{formatNumber(high)}</strong>
+          </p>
+          <p className="page-answer-note whatif-result-note">
+            區間寬度來自 {model.calibration_size.toLocaleString("zh-TW")} 筆保留校準資料的殘差分位數；與 Python 版本的結果一致（差異 &lt; 10⁻⁶）。
+          </p>
+        </>
+      }
+    >
+      <p>拖動條件滑桿，查看下一小時 AQI 預測與各項輸入的影響。模型資料包含三小時模型時點間的逐時插值；結果反映資料關聯，不代表因果。</p>
+    </PageHead>
     <div className="whatif-layout">
       <section className="card whatif-inputs" aria-labelledby="inputs-title">
         <div className="whatif-live" aria-hidden="true" data-category={resultCategory?.key ?? "none"}>
@@ -88,6 +131,7 @@ function Simulator({ model, overview }: { model: WhatIf; overview: Overview }) {
             ))}
           </select>
         </label>
+        <div className="slider-grid">
         {model.inputs.map((input) => {
           const value = inputs[input.key] ?? input.default;
           const id = `whatif-${input.key}`;
@@ -119,6 +163,7 @@ function Simulator({ model, overview }: { model: WhatIf; overview: Overview }) {
             </div>
           );
         })}
+        </div>
         <button
           type="button"
           className="btn"
@@ -133,23 +178,6 @@ function Simulator({ model, overview }: { model: WhatIf; overview: Overview }) {
       </section>
 
       <div className="whatif-output">
-        <section className="whatif-result" aria-labelledby="result-title" data-category={resultCategory?.key ?? "none"}>
-          <h2 id="result-title">下一小時 AQI 預測</h2>
-          <p className="visually-hidden" role="status">
-            預測 {formatNumber(prediction)}，{resultCategory?.label ?? "無資料"}，80% 預測區間 {formatNumber(low)} 到 {formatNumber(high)}
-          </p>
-          <p className="aqi-big" data-testid="whatif-prediction">
-            {formatNumber(prediction)}
-          </p>
-          <p className="whatif-result-cat">{resultCategory?.label ?? "無資料"}</p>
-          <p>
-            80% 預測區間 <strong data-testid="whatif-interval">{formatNumber(low)}–{formatNumber(high)}</strong>
-          </p>
-          <p className="small whatif-result-note">
-            區間寬度來自 {model.calibration_size.toLocaleString("zh-TW")} 筆保留校準資料的殘差分位數；模型在你的瀏覽器裡計算，與 Python 版本的結果一致（差異 &lt; 10⁻⁶）。
-          </p>
-        </section>
-
         <Chapter
           no="01"
           title="每個條件把預測推高或拉低多少"
@@ -196,6 +224,19 @@ function Simulator({ model, overview }: { model: WhatIf; overview: Overview }) {
               </table>
             }
           >
+            <p className="contrib-sum" data-testid="contrib-sum">
+              <span>
+                起點（訓練期平均）<strong className="num">{formatNumber(model.intercept, 1)}</strong>
+              </span>
+              <span aria-hidden="true">＋</span>
+              <span>
+                各條件合計 <strong className="num">{formatSigned(modelValue - model.intercept, 1)}</strong>
+              </span>
+              <span aria-hidden="true">＝</span>
+              <span>
+                預測 <strong className="num">{formatNumber(modelValue, 1)}</strong>
+              </span>
+            </p>
             <DivergingBars rows={contributions.map((c) => ({ key: c.key, label: labels[c.key] ?? c.key, value: c.value }))} format={(v) => formatSigned(v, 1)} />
           </ChartFrame>
           <p className="how-to">
@@ -264,6 +305,7 @@ function Simulator({ model, overview }: { model: WhatIf; overview: Overview }) {
         </Chapter>
       </div>
     </div>
+    </>
   );
 }
 
@@ -273,9 +315,6 @@ export default function WhatIfPage() {
   const overview = useDataset("overview.json");
   return (
     <div className="page stack">
-      <PageHead icon={PAGE_ICON.whatif} kicker="瀏覽器端模型" title="情境模擬：哪些條件推動下一小時的 AQI？">
-        <p className="lede">拖動條件滑桿，查看下一小時 AQI 預測與各項輸入的影響。模型資料包含三小時模型時點間的逐時插值；結果反映資料關聯，不代表因果。</p>
-      </PageHead>
       <Gate<[WhatIf, Overview]> states={[model, overview]}>{(m, o) => <Simulator model={m} overview={o} />}</Gate>
     </div>
   );

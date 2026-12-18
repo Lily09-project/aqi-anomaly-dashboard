@@ -1,0 +1,201 @@
+/* ---- Skill against persistence: one column per horizon ---- */
+.skill-chart {
+  --lose: #c2410c;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: 200px auto;
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+}
+
+.skill-axis {
+  position: relative;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.skill-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.skill-plot {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  border-block: 1px dashed var(--chart-grid);
+}
+
+.skill-zero {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--line-strong);
+}
+
+.skill-col {
+  position: relative;
+}
+
+.skill-bar {
+  position: absolute;
+  inset-inline: 0;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.skill-bar[data-loses] {
+  background: var(--lose);
+}
+
+.skill-ticks {
+  grid-column: 2;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.skill-ticks span {
+  text-align: center;
+  overflow: visible;
+}
+
+.skill-swatch,
+.coverage-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.skill-swatch[data-loses] {
+  background: #c2410c;
+}
+
+.more-chart {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.more-chart > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: var(--weight-bold);
+}
+
+/* ---- Interval coverage: a bullet bar against the target, then one cell per horizon ---- */
+.coverage-view {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.coverage-bullet {
+  position: relative;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--bg-sunken);
+}
+
+.coverage-bullet-fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  border-radius: 7px;
+  background: var(--accent);
+}
+
+.coverage-bullet-target {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.coverage-bullet-text {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.coverage-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coverage-cells li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 0 4px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage-cell-value {
+  font-weight: var(--weight-bold);
+  font-size: 0.875rem;
+}
+
+.coverage-cell-h {
+  font-size: 0.6875rem;
+  color: var(--ink-soft);
+}
+
+.coverage-cells li[data-status="too-narrow"],
+.coverage-swatch[data-status="too-narrow"] {
+  background: #fde3cf;
+  color: #9a3412;
+}
+
+.coverage-cells li[data-status="too-wide"],
+.coverage-swatch[data-status="too-wide"] {
+  background: #fff1c2;
+  color: var(--gold);
+}
+
+.coverage-swatch[data-status="calibrated"] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.coverage-swatch[data-status="too-narrow"] {
+  box-shadow: inset 0 0 0 1px #9a3412;
+}
+
+.coverage-swatch[data-status="too-wide"] {
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+@media (max-width: 640px) {
+  .skill-chart {
+    grid-template-rows: 160px auto;
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  .skill-plot,
+  .skill-ticks {
+    gap: 2px;
+  }
+}

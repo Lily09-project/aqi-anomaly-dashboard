@@ -9,14 +9,14 @@ import "./Shell.css";
 const SOURCE_URL = "https://github.com/Lily09-project/aqi-anomaly-dashboard";
 
 /** Each page is a chapter of the lab notebook; the icon and question help a first-time reader choose. */
-const NAV: { route: Route; label: string; hint: string; match: Route["name"][] }[] = [
-  { route: { name: "home" }, label: "空品總覽", hint: "現在與未來 24 小時", match: ["home", "station"] },
-  { route: { name: "propagation" }, label: "時序關聯", hint: "哪裡先變化？", match: ["propagation"] },
-  { route: { name: "anomalies" }, label: "異常事件", hint: "何時異常偏高？", match: ["anomalies"] },
-  { route: { name: "whatif" }, label: "情境模擬", hint: "條件改變會怎樣？", match: ["whatif"] },
-  { route: { name: "model" }, label: "模型監控", hint: "預報值得相信嗎？", match: ["model"] },
-  { route: { name: "planner" }, label: "兩地規劃", hint: "比較出發地與目的地", match: ["planner"] },
-  { route: { name: "data" }, label: "資料可信度", hint: "資料從哪裡來？", match: ["data"] },
+const NAV: { route: Route; label: string; short: string; hint: string; match: Route["name"][] }[] = [
+  { route: { name: "home" }, label: "空品總覽", short: "總覽", hint: "現在與未來 24 小時", match: ["home", "station"] },
+  { route: { name: "propagation" }, label: "時序關聯", short: "時序", hint: "哪裡先變化？", match: ["propagation"] },
+  { route: { name: "anomalies" }, label: "異常事件", short: "異常", hint: "何時異常偏高？", match: ["anomalies"] },
+  { route: { name: "whatif" }, label: "情境模擬", short: "情境", hint: "條件改變會怎樣？", match: ["whatif"] },
+  { route: { name: "model" }, label: "模型監控", short: "模型", hint: "預報值得相信嗎？", match: ["model"] },
+  { route: { name: "planner" }, label: "兩地規劃", short: "規劃", hint: "比較出發地與目的地", match: ["planner"] },
+  { route: { name: "data" }, label: "資料可信度", short: "可信度", hint: "資料從哪裡來？", match: ["data"] },
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -53,6 +53,7 @@ export function Shell({ children }: { children: ReactNode }) {
                       <Icon name={PAGE_ICON[item.route.name]} />
                     </span>
                     <span className="nav-label">{item.label}</span>
+                    <span className="nav-short" aria-hidden="true">{item.short}</span>
                     <span className="nav-hint" aria-hidden="true">{item.hint}</span>
                   </a>
                 </li>
