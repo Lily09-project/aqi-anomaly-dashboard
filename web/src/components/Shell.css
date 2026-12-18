@@ -475,6 +475,7 @@ html {
     max-width: 100%;
     min-width: 0;
     text-align: center;
+    white-space: normal;
     overflow-wrap: anywhere;
     word-break: break-all;
   }

@@ -64,9 +64,19 @@
   white-space: nowrap;
 }
 
+/* Labels are wider than their column: centre them, but keep the first and last inside the chart. */
 .skill-ticks span {
-  text-align: center;
-  overflow: visible;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.skill-ticks span:first-child {
+  justify-content: flex-start;
+}
+
+.skill-ticks span:last-child {
+  justify-content: flex-end;
 }
 
 .skill-swatch,
