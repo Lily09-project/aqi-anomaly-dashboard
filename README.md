@@ -41,7 +41,7 @@
 - **資料可驗證**：每個資料檔的 SHA-256 寫進 manifest，瀏覽器載入時用 Web Crypto 逐一重算比對；部署後再比對線上檔案的雜湊。
 - **不造假**：正式建置抓不到公開資料就停止發布，不讀舊檔、不改用合成資料，網站維持上一個好版本。
 - **全程自動化**：GitHub Actions 每天 4 次抓資料、建置、跑真實資料 E2E、部署、做線上檢查；`main` 受保護，須通過 9 項必要檢查才能合併。
-- **好用也好讀**：手機與桌面各有導覽方式、靜態載入畫面讓慢手機約 1 秒內就有畫面、鍵盤與讀屏可完整操作（E2E 以 axe 檢查 WCAG 2.2 AA）。
+- **好用也好讀**：每個分析頁開頭先問一個問題，旁邊的答案卡用資料直接回答；手機與桌面各有導覽方式（手機底部導覽用 2–3 字短標籤）、靜態載入畫面讓慢手機約 1 秒內就有畫面、鍵盤與讀屏可完整操作（E2E 以 axe 檢查 WCAG 2.2 AA）。
 
 ## 3 分鐘 Demo 路線
 
@@ -50,15 +50,15 @@
 1. **[兩地出門規劃（臺北 × 高雄，3 小時、AQI 100、區間上界也要達標）](https://lily09-project.github.io/aqi-anomaly-dashboard/#/planner?a=%E8%87%BA%E5%8C%97%E7%B6%B2%E6%A0%BC&b=%E9%AB%98%E9%9B%84%E7%B6%B2%E6%A0%BC&hours=3&threshold=100&rule=upper)**
    看圖上兩地逐時 P50／P90 與綠色的符合時段，展開逐時預測查看 P50 與 P10–P90 區間，切換「點預測／區間上界」看結果怎麼變。重點：預報是區間而不只一個數字，區間實際用在決策條件裡，而且只採用尚未開始的時段。
 2. **[模型監控](https://lily09-project.github.io/aqi-anomaly-dashboard/#/model)**
-   看訓練／校準／測試的時間切分、各時距 MAE 對兩個基準，以及 80% 區間的實際覆蓋率。重點：成績全部來自沒看過的測試期；覆蓋率低於目標 5 個百分點就標「區間太窄」，網站照實顯示，不保證達到 80%。
+   開頭的答案卡直接說幾小時內的預報可以參考；長條圖逐時距比較本模型和「維持現狀」的誤差，輸的時距標成橘色；進度條對照 80% 區間的實際覆蓋率與目標。重點：成績全部來自沒看過的測試期；覆蓋率低於目標 5 個百分點就標「區間太窄」，網站照實顯示，不保證達到 80%。
 3. **[異常事件（局部）](https://lily09-project.github.io/aqi-anomaly-dashboard/#/anomalies?kind=local)**
-   點一起事件，看當時哪些因子一起偏離，以及最相似的歷史事件。重點：每個地點、每個時段各自用中位數與 MAD 算穩健 z 分數，再看高峰前後是否有至少兩個其他地點也異常，區分局部與區域事件。
+   先看答案卡與事件日曆、開始時刻圖：事件集中在哪個地點、多半幾點開始。再點一起事件，看當時哪些因子一起偏離，以及最相似的歷史事件。重點：每個地點、每個時段各自用中位數與 MAD 算穩健 z 分數，再看高峰前後是否有至少兩個其他地點也異常，區分局部與區域事件。
 4. **[時序關聯回放](https://lily09-project.github.io/aqi-anomaly-dashboard/#/propagation?frame=24)**
-   拖動時間軸回放，對照表格中的落後相關與同時相關。重點：扣除時段基準後做 ±12 小時互相關，落後相關須高於同時相關才算「先變化」；頁面明講相關不等於傳播或因果。
+   每組先後關係一張卡片，並排落後相關、同時相關與順風比例；再拖動時間軸回放。重點：扣除時段基準後做 ±12 小時互相關，落後相關須高於同時相關才算「先變化」；頁面明講相關不等於傳播或因果。
 5. **[資料可信度](https://lily09-project.github.io/aqi-anomaly-dashboard/#/data)**
    看每個資料檔逐一顯示「相符」。重點：瀏覽器重新計算每個檔案的 SHA-256 並與 manifest 比對，另列輸入資料的 SHA-256 供追溯來源。
 
-時間夠可再看[情境模擬](https://lily09-project.github.io/aqi-anomaly-dashboard/#/whatif)：ridge 模型直接在瀏覽器裡推論，並以 parity 案例確認與 Python 版本一致。
+時間夠可再看[情境模擬](https://lily09-project.github.io/aqi-anomaly-dashboard/#/whatif)：拖動滑桿，開頭的預測卡即時顯示比目前高或低多少。ridge 模型直接在瀏覽器裡推論，並以 parity 案例確認與 Python 版本一致。
 
 ## 功能
 
@@ -77,9 +77,9 @@
 
 ## 畫面
 
-| 出門時段規劃 | 時序關聯回放 |
+| 出門時段規劃 | 時序關聯 |
 | --- | --- |
-| ![出門時段規劃畫面](docs/screenshots/station-planner.png) | ![時序關聯回放畫面](docs/screenshots/propagation-replay.png) |
+| ![出門時段規劃畫面](docs/screenshots/station-planner.png) | ![時序關聯畫面](docs/screenshots/propagation-replay.png) |
 | **異常事件與相關因子** | **情境模擬** |
 | ![異常事件畫面](docs/screenshots/anomaly-attribution.png) | ![情境模擬畫面](docs/screenshots/whatif.png) |
 | **模型監控** | |
