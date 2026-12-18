@@ -13,13 +13,12 @@ test("low interval coverage stays visible inside the monitoring chart", async ({
   await page.route("**/data/manifest.json", route => route.fulfill({ json: manifest }));
   await openRoute(page, "/model");
   await expect(page.getByTestId("mean-coverage")).toHaveText("40.0%");
-  const chart = page.getByRole("figure", { name: "80% 預測區間的實際覆蓋率", exact: true }).locator("svg.multi-line");
-  await expect(chart).toBeVisible();
-  const extent = await chart.locator("path.series").evaluate(node => {
-    const bounds = (node as SVGGraphicsElement).getBBox();
-    const svg = (node as SVGGraphicsElement).ownerSVGElement!;
-    return { top: bounds.y, bottom: bounds.y + bounds.height, plotBottom: svg.viewBox.baseVal.height - 26 };
-  });
-  expect(extent.top).toBeGreaterThanOrEqual(10);
-  expect(extent.bottom).toBeLessThanOrEqual(extent.plotBottom + 0.01);
+  // The bullet bar fills to the real coverage and every horizon cell is flagged as too narrow.
+  const track = await page.locator(".coverage-bullet").boundingBox();
+  const fill = await page.getByTestId("coverage-fill").boundingBox();
+  expect(fill!.width / track!.width).toBeCloseTo(0.4, 2);
+  const cells = page.locator(".coverage-cells li");
+  await expect(cells).toHaveCount(model.horizons.length);
+  await expect(page.locator('.coverage-cells li[data-status="too-narrow"]')).toHaveCount(model.horizons.length);
+  await expect(cells.first().locator(".coverage-cell-value")).toHaveText("40");
 });

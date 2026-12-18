@@ -1,4 +1,5 @@
-import { expect, fetchJson, openRoute, test } from "./fixtures";
+import { expect, expectAccessible, fetchJson, openRoute, test } from "./fixtures";
+import type { Model } from "../src/lib/types";
 
 // Regressions found by the full code review and the user-journey pass (2026-11).
 interface Overview {
@@ -174,5 +175,47 @@ test.describe("review regressions", () => {
     if (await cells.count()) await expect(page.locator(".board .board-cell.is-peak")).toHaveCount(overview.stations.length);
     const width = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(width).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe("analysis pages answer their question", () => {
+  test("each analysis page asks a question and answers it from the data", async ({ page }) => {
+    const model = await fetchJson<Model>(page, "model.json");
+    const beats = model.horizons.filter((h) => h.mae < h.persistence_mae).length;
+    await openRoute(page, "/model");
+    await expect(page.locator("h1")).toHaveText("預報值得相信嗎？");
+    await expect(page.getByTestId("page-answer")).toContainText(`${beats}/${model.horizons.length}`);
+    await expect(page.locator(".skill-bar")).toHaveCount(model.horizons.length);
+    await expect(page.locator(".skill-bar[data-loses]")).toHaveCount(model.horizons.length - beats);
+
+    const anomalies = await fetchJson<{ events: { start: string }[] }>(page, "anomalies.json");
+    await openRoute(page, "/anomalies");
+    await expect(page.locator("h1")).toHaveText("什麼時候異常偏高？");
+    await expect(page.getByTestId("anomaly-answer")).toContainText(`共 ${anomalies.events.length} 起`);
+    const linkedDays = await page.locator(".calendar-day[data-event]").count();
+    const eventDays = new Set(anomalies.events.map((e) => e.start.slice(0, 10))).size;
+    expect(linkedDays).toBeGreaterThanOrEqual(eventDays);
+    expect(linkedDays).toBeLessThanOrEqual(anomalies.events.length);
+
+    const propagation = await fetchJson<{ links: unknown[] }>(page, "propagation.json");
+    await openRoute(page, "/propagation");
+    await expect(page.locator("h1")).toHaveText("誰的 PM2.5 先變化？");
+    await expect(page.locator(".pair-card")).toHaveCount(propagation.links.length);
+
+    await openRoute(page, "/whatif");
+    await expect(page.locator("h1")).toHaveText("條件改變，下一小時 AQI 會怎樣？");
+    await expect(page.getByTestId("page-answer").getByTestId("whatif-prediction")).toBeVisible();
+    await expect(page.getByTestId("whatif-versus")).toContainText("目前");
+    await expectAccessible(page);
+  });
+
+  test("the phone tab bar shows short labels but keeps the full page names", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await openRoute(page, "/model");
+    const nav = page.getByRole("navigation", { name: "主要頁面" });
+    await expect(nav.getByRole("link", { name: "資料可信度" })).toBeVisible();
+    await expect(nav.locator(".nav-short").filter({ hasText: "可信度" })).toBeVisible();
+    const heights = await nav.locator("a").evaluateAll((links) => links.map((a) => Math.round(a.getBoundingClientRect().height)));
+    expect(new Set(heights).size).toBe(1);
   });
 });

@@ -294,6 +294,103 @@ th.num {
   margin: 0;
 }
 
+/* Question-and-answer header: the title asks, the dark card answers from the data. */
+.page-head.has-answer {
+  grid-template-columns: minmax(0, 1.35fr) minmax(min(100%, 300px), 1fr);
+  align-items: stretch;
+  gap: var(--space-5);
+}
+
+.page-head-text {
+  display: grid;
+  align-content: center;
+  gap: var(--space-3);
+}
+
+.page-head-text > p {
+  max-width: var(--measure);
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.page-answer {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-panel);
+  background: var(--ink);
+  color: #f4f8f6;
+}
+
+.page-answer p {
+  margin: 0;
+}
+
+.page-answer-label {
+  color: #9db5a8;
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+}
+
+.page-answer-text {
+  font-size: var(--step-1);
+  font-weight: 800;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.page-answer-note {
+  color: #c7d6ce;
+  font-size: var(--step--1);
+}
+
+.page-answer-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.page-answer-figures > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 2px;
+  padding-top: var(--space-2);
+  border-top: 1px solid #34473e;
+}
+
+.page-answer-figures dt {
+  order: 2;
+  color: #c7d6ce;
+  font-size: 0.8125rem;
+}
+
+.page-answer-figures dd {
+  order: 1;
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-answer a {
+  color: #8fe3c3;
+}
+
+.page-answer a:hover {
+  color: #c9f4e3;
+}
+
+@media (max-width: 860px) {
+  .page-head.has-answer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -1192,4 +1289,13 @@ html,
   border-left: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--accent-soft) 40%, var(--bg-raised));
+}
+
+.page-answer-figures dd.page-answer-small {
+  font-size: var(--step-0);
+  line-height: 1.4;
+}
+
+.page-head .title-line {
+  display: inline-block;
 }

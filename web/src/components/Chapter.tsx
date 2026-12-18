@@ -59,16 +59,49 @@ export function Chapter({
   );
 }
 
-/** Shared header for the analysis pages; `icon` repeats the page's navigation icon in the eyebrow. */
-export function PageHead({ kicker, title, icon, children }: { kicker: ReactNode; title: string; icon?: IconName; children?: ReactNode }) {
-  return (
-    <header className="page-head">
+/**
+ * Shared header for the analysis pages; `icon` repeats the page's navigation icon in the eyebrow.
+ * With `answer`, the title is the page's question and a dark card beside it answers it from the data.
+ */
+export function PageHead({
+  kicker,
+  title,
+  icon,
+  children,
+  answer,
+  answerClassName,
+}: {
+  kicker: ReactNode;
+  title: string;
+  icon?: IconName;
+  children?: ReactNode;
+  answer?: ReactNode;
+  answerClassName?: string;
+}) {
+  const text = (
+    <>
       <span className="eyebrow">
         {icon && <Icon name={icon} size={14} />}
         {kicker}
       </span>
-      <h1>{title}</h1>
+      <h1>
+        {/* Break long questions only after a comma, never inside a word. */}
+        {title.split(/(?<=，)/).map((part) => (
+          <span key={part} className="title-line">
+            {part}
+          </span>
+        ))}
+      </h1>
       {children}
+    </>
+  );
+  if (!answer) return <header className="page-head">{text}</header>;
+  return (
+    <header className="page-head has-answer">
+      <div className="page-head-text">{text}</div>
+      <div className={["page-answer", answerClassName ?? ""].filter(Boolean).join(" ")} data-testid="page-answer">
+        {answer}
+      </div>
     </header>
   );
 }

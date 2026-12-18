@@ -453,8 +453,33 @@ html {
   }
 }
 
+/* Short tab labels exist only for the phone tab bar; the full label stays the link's name. */
+.site-nav .nav-short {
+  display: none;
+}
+
 /* ---- Phone: compact top bar, chapters in a bottom tab bar ---- */
 @media (max-width: 640px) {
+  .site-nav a .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .site-nav .nav-short {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+  }
+
   html {
     /* The fixed navigation can gain lines when the browser enlarges text. */
     --tabbar-clearance: max(var(--tabbar), calc(40px + 4.7rem));
