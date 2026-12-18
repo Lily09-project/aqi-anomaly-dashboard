@@ -472,9 +472,11 @@ html {
 
   .site-nav .nav-short {
     display: block;
+    max-width: 100%;
     min-width: 0;
     text-align: center;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    word-break: break-all;
   }
 
   html {
