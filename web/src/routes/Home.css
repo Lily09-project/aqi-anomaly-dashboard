@@ -668,3 +668,47 @@ a.insight,
     font-size: 0.8125rem;
   }
 }
+
+.hero-hours {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 2.8rem), 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-hours li {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 8px 0;
+  border-radius: var(--radius-s);
+  background: rgb(0 0 0 / 18%);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-hours time {
+  font-size: 0.75rem;
+  color: #d2eae2;
+}
+
+.hero-hours li::after {
+  content: "";
+  width: 70%;
+  height: 5px;
+  border-radius: 4px;
+  background: var(--cat, var(--line));
+}
+
+.snapshot-readings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  font-variant-numeric: tabular-nums;
+  color: #d2eae2;
+}
+
+.snapshot-readings strong {
+  color: white;
+}

@@ -269,6 +269,24 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
                 {focusUpper > threshold ? `，可能超過敏感族群門檻 ${threshold}` : `，未超過敏感族群門檻 ${threshold}`}
               </p>
             )}
+            {worstOutlook ? (
+              <div>
+                <p className="hero-focus-sub">接下來的逐時 AQI 預報（P50）</p>
+                <ol className="hero-hours" aria-label="逐時預報">
+                  {worstOutlook.future.slice(0, NEXT_HOURS).map(hour => (
+                    <li key={hour.t} data-category={categoryOf(hour.p50, overview.categories)?.key ?? "none"}>
+                      <time dateTime={hour.t}>{formatClock(hour.t)}</time>
+                      <strong>{formatNumber(hour.p50)}</strong>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : (
+              <p className="snapshot-readings small">
+                <span>PM2.5 <strong>{formatNumber(focusStation.pm25, 1)}</strong> μg/m³</span>
+                <span>風速 <strong>{formatNumber(focusStation.wind_speed, 1)}</strong> m/s</span>
+              </p>
+            )}
             <div className="hero-actions">
               <a className="btn btn-primary" href={routeToHash({ name: "station", station: focusStation.station })}>
                 {status.state === "expired" ? `查看${shortName(focusStation.station)}快照` : `查看${shortName(focusStation.station)}預報`}
