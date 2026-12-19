@@ -67,7 +67,7 @@ function PlaceCards({ outlooks, categories, isModel, next }: { outlooks: Outlook
     <section className="places" aria-labelledby="places-title">
       <div className="places-head">
         <h2 id="places-title">{outlooks.length === 4 ? "四個地點" : `${outlooks.length} 個地點`}</h2>
-        <p className="muted small">色條是未來 24 小時，每格一小時，依預報中位數（P50）分級</p>
+        <p className="muted small">{outlooks.some(o => o.future.length) ? "每格 1 小時，顏色代表預報中位數（P50）分級" : "目前顯示最近一次資料快照"}</p>
       </div>
       <ul className="station-list">
         {outlooks.map((o) => {
@@ -84,7 +84,7 @@ function PlaceCards({ outlooks, categories, isModel, next }: { outlooks: Outlook
                 </span>
                 <span className="place-now">
                   <span className="place-now-value num">{formatNumber(o.station.aqi)}</span>
-                  <span className="muted small">現在 AQI</span>
+                  <span className="muted small">{o.future.length ? "現在 AQI" : "快照 AQI"}</span>
                 </span>
                 <span className="strip" aria-hidden="true">
                   {o.future.map((f, i) => (
@@ -92,7 +92,7 @@ function PlaceCards({ outlooks, categories, isModel, next }: { outlooks: Outlook
                   ))}
                 </span>
                 <span className="place-facts small">
-                  <span><span className="muted">24 小時峰值</span><strong className="num">{o.peak ? formatNumber(o.peak.p50) : "—"}</strong></span>
+                  <span><span className="muted">預報峰值</span><strong className="num">{o.peak ? formatNumber(o.peak.p50) : "—"}</strong></span>
                   <span><span className="muted">PM2.5</span><strong className="num">{formatNumber(o.station.pm25, 1)}</strong></span>
                   <span><span className="muted">風速 m/s</span><strong className="num">{formatNumber(o.station.wind_speed, 1)}</strong></span>
                 </span>
