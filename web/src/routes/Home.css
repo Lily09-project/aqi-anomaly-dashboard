@@ -497,7 +497,7 @@ a.insight,
   a.insight:hover,
   .tour-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 1px 2px rgb(18 35 28 / 0.05), 0 14px 28px -18px rgb(18 35 28 / 0.32);
+    box-shadow: 0 1px 2px rgb(12 35 64 / 0.05), 0 14px 28px -18px rgb(12 35 64 / 0.32);
   }
 }
 
@@ -711,4 +711,219 @@ a.insight,
 
 .snapshot-readings strong {
   color: white;
+}
+
+/* ---- 天光版 (2026-12): the overview opens on a sky; cards lose their frames ---- */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.5rem, 1rem + 2.4vw, 3.5rem);
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 72% -18%, #fffaf0 0, rgb(255 244 214 / 70%) 12%, rgb(255 255 255 / 25%) 26%, transparent 42%),
+    var(--sky);
+}
+
+.hero::before,
+.hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Two soft ridgelines along the bottom edge. */
+.hero::after {
+  inset: auto 0 0;
+  height: 42%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'%3E%3Cpath fill='%23dbe9f3' fill-opacity='.7' d='M0 90C120 56 210 84 320 52s190 28 300 2 210 36 330 10 190 20 250 6V200H0z'/%3E%3Cpath fill='%23fbf3df' d='M0 150c120-38 210-8 320-40s190 40 300 14 210 28 330 2 190 24 250 12V200H0z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+}
+
+/* A faint cloud band behind the heading. */
+.hero::before {
+  left: 4%;
+  top: 14%;
+  width: 46%;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgb(255 255 255 / 85%), transparent 70%);
+}
+
+.hero-meta,
+.outlook-remaining {
+  color: var(--ink-soft);
+}
+
+.hero h1 {
+  color: #0a1f3a;
+}
+
+.outlook-remaining strong {
+  background: rgb(255 255 255 / 70%);
+}
+
+.outlook-remaining[data-state="available"] strong {
+  background: rgb(255 255 255 / 80%);
+  color: #0e3f86;
+}
+
+/* The focus card: frosted white over the sky instead of a dark slab. */
+.hero-focus {
+  background: rgb(255 255 255 / 88%);
+  color: var(--ink);
+  box-shadow: 0 30px 60px -36px rgb(12 35 64 / 45%);
+  backdrop-filter: blur(6px);
+}
+
+.hero-focus-label,
+.hero-focus-sub {
+  color: var(--muted);
+}
+
+.hero-focus-value {
+  font-family: var(--font-figure);
+  font-weight: 300;
+  font-size: clamp(3.5rem, 2.6rem + 2.6vw, 5rem);
+  color: #0a1f3a;
+}
+
+.hero-hours li {
+  background: var(--bg-sunken);
+}
+
+.hero-hours time,
+.snapshot-readings {
+  color: var(--muted);
+}
+
+.snapshot-readings strong {
+  color: var(--ink);
+}
+
+.hero-focus .btn {
+  background: var(--bg-raised);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.hero-focus .btn:hover {
+  background: var(--bg-sunken);
+}
+
+.hero-focus .btn-primary {
+  background: #0a1f3a;
+  border-color: #0a1f3a;
+  color: #fff;
+}
+
+.hero-focus .btn-primary:hover {
+  background: #0e3f86;
+}
+
+.hero-focus :focus-visible {
+  outline-color: var(--focus);
+}
+
+/* Place cards: no frame, hairline dividers, a gauge on top. */
+.station-list {
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+
+.station-card {
+  justify-items: center;
+  text-align: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.station-list > li + li {
+  border-left: 1px solid var(--line);
+}
+
+.station-card:hover {
+  background: var(--surface-tint);
+}
+
+.place-top {
+  justify-content: center;
+  align-items: center;
+}
+
+.station-name {
+  justify-items: center;
+}
+
+.place-now {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+
+.dial {
+  width: 190px;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.dial-track,
+.dial-now {
+  fill: none;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.dial-track {
+  stroke: #eef2f6;
+}
+
+.dial-now {
+  stroke: var(--cat, var(--line-strong));
+}
+
+.dial-peak {
+  fill: #0a1f3a;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.place-now-value {
+  margin-top: -2.6rem;
+  font-family: var(--font-figure);
+  font-weight: 300;
+  font-size: 3rem;
+  color: #0a1f3a;
+}
+
+.strip {
+  width: 100%;
+  height: 12px;
+}
+
+.place-facts {
+  justify-content: center;
+}
+
+/* Insights and the tour read as one hairline strip rather than separate boxes. */
+.insight,
+.tour-card {
+  border-color: transparent;
+  background: var(--surface-tint);
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .hero {
+    border-radius: 20px;
+  }
+
+  .station-list > li + li {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
 }

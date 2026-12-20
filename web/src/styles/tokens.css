@@ -3,31 +3,33 @@
   color-scheme: light;
   --font-sans: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
+  --font-figure: "Segoe UI Variable Display", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+  --sky: linear-gradient(180deg, #8fc3ef 0%, #bcdaf3 34%, #e6eef0 64%, #f6e9c6 86%, #fff 100%);
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-  --bg: #f4f8f6;
+  --bg: #f6f9fc;
   --bg-raised: #ffffff;
-  --bg-sunken: #f0f6f3;
-  --ink: #12231c;
-  --ink-soft: #34473e;
-  --muted: #52645a;
-  --line: #dce8e1;
-  --line-strong: #9db5a8;
-  --accent: #006b52;
+  --bg-sunken: #f1f6fb;
+  --ink: #0c2340;
+  --ink-soft: #22406a;
+  --muted: #4f627a;
+  --line: #e3eaf2;
+  --line-strong: #9fb2c8;
+  --accent: #1559b3;
   --accent-ink: #ffffff;
-  --accent-soft: #d7f5e8;
-  --teal: #006b52;
-  --teal-soft: #d7f5e8;
+  --accent-soft: #e4effb;
+  --teal: #1559b3;
+  --teal-soft: #e4effb;
   --gold: #805200;
   --good: #006b40;
   --bad: #b3261e;
-  --chart-1: #006b52;
+  --chart-1: #1559b3;
   --chart-2: #b23c0c;
   --chart-3: #6d28d9;
   --chart-4: #526c85;
-  --chart-grid: #e0eae4;
+  --chart-grid: #e6edf5;
   --focus: #005cc5;
-  --shadow: 0 2px 8px rgb(18 35 28 / 3%);
+  --shadow: 0 2px 8px rgb(12 35 64 / 4%);
 
   /* AQI bands (Ministry of Environment hues, darkened where text sits on them). */
   --aqi-good: #3fae5a;
@@ -67,11 +69,11 @@
 /* Layout tokens added in the 2026-11 relayout. Colour entries here are aliases of
    values that already existed (tokens above or literals in the earlier polish layer). */
 :root {
-  --mint-bright: #00d4a4;
-  --surface-tint: #f6fbf8;
-  --land-top: #e9f8f1;
-  --land-bottom: #cfeadd;
-  --shadow-card: 0 1px 2px rgb(18 35 28 / 0.04), 0 8px 24px -16px rgb(18 35 28 / 0.18);
+  --mint-bright: #4d95e6;
+  --surface-tint: #f5f9fd;
+  --land-top: #eaf3fc;
+  --land-bottom: #d2e6f6;
+  --shadow-card: 0 1px 2px rgb(12 35 64 / 0.04), 0 8px 24px -16px rgb(12 35 64 / 0.18);
 
   --space-8: 64px;
   --weight-regular: 400;

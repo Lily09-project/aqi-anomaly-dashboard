@@ -263,7 +263,7 @@
 
 .calendar-day[data-event] {
   background: var(--cat, var(--accent));
-  box-shadow: inset 0 0 0 1px rgb(18 35 28 / 0.18);
+  box-shadow: inset 0 0 0 1px rgb(12 35 64 / 0.18);
 }
 
 .calendar-ticks {
