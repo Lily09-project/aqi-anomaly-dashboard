@@ -67,7 +67,7 @@ function PlaceCards({ outlooks, categories, isModel, next }: { outlooks: Outlook
     <section className="places" aria-labelledby="places-title">
       <div className="places-head">
         <h2 id="places-title">{outlooks.length === 4 ? "四個地點" : `${outlooks.length} 個地點`}</h2>
-        <p className="muted small">色條是未來 24 小時，每格一小時，依預報中位數（P50）分級</p>
+        <p className="muted small">{outlooks.some(o => o.future.length) ? "每格 1 小時，顏色代表預報中位數（P50）分級" : "目前顯示最近一次資料快照"}</p>
       </div>
       <ul className="station-list">
         {outlooks.map((o) => {
@@ -84,7 +84,7 @@ function PlaceCards({ outlooks, categories, isModel, next }: { outlooks: Outlook
                 </span>
                 <span className="place-now">
                   <span className="place-now-value num">{formatNumber(o.station.aqi)}</span>
-                  <span className="muted small">現在 AQI</span>
+                  <span className="muted small">{o.future.length ? "現在 AQI" : "快照 AQI"}</span>
                 </span>
                 <span className="strip" aria-hidden="true">
                   {o.future.map((f, i) => (
@@ -92,7 +92,7 @@ function PlaceCards({ outlooks, categories, isModel, next }: { outlooks: Outlook
                   ))}
                 </span>
                 <span className="place-facts small">
-                  <span><span className="muted">24 小時峰值</span><strong className="num">{o.peak ? formatNumber(o.peak.p50) : "—"}</strong></span>
+                  <span><span className="muted">預報峰值</span><strong className="num">{o.peak ? formatNumber(o.peak.p50) : "—"}</strong></span>
                   <span><span className="muted">PM2.5</span><strong className="num">{formatNumber(o.station.pm25, 1)}</strong></span>
                   <span><span className="muted">風速 m/s</span><strong className="num">{formatNumber(o.station.wind_speed, 1)}</strong></span>
                 </span>
@@ -267,6 +267,24 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
               <p className="hero-focus-sub">
                 現在 {formatNumber(focusStation.aqi)} · 區間上界最高 {formatNumber(focusUpper)}
                 {focusUpper > threshold ? `，可能超過敏感族群門檻 ${threshold}` : `，未超過敏感族群門檻 ${threshold}`}
+              </p>
+            )}
+            {worstOutlook ? (
+              <div>
+                <p className="hero-focus-sub">接下來的逐時 AQI 預報（P50）</p>
+                <ol className="hero-hours" aria-label="逐時預報">
+                  {worstOutlook.future.slice(0, NEXT_HOURS).map(hour => (
+                    <li key={hour.t} data-category={categoryOf(hour.p50, overview.categories)?.key ?? "none"}>
+                      <time dateTime={hour.t}>{formatClock(hour.t)}</time>
+                      <strong>{formatNumber(hour.p50)}</strong>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : (
+              <p className="snapshot-readings small">
+                <span>PM2.5 <strong>{formatNumber(focusStation.pm25, 1)}</strong> μg/m³</span>
+                <span>風速 <strong>{formatNumber(focusStation.wind_speed, 1)}</strong> m/s</span>
               </p>
             )}
             <div className="hero-actions">
