@@ -44,9 +44,9 @@ html {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: linear-gradient(145deg, #5ff0cb, var(--mint-bright) 55%, #00a982);
-  box-shadow: 0 6px 16px -8px rgb(0 107 82 / 0.7);
-  color: var(--ink);
+  background: linear-gradient(165deg, #3f86dc, #1559b3 55%, #0e3f86);
+  box-shadow: 0 6px 16px -8px rgb(21 89 179 / 0.7);
+  color: #fff;
   font-weight: var(--weight-bold);
   font-size: 12px;
   letter-spacing: 0.04em;
@@ -511,7 +511,7 @@ html {
     width: 100%;
     background: var(--bg-raised);
     border-top: 1px solid var(--line);
-    box-shadow: 0 -6px 18px -14px rgb(18 35 28 / 0.35);
+    box-shadow: 0 -6px 18px -14px rgb(12 35 64 / 0.35);
     padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   }
 

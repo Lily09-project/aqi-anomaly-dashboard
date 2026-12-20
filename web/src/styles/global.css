@@ -950,7 +950,7 @@ input[type="range"] {
   height: 12px;
   border-radius: 3px;
   background: var(--cat);
-  box-shadow: inset 0 0 0 1px rgb(18 35 28 / 0.35);
+  box-shadow: inset 0 0 0 1px rgb(12 35 64 / 0.35);
 }
 
 .tag {
@@ -1220,11 +1220,11 @@ select.input {
 /* Buttons settle a soft shadow under the pointer. */
 @media (hover: hover) {
   .btn:hover:not(:disabled) {
-    box-shadow: 0 1px 2px rgb(18 35 28 / 0.06), 0 6px 14px -8px rgb(18 35 28 / 0.35);
+    box-shadow: 0 1px 2px rgb(12 35 64 / 0.06), 0 6px 14px -8px rgb(12 35 64 / 0.35);
   }
 
   .btn-primary:hover:not(:disabled) {
-    box-shadow: 0 1px 2px rgb(18 35 28 / 0.1), 0 8px 18px -8px rgb(18 35 28 / 0.55);
+    box-shadow: 0 1px 2px rgb(12 35 64 / 0.1), 0 8px 18px -8px rgb(12 35 64 / 0.55);
   }
 }
 
@@ -1235,7 +1235,7 @@ select.input {
 
 /* The chosen toggle option sits slightly above its track. */
 .segmented input:checked + span {
-  box-shadow: 0 1px 2px rgb(18 35 28 / 0.18), 0 2px 6px -2px rgb(18 35 28 / 0.25);
+  box-shadow: 0 1px 2px rgb(12 35 64 / 0.18), 0 2px 6px -2px rgb(12 35 64 / 0.25);
 }
 
 /* Chapter number tiles get a hairline in their own tint, so they read as tiles on white and on the wash. */
@@ -1258,7 +1258,7 @@ html,
 .card,
 .kpis,
 .how-to {
-  box-shadow: 0 1px 2px rgb(18 35 28 / 0.04), 0 4px 12px -8px rgb(18 35 28 / 0.12);
+  box-shadow: 0 1px 2px rgb(12 35 64 / 0.04), 0 4px 12px -8px rgb(12 35 64 / 0.12);
 }
 
 .eyebrow {
