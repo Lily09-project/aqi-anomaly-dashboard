@@ -1,3 +1,4 @@
+import { Dial } from "../components/Dial";
 import { useEffect, useState } from "react";
 import { useDataset, useDocumentTitle, useNow, useRoute } from "../app/hooks";
 import { AqiChip } from "../components/Aqi";
@@ -131,10 +132,18 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
 
       <section className="now-panel" aria-label="目前狀態">
         <div className="now-main" data-category={category?.key ?? "none"}>
+          <svg className="station-horizon" viewBox="0 0 440 135" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 13 45 30 72 58 96 55 165 92 223 118 284 78 311 82 350 49 373 51 440 4V135H0Z" opacity=".12" />
+            <path d="M0 47 42 56 82 86 106 82 173 118 263 127 327 98 377 79 394 59 440 44V135H0Z" opacity=".17" />
+            <path d="M0 79Q55 83 112 115T310 118L385 94 440 68V135H0Z" opacity=".27" />
+          </svg>
           <span className="now-main-label">{provenance.is_model_estimate ? "目前美國 AQI" : "目前 AQI"}</span>
-          <span className="aqi-big" data-testid="current-aqi">
-            {formatNumber(station.aqi)}
-          </span>
+          <div className="station-dial">
+            <Dial value={station.aqi} peak={null} category={category?.key ?? "none"} />
+            <span className="aqi-big" data-testid="current-aqi">
+              {formatNumber(station.aqi)}
+            </span>
+          </div>
           <span className="now-main-cat">{category?.label ?? "無資料"}</span>
         </div>
         <div className="now-advice">

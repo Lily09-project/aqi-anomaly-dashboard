@@ -1,0 +1,139 @@
+/* Sky above the report, blue chapter markers throughout. */
+main :is(.page-head, .station-head) {
+  background:
+    radial-gradient(circle at 91% 12%, var(--bg-raised) 0 11px, transparent 12px),
+    radial-gradient(ellipse at 90% 10%, var(--bg-raised), transparent 25%),
+    linear-gradient(155deg, var(--accent-soft), var(--bg-raised) 72%);
+  isolation: isolate;
+  border-color: color-mix(in srgb, var(--accent) 15%, var(--bg-raised));
+}
+main :is(.page-head, .station-head)::before {
+  inset: auto 0 0;
+  width: 100%;
+  height: min(42%, 92px);
+  z-index: -1;
+  background: linear-gradient(165deg, transparent, var(--accent-soft));
+  clip-path: polygon(0 87%, 12% 50%, 23% 66%, 37% 35%, 63% 87%, 76% 48%, 83% 65%, 100% 10%, 100% 100%, 0 100%);
+}
+main .page-head .eyebrow {
+  width: fit-content;
+  max-width: 100%;
+  color: var(--accent);
+}
+main .page-answer {
+  background-image: radial-gradient(ellipse at right top, color-mix(in srgb, var(--accent) 55%, transparent), transparent 80%);
+  border-radius: var(--radius-card);
+}
+main .chapter-head {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+main .chapter-no {
+  color: var(--bg-raised);
+  background: var(--accent);
+  border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+}
+main :is(.card, .station-card, .kpis, .now-panel, .pair-card) {
+  box-shadow: 0 4px 15px color-mix(in srgb, var(--ink) 4%, transparent);
+}
+main :is(.planner-form, .filters, .replay-controls, .whatif-inputs) {
+  background: linear-gradient(115deg, var(--bg-raised), var(--bg-sunken));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: clamp(.75rem, 2vw, 1.25rem);
+}
+main :is(.skill-chart, .calendar, .chart-frame, .feature-list, .fingerprints) {
+  border-block: 1px solid var(--line);
+  padding-block: var(--space-3);
+}
+main :is(.stat-value, .page-answer-figures dd) {
+  font-family: var(--font-figure);
+  letter-spacing: -.02em;
+}
+main :is(.state, .table-scroll, .how-to, .callout) {
+  border-radius: var(--radius-control);
+}
+main .table-scroll thead th {
+  color: var(--ink);
+  background-color: var(--accent-soft);
+}
+main :is(.station-card, .event-item, .pair-card):focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  main .station-card:hover {
+    background-color: var(--bg-sunken);
+  }
+}
+
+/* Shared interaction and reading rhythm, including async and empty views. */
+main :is(h1, h2, h3, .stat-label, .label) {
+  text-wrap: balance;
+}
+main :is(.lede, .notice, .callout, .state, .chart-guide) {
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+main :is(table, .stat-value, .chart, .input) {
+  font-variant-numeric: tabular-nums;
+}
+main .input:not(:disabled):focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+main :is(.field, .segmented):focus-within > .label {
+  color: var(--accent);
+}
+main .state:not(.state-error) {
+  border: 1px dashed var(--line-strong);
+  padding: var(--space-4);
+}
+main :is(.chart, input[type="range"]) {
+  accent-color: var(--accent);
+}
+@media (hover: hover) {
+  main .input:not(:disabled):hover {
+    border-color: var(--accent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main :is(.input, .btn, .segmented label span) {
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+}
+
+/* Keep the active row legible without overriding heatmap or selection fills. */
+main .table-scroll {
+  scrollbar-color: var(--muted) var(--bg-sunken);
+  scroll-padding-inline: var(--space-2);
+}
+main .table-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+main .table-scroll tbody tr:focus-within,
+main .table-scroll tbody tr:hover {
+  outline: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: -1px;
+}
+main :is(summary, button, input, select, a[href]) {
+  scroll-margin-block: var(--space-3);
+}
+@media (max-width: 640px) {
+  main :is(input, select, textarea).input {
+    font-size: max(1rem, 16px);
+  }
+}
+main .chapter:has(:focus-visible) > .chapter-head .chapter-no {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  main .table-scroll:focus-visible,
+  main .table-scroll tbody tr:focus-within {
+    outline-color: Highlight;
+  }
+}
