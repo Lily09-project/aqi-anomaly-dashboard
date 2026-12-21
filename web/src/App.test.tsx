@@ -104,6 +104,25 @@ describe("home forecast outlook", () => {
     expect(screen.getByRole("heading", { name: "接著可以看" })).toBeInTheDocument();
   });
 
+  const missing = { ...TWO_STATIONS[1]!, aqi: null, category: "unknown", category_label: "無資料", forecast_input_filled: true };
+
+  it("keeps forecasts for missing AQI but ranks only known readings, including zero", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T03:30:00+08:00") });
+    const zero = station("零測站", 0, 1, { latitude: null, longitude: null });
+    render(<App loader={fakeLoader(datasets([missing, zero]))} />);
+    const rising = await screen.findByText("未來 6 小時預估上升最多");
+    expect(rising.closest("a")).toHaveTextContent("零測站（+9）");
+    expect(screen.getByText("目前最高").closest("a")).toHaveTextContent("零測站");
+    expect(screen.getByRole("link", { name: "查看乙預報" })).toBeInTheDocument();
+  });
+
+  it("explains missing baselines when forecasts still cover six hours", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T03:30:00+08:00") });
+    render(<App loader={fakeLoader(datasets([missing]))} />);
+    expect(await screen.findByTestId("rising-insufficient")).toHaveTextContent("缺少目前 AQI");
+    expect(screen.queryByText("目前最高")).toBeNull();
+  });
+
   it("says when fewer than six future forecast hours remain", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T07:30:00+08:00") });
     window.history.replaceState(null, "", "#/");

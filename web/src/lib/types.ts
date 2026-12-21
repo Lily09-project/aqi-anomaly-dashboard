@@ -14,7 +14,7 @@ export interface Station {
   latitude: number | null;
   longitude: number | null;
   coordinate_source: string;
-  aqi: number;
+  aqi: number | null;
   pm25: number;
   pm10: number;
   o3: number;
