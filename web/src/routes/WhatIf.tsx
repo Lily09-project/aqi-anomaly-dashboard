@@ -15,7 +15,7 @@ const SWEEP_POINTS = 25;
 function stationInputs(model: WhatIf, overview: Overview, name: string): Record<string, number> | null {
   const s = overview.stations.find((st) => st.station === name);
   if (!s) return null;
-  const raw: Record<string, number> = {
+  const raw: Record<string, number | null> = {
     aqi_now: s.aqi,
     pm25_now: s.pm25,
     pm10_now: s.pm10,
