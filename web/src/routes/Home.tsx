@@ -231,8 +231,8 @@ function OutlookBoard({ outlooks, worst, categories, threshold, isModel }: { out
 
 function Dashboard({ overview, propagation, provenance }: { overview: Overview; propagation: Propagation; provenance: Provenance }) {
   const nowMs = useNow();
-  const stations = [...overview.stations].sort((a, b) => b.aqi - a.aqi);
-  const worst = stations[0];
+  const stations = [...overview.stations].sort((a, b) => (b.aqi ?? -Infinity) - (a.aqi ?? -Infinity));
+  const worst = stations.find(s => s.aqi !== null);
   const threshold = overview.planner_thresholds.sensitive;
   const isModel = provenance.is_model_estimate === true;
   const futureByStation = stations.map((station) => ({ station, future: futureForecast(station.forecast, nowMs) }));
@@ -250,8 +250,9 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
   const next = new Map(outlooks.map(({ station, future }) => [station.station, nextSix(future)]));
   const risings = overview.stations.flatMap((s) => {
     const hours = next.get(s.station);
-    return hours ? [{ station: s, median: medianOf(hours), worst: worstOf(hours), rise: medianOf(hours) - s.aqi }] : [];
+    return hours && s.aqi !== null ? [{ station: s, median: medianOf(hours), worst: worstOf(hours), rise: medianOf(hours) - s.aqi }] : [];
   });
+  const hasSixHours = outlooks.some(o => next.get(o.station.station));
   const rising = risings.sort((a, b) => b.rise - a.rise)[0];
   const upstream = worst ? propagation.nearest_upstream[worst.station] : undefined;
   const upstreamStation = upstream ? overview.stations.find((s) => s.station === upstream.upstream) : undefined;
@@ -398,8 +399,8 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
         ) : (
           <div className="card insight" data-testid="rising-insufficient">
             <span className="stat-label"><Icon name="trend" size={15} />未來 6 小時預估上升最多</span>
-            <strong className="insight-title">未來預報不足 6 小時</strong>
-            <span className="insight-more small">目前資料已沒有足夠的未來時段，等下次資料更新後再比較。</span>
+            <strong className="insight-title">{hasSixHours ? "缺少目前 AQI" : "未來預報不足 6 小時"}</strong>
+            <span className="insight-more small">需有同一地點的目前 AQI 和未來 6 小時預報，才能比較升幅。</span>
           </div>
         )}
       </section>
