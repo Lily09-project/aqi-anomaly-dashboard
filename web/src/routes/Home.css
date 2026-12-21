@@ -864,34 +864,6 @@ a.insight,
   justify-items: center;
 }
 
-.dial {
-  width: 190px;
-  max-width: 100%;
-  height: auto;
-  overflow: visible;
-}
-
-.dial-track,
-.dial-now {
-  fill: none;
-  stroke-width: 10;
-  stroke-linecap: round;
-}
-
-.dial-track {
-  stroke: #eef2f6;
-}
-
-.dial-now {
-  stroke: var(--cat, var(--line-strong));
-}
-
-.dial-peak {
-  fill: #0a1f3a;
-  stroke: #fff;
-  stroke-width: 2;
-}
-
 .place-now-value {
   margin-top: -2.6rem;
   font-family: var(--font-figure);
