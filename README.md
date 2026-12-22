@@ -296,3 +296,8 @@ $env:E2E_PORT="4199"; npm run e2e         # PowerShell
 - **授權**：程式碼以 [MIT License](LICENSE) 釋出。資料來自 Open-Meteo 與 CAMS，另依其 CC BY 4.0 條款與非商業使用限制；設計參考的授權聲明見下方。
 - **資料**：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0）與 [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/) 的 CAMS Global 預報。
 - **設計參考**：版面與字體規則改編自 [awesome-design-md](https://github.com/VoltAgent/awesome-design-md)（MIT），授權聲明見 [THIRD_PARTY_DESIGN_NOTICES.txt](THIRD_PARTY_DESIGN_NOTICES.txt)。
+
+<!-- acceptance-review -->
+## 獨立驗收
+
+[測試與驗收證據](docs/TESTING.md) · [效能與截圖](docs/PERFORMANCE.md) · [回滾演練](docs/RECOVERY.md) · [版本紀錄](CHANGELOG.md)

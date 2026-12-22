@@ -21,3 +21,8 @@ Security fixes target the current default branch. Historical commits and third-p
 - GitHub Actions use read-only repository permissions, immutable action revisions, dependency auditing, static analysis, and Git-history secret scanning.
 
 Taiwan Air Lab is an analytical prototype, not an official alerting or health-advice service.
+
+<!-- acceptance-review -->
+## 相依性盤點
+
+[盤點清單](docs/verification/audit.json)列出本機 Python 環境、npm 鎖檔與 Actions 引用。缺漏授權欄位需人工查證。此清單不代表所有圖片、資料來源或套件均已取得再散布授權。
