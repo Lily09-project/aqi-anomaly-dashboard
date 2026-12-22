@@ -1,5 +1,7 @@
 # Taiwan Air Lab｜台灣空氣實驗室
 
+[一鍵驗證、復原操作與本機效能數據](docs/VERIFICATION_REPORT.md) · Windows 快速檢查 `verify.bat quick`
+
 [![Quality Gate](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/quality.yml)
 [![Security](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/security.yml)
 [![Static Pages](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Lily09-project/aqi-anomaly-dashboard/actions/workflows/pages.yml)

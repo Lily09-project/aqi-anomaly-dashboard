@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import tempfile
 import json
 import math
 from pathlib import Path
@@ -56,8 +57,17 @@ def _finite(value: Any) -> Any:
 
 def _write_json(path: Path, payload: Any) -> str:
     text = json.dumps(_finite(payload), ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    path.write_text(text + "\n", encoding="utf-8")
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    content = (text + "\n").encode("utf-8")
+    # Commit one complete file at a time. A failed write preserves the last readable version.
+    handle = tempfile.NamedTemporaryFile(dir=path.parent, prefix=".export-", delete=False)
+    temporary = Path(handle.name)
+    try:
+        with handle:
+            handle.write(content)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return hashlib.sha256(content).hexdigest()
 
 
 def _station_meta(cleaned: pd.DataFrame) -> dict[str, dict[str, Any]]:
