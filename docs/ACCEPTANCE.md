@@ -19,3 +19,8 @@
 - Python 與前端單元測試、TypeScript、lint、build、coverage、效能預算、E2E accessibility/security。
 - Pages PR 預覽可以使用 fixture，但正式 main workflow 必須 API 驗證成功、部署 smoke test 成功。
 - 另行確認 Open-Meteo 免費 API 的非商業條款與 CC BY 4.0 attribution。
+
+<!-- acceptance-review -->
+## 可重現驗收
+
+[獨立公式、錯誤注入與檢查範圍](TESTING.md)和[發布回復條件](RECOVERY.md)補充既有門檻。

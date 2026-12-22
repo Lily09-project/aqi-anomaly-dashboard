@@ -55,3 +55,8 @@
 先在 web 目錄使用鎖定版本執行 `npm ci` 和 `npx playwright install firefox webkit`，回到專案根目錄執行 `verify.bat engines`。此獨立模式使用桌機 Firefox 與手機尺寸 WebKit，檢查錯誤頁、水平溢位與 503 復原。手機尺寸模擬無法取代真機測試。
 
 本機提交 4ffe920 的 full 與 engines 模式均通過。Firefox 和 WebKit 各 3 項通過。並行執行曾出現 60 秒逾時，單站重跑 184 項全通過。
+
+<!-- acceptance-review -->
+## 補充複驗
+
+[測試對照](TESTING.md) · [完整產物回滾](RECOVERY.md) · [互動量測](PERFORMANCE.md)

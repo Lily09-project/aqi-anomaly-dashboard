@@ -1,0 +1,22 @@
+
+
+<!-- acceptance-review -->
+# 台灣空氣實驗室獨立驗收
+
+在根目錄使用 Python 3.12 專案虛擬環境。Windows 可用 verify.bat，其他系統執行 python verify.py 加上相同參數。驗證器以 Git HEAD 為準。報告存於 reports/verification，保留 summary.json、個別日誌及繁體中文摘要。只接受退出碼 0 且狀態為 passed 的結果。
+
+|編號|指令或檔案|判定|
+|---|---|---|
+|T01|verify.bat offline|預裝 Python 依賴後離線執行。原版通過，兩個變異均觸發斷言，匯出內容和摘要一致|
+|T02|verify.bat full|主站 pytest、依賴稽核、前端建置、覆蓋率與 Chromium 全套均成功|
+|T03|verify.bat engines|Firefox 與手機尺寸 WebKit 各完成錯誤頁、版面和 503 復原|
+|T04|[回滾](RECOVERY.md)|故障可見，舊版內容與首頁可復原|
+|T05|scripts/acceptance.py|根目錄及 docs 的 Markdown 行內相對檔案連結可解析。Actions 外部引用固定至完整提交|
+
+以 500 組濃度對照線性插值、最大污染物與四個分級邊界。改取最小值或排除邊界時測試必須失敗。 種子 20261222。兩個指定變異均被攔截，未測量整個程式庫的變異分數。
+
+[盤點快照](verification/audit.json)含 278 個 npm 鎖檔路徑、44 個 Python 環境項目和 7 個不同 Actions 引用。盤點涵蓋 107 個程式或測試檔。含百行以上 Python 函式的維護熱點包括 src/fetch_aqi_data.py, src/fetch_open_meteo.py。行數用於安排審閱，不直接代表缺陷。未驗證所有外部連結、錨點與歷史文件。
+
+範例資料僅用來重現測試。CAMS 格點與逐時插值不代表測站觀測。逐時示範分級不同於官方移動平均，時間先後不足以推論因果。
+
+[效能與截圖](PERFORMANCE.md) · [既有驗證結果](VERIFICATION_REPORT.md) · [驗收規格](ACCEPTANCE.md)

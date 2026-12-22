@@ -1,0 +1,193 @@
+{
+  "browser": "159.0.8154.6",
+  "runs": [
+    {
+      "label": "baseline",
+      "count": 1,
+      "digest": "3f3ff04be97cd750565a81df055f555ec4947a3581ba0bf27cab0580ad7e58a1",
+      "schema": "2.0",
+      "metrics": [
+        {
+          "i": 0,
+          "ms": 1272,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        }
+      ]
+    },
+    {
+      "label": "candidate",
+      "count": 1,
+      "digest": "21842a6087885f65ef05472bd495f3939e38345a8005c185570cd417349a01f6",
+      "schema": "2.0",
+      "metrics": [
+        {
+          "i": 0,
+          "ms": 583,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 12,
+          "nodes": 603
+        }
+      ]
+    },
+    {
+      "label": "parallel",
+      "count": 5,
+      "digest": "21842a6087885f65ef05472bd495f3939e38345a8005c185570cd417349a01f6",
+      "schema": "2.0",
+      "metrics": [
+        {
+          "i": 0,
+          "ms": 765,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        },
+        {
+          "i": 1,
+          "ms": 801,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        },
+        {
+          "i": 2,
+          "ms": 918,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        },
+        {
+          "i": 3,
+          "ms": 952,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        },
+        {
+          "i": 4,
+          "ms": 936,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        }
+      ]
+    },
+    {
+      "label": "parallel",
+      "count": 10,
+      "digest": "21842a6087885f65ef05472bd495f3939e38345a8005c185570cd417349a01f6",
+      "schema": "2.0",
+      "metrics": [
+        {
+          "i": 0,
+          "ms": 2027,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        },
+        {
+          "i": 1,
+          "ms": 2026,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        },
+        {
+          "i": 2,
+          "ms": 2032,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        },
+        {
+          "i": 3,
+          "ms": 2028,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        },
+        {
+          "i": 4,
+          "ms": 2032,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        },
+        {
+          "i": 5,
+          "ms": 2037,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        },
+        {
+          "i": 6,
+          "ms": 2027,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        },
+        {
+          "i": 7,
+          "ms": 2039,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        },
+        {
+          "i": 8,
+          "ms": 2054,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        },
+        {
+          "i": 9,
+          "ms": 2054,
+          "heading": "接下來 24 小時，哪裡的空氣要留意？",
+          "resources": 6,
+          "nodes": 600
+        }
+      ]
+    }
+  ],
+  "interaction": {
+    "initial": {
+      "JSEventListeners": 165,
+      "Nodes": 993,
+      "LayoutCount": 0,
+      "TaskDuration": 0.056494,
+      "JSHeapUsedSize": 2968500
+    },
+    "warm": {
+      "JSEventListeners": 178,
+      "Nodes": 999,
+      "LayoutCount": 27,
+      "TaskDuration": 0.767919,
+      "JSHeapUsedSize": 4218132
+    },
+    "after": {
+      "JSEventListeners": 178,
+      "Nodes": 999,
+      "LayoutCount": 76,
+      "TaskDuration": 1.371585,
+      "JSHeapUsedSize": 4372428
+    },
+    "latency": [
+      540,
+      71,
+      28,
+      58,
+      28,
+      47,
+      38,
+      43,
+      36,
+      43
+    ]
+  },
+  "recoveryMs": 328,
+  "restored": "3f3ff04be97cd750565a81df055f555ec4947a3581ba0bf27cab0580ad7e58a1"
+}
