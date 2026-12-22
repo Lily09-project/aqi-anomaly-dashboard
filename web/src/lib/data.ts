@@ -43,7 +43,7 @@ function sameManifest(a: Manifest, b: Manifest): boolean {
 
 function parseJson<T>(name: string, bytes: ArrayBuffer): T {
   try {
-    return JSON.parse(new TextDecoder().decode(bytes)) as T;
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as T;
   } catch {
     throw new Error(`${name} 不是有效的 JSON`);
   }
