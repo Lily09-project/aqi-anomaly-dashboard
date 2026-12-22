@@ -20,3 +20,5 @@
 範例資料僅用來重現測試。CAMS 格點與逐時插值不代表測站觀測。逐時示範分級不同於官方移動平均，時間先後不足以推論因果。
 
 [效能與截圖](PERFORMANCE.md) · [既有驗證結果](VERIFICATION_REPORT.md) · [驗收規格](ACCEPTANCE.md)
+
+[架構](ARCHITECTURE.md) · [方法](METHODS.md) · [模型限制](MODEL_CARD.md) · [資料契約](data-contract.md) · [發布清單](RELEASE_CHECKLIST.md)

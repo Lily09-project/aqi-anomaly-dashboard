@@ -21,3 +21,7 @@ Open-Meteo 免費 API 無需註冊或 API key，限非商業用途。正式資�
 PR workflow 只用 sample fixture 做預覽；main 與排程 workflow 必須即時取得公開來源、通過嚴格驗證後才可部署。只部署 web/dist/，並在部署後檢查公開首頁及資料 manifest。
 
 Open-Meteo 免費 API 適用於非商業用途，並要求 CC BY 4.0 歸屬。商業用途須改用具商業授權的服務方案；不可在未確認授權前沿用免費端點。
+
+## 發布複驗
+
+[檢查清單](RELEASE_CHECKLIST.md) · [雙版本回滾](RECOVERY.md)
