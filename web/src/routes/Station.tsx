@@ -1,3 +1,4 @@
+import { Shortlist } from "../components/Shortlist";
 import { Dial } from "../components/Dial";
 import { useEffect, useState } from "react";
 import { useDataset, useDocumentTitle, useNow, useRoute } from "../app/hooks";
@@ -127,6 +128,10 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
           <a className="btn" href={routeToHash({ name: "planner", a: station.station, hours, threshold })}>比較另一個地點</a>
         </div>
       </header>
+      <Shortlist storage="aqi:places" title="常用地點" limit={2}
+        options={new Map(overview.stations.map(item => [item.station, item.station]))}
+        current={[station.station]} action="規劃兩地共同時段"
+        destination={ids => routeToHash({ name: "planner", a: ids[0], b: ids[1], hours, threshold })} />
 
       {provenance.is_model_estimate && <StaleNotice latest={overview.latest} nowMs={nowMs} />}
 

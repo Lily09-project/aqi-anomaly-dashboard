@@ -77,3 +77,9 @@ export function windowRuns(hours: readonly SharedHour[], windows: readonly Share
   });
   return runs;
 }
+
+/** Prefer the lowest peak under the chosen rule, then the earliest start. */
+export function rankWindows(windows: readonly SharedWindow[], conservative = false) {
+  const score = (w: SharedWindow) => conservative ? w.upper : w.highest;
+  return [...windows].sort((a, b) => score(a) - score(b) || a.rows[0]!.time - b.rows[0]!.time);
+}

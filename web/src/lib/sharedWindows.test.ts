@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest";
-import { sharedHours, sharedWindows, windowEnd, windowRuns } from "./sharedWindows";
+import { rankWindows, sharedHours, sharedWindows, windowEnd, windowRuns } from "./sharedWindows";
 
 const hour = (t: string, p50 = 35) => ({ h: 1, t, p10: 10, p50, p90: 65 });
 const a = [hour("2026-11-14T23:00:00+08:00"), hour("2026-11-15T00:00:00+08:00"), hour("2026-11-15T02:00:00+08:00")];
@@ -34,4 +34,13 @@ it("lists the shared future hours and merges overlapping windows into shaded run
   expect(windowEnd(windows[0]!)).toBe(start + 2 * 3_600_000);
   expect(windowRuns(hours, [])).toEqual([]);
   expect(sharedHours(day, day, Number.NaN)).toEqual([]);
+});
+
+it("distinguishes point and upper rankings and preserves chronological input", () => {
+  const forecast = a.map((row, i) => ({ ...row, p50: i ? 25 : 32, p90: i ? 65 : 40 }));
+  const windows = sharedWindows(forecast, forecast, 1, 65, now);
+  expect(rankWindows(windows)).toEqual([windows[1], windows[2], windows[0]]);
+  expect(rankWindows(windows, true)[0]?.highest).toBe(32);
+  expect(windows[0]?.rows[0]?.time).toBe(now);
+  expect(rankWindows([])).toEqual([]);
 });
