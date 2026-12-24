@@ -1,5 +1,7 @@
 /** One-event iCalendar file (RFC 5545) that phone and desktop calendars can import. */
 export interface CalendarEvent {
+  /** What the event is about, such as its places. With the times it names the event, so a new download updates the old one. */
+  key: string;
   start: number;
   end: number;
   title: string;
@@ -29,14 +31,14 @@ export function foldLine(line: string): string {
   return [...parts, current].join("\r\n");
 }
 
-export function calendarFile({ start, end, title, description, stamp }: CalendarEvent): string {
+export function calendarFile({ key, start, end, title, description, stamp }: CalendarEvent): string {
   if (![start, end, stamp].every(Number.isFinite) || end <= start) throw new Error("Calendar event needs a start before its end.");
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//Taiwan Air Lab//Planner//ZH",
     "BEGIN:VEVENT",
-    `UID:${utc(start)}-${utc(end)}-${utc(stamp)}@taiwan-air-lab`,
+    `UID:${utc(start)}-${utc(end)}-${encodeURIComponent(key)}@taiwan-air-lab`,
     `DTSTAMP:${utc(stamp)}`,
     `DTSTART:${utc(start)}`,
     `DTEND:${utc(end)}`,
