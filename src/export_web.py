@@ -171,6 +171,8 @@ def _sample_grid(panels: dict[str, pd.DataFrame], meta: dict[str, dict[str, Any]
 
 def build_map(grid: dict[str, Any] | None, latest: pd.Timestamp, ozone_unit: str, simulated: bool) -> dict[str, Any]:
     """Map payload; a missing grid, or one fetched for another run, is reported as unavailable."""
+    if latest.tzinfo is not None:  # API panels carry their zone; the grid is stored in naive Taiwan time
+        latest = latest.tz_convert("Asia/Taipei").tz_localize(None)
     if grid is not None and not simulated and abs(pd.Timestamp(grid["now"]) - latest) > pd.Timedelta(hours=48):
         grid = None
     counties = _cell_counties()

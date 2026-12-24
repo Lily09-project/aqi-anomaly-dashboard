@@ -91,6 +91,9 @@ def test_map_export_reports_missing_or_old_grids() -> None:
     ready = export_web.build_map(current, latest, "μg/m³", False)
     assert ready["status"] == "ok" and set(ready["cells"][0]["counties"]) == {"臺南市", "高雄市"}
     assert ready["cells"][0]["near"] == "高雄市"
+    # API panels carry a time zone; 06:00 UTC is 14:00 in Taiwan.
+    for aware in (latest.tz_localize("Asia/Taipei"), latest.tz_localize("Asia/Taipei").tz_convert("UTC")):
+        assert export_web.build_map(current, aware, "μg/m³", False) == ready
     assert export_web.build_map(None, latest, "μg/m³", False)["status"] == "unavailable"
     old = export_web.build_map({**current, "now": "2026-10-17T14:00"}, latest, "μg/m³", False)
     assert old["status"] == "unavailable" and old["cells"] == [] and old["times"] == []

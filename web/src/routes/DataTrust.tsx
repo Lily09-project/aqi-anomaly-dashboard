@@ -9,7 +9,7 @@ import { formatDay, formatPercent } from "../lib/format";
 import type { Anomalies, DataFiles, Manifest, Propagation, Provenance } from "../lib/types";
 import "./DataTrust.css";
 
-const FILES: (keyof DataFiles)[] = ["overview.json", "propagation.json", "anomalies.json", "whatif.json", "model.json", "provenance.json"];
+const FILES: (keyof DataFiles)[] = ["overview.json", "propagation.json", "anomalies.json", "whatif.json", "model.json", "map.json", "provenance.json"];
 
 /** "failed" is a SHA-256 mismatch; "unavailable" means the file or manifest could not be fetched at all. */
 type Check = { file: string; status: "pending" | "ok" | "failed" | "unavailable"; hash?: string };

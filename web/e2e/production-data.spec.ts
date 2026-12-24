@@ -100,7 +100,7 @@ test.describe("正式公開空品模型資料", () => {
 
     await openRoute(page, "/data");
     await expect(page.getByTestId("data-source")).toHaveText("Open-Meteo · CAMS Global");
-    await expect(page.getByTestId("integrity-summary")).toHaveText("6/6");
+    await expect(page.getByTestId("integrity-summary")).toHaveText("7/7");
     await expect(page.getByText(/不是測站實測/)).toBeVisible();
     await expectAccessible(page);
   });
