@@ -61,10 +61,13 @@ export function GridMap({ cells, degrees, selected, onSelect, focus }: {
   }, [height]);
 
   const onPointerDown = (event: PointerEvent) => {
+    pointers.current.delete(event.pointerId);
     if (pointers.current.size === 0) dragged.current = false;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
   };
   const onPointerMove = (event: PointerEvent) => {
+    // A mouse button released outside the frame before the drag was captured sends no pointerup here.
+    if (event.pointerType === "mouse" && event.buttons === 0) { release(event); return; }
     const previous = pointers.current.get(event.pointerId);
     const rect = box.current?.getBoundingClientRect();
     if (!previous || !rect) return;
