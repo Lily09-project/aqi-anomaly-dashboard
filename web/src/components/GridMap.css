@@ -1,0 +1,28 @@
+.grid-map { display: grid; gap: var(--space-2); }
+.grid-map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.grid-map-tools .btn { min-width: 44px; justify-content: center; }
+.grid-map-frame {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg-sunken);
+  /* One finger still scrolls the page until the map is zoomed in; two fingers always reach the map. */
+  touch-action: pan-x pan-y;
+}
+.grid-map-frame[data-zoomed] { touch-action: none; cursor: grab; }
+.grid-map-frame svg { display: block; width: 100%; height: auto; max-height: 78vh; user-select: none; }
+.grid-land { fill: var(--bg-raised); }
+.grid-coast { fill: none; stroke: var(--ink-soft); stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
+.grid-cell { cursor: pointer; outline: none; }
+.grid-cell rect { fill: var(--cat, var(--bg-raised)); stroke: var(--bg-raised); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.grid-cell text { fill: var(--cat-ink, var(--ink)); font-size: 15px; font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; pointer-events: none; }
+.grid-cell:hover rect { stroke: var(--ink-soft); }
+.grid-cell[aria-pressed="true"] rect { stroke: var(--ink); stroke-width: 3; }
+.grid-cell:focus-visible rect { stroke: var(--focus); stroke-width: 4; }
+.grid-event { fill: var(--ink); stroke: var(--bg-raised); stroke-width: 1; }
+[data-step] { --cat-ink: var(--ink); }
+[data-step="0"] { --cat: color-mix(in srgb, var(--accent) 6%, white); }
+[data-step="1"] { --cat: color-mix(in srgb, var(--accent) 22%, white); }
+[data-step="2"] { --cat: color-mix(in srgb, var(--accent) 42%, white); }
+[data-step="3"] { --cat: color-mix(in srgb, var(--accent) 78%, white); --cat-ink: white; }
+[data-step="4"] { --cat: color-mix(in srgb, var(--accent) 82%, black); --cat-ink: white; }

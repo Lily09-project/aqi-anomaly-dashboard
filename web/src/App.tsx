@@ -11,6 +11,7 @@ const Planner = lazy(() => import("./routes/Planner"));
 const Station = lazy(() => import("./routes/Station"));
 const PropagationPage = lazy(() => import("./routes/Propagation"));
 const AnomaliesPage = lazy(() => import("./routes/Anomalies"));
+const MapPage = lazy(() => import("./routes/MapPage"));
 const WhatIfPage = lazy(() => import("./routes/WhatIf"));
 const ModelPage = lazy(() => import("./routes/Model"));
 const DataTrust = lazy(() => import("./routes/DataTrust"));
@@ -67,6 +68,8 @@ function Routes({ route }: { route: Route }) {
       return <PropagationPage frame={route.frame} />;
     case "anomalies":
       return <AnomaliesPage id={route.id} station={route.station} kind={route.kind} />;
+    case "map":
+      return <MapPage route={route} />;
     case "whatif":
       return <WhatIfPage />;
     case "model":

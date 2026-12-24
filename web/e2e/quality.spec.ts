@@ -9,6 +9,7 @@ const ROUTES = [
   "/station/前金測站",
   "/propagation",
   "/anomalies",
+  "/map",
   "/whatif",
   "/model",
   "/planner",

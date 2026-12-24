@@ -19,15 +19,15 @@ export interface Projection {
 }
 
 /** Equirectangular projection with a cos(latitude) correction around 23.7°N. */
-export function makeProjection(width: number): Projection {
+export function makeProjection(width: number, bounds = BOUNDS): Projection {
   const k = Math.cos((23.7 * Math.PI) / 180);
-  const spanX = (BOUNDS.east - BOUNDS.west) * k;
-  const spanY = BOUNDS.north - BOUNDS.south;
+  const spanX = (bounds.east - bounds.west) * k;
+  const spanY = bounds.north - bounds.south;
   const height = Math.round((width * spanY) / spanX);
   return {
     width,
     height,
-    project: (lon, lat) => [((lon - BOUNDS.west) * k * width) / spanX, ((BOUNDS.north - lat) * height) / spanY],
+    project: (lon, lat) => [((lon - bounds.west) * k * width) / spanX, ((bounds.north - lat) * height) / spanY],
   };
 }
 

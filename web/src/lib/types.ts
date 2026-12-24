@@ -118,6 +118,9 @@ export interface WhatIf {
 
 export interface HorizonMetrics {
   h: number;
+  rmse: number;
+  /** Test hours whose actual AQI was above the threshold. */
+  high_aqi: { threshold: number; count: number; mae: number | null; persistence_mae: number | null };
   coverage: number;
   mae: number;
   mae_without_upstream: number;
@@ -174,12 +177,34 @@ export interface Provenance {
   sources: { label: string; url: string }[];
 }
 
+export type MapLayer = "aqi" | "pm25" | "pm10" | "o3";
+
+export interface MapCell {
+  /** Centre of the CAMS cell. */
+  latitude: number;
+  longitude: number;
+  counties: string[];
+  /** County whose seat is closest to the centre. */
+  near: string;
+  layers: Record<MapLayer, (number | null)[]>;
+}
+
+export interface AirMap {
+  status: "ok" | "sample" | "unavailable";
+  cell_degrees: number;
+  now: string | null;
+  times: string[];
+  units: Record<MapLayer, string>;
+  cells: MapCell[];
+}
+
 export interface Manifest {
   schema_version: string;
   files: Record<string, string>;
 }
 
 export interface DataFiles {
+  "map.json": AirMap;
   "overview.json": Overview;
   "propagation.json": Propagation;
   "anomalies.json": Anomalies;

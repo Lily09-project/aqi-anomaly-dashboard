@@ -16,6 +16,7 @@ if str(ROOT) not in sys.path:
 
 from src.export_web import DEFAULT_OUT, export
 from src.fetch_aqi_data import fetch_aqi_data
+from src.fetch_map_grid import fetch_map_grid
 from src.generate_sample_data import generate_sample_aqi
 from src.preprocess import preprocess
 from src.source_metadata import load_source_metadata, resolve_effective_run_mode
@@ -64,6 +65,8 @@ def run(mode: str = "sample", out_dir: Path | None = None, *, require_api: bool 
         raise RuntimeError("Public source metadata or input digest is not verified; refusing to publish.")
     if effective_mode != mode:
         print(f"Effective source mode: {effective_mode} (requested: {mode})")
+    if effective_mode == "api":
+        _step("Fetch map grid", fetch_map_grid)
     _step("Preprocess data", lambda: preprocess(mode=effective_mode, input_path=input_path, source_metadata=source_metadata))
     target = out_dir or project_path(str(DEFAULT_OUT))
     hashes = _step("Run analytics and export web data", lambda: export(target))

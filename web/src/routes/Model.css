@@ -209,3 +209,6 @@
     gap: 2px;
   }
 }
+
+.high-aqi { margin-top: var(--space-4); }
+.high-aqi h3 { margin: 0 0 var(--space-2); font-size: var(--step-0); }

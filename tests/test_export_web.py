@@ -11,7 +11,7 @@ from run_all import run
 from src import export_web
 from src.analytics import whatif
 
-FILES = ("overview.json", "propagation.json", "anomalies.json", "whatif.json", "model.json", "provenance.json")
+FILES = ("overview.json", "propagation.json", "anomalies.json", "whatif.json", "model.json", "provenance.json", "map.json")
 
 
 @pytest.fixture(scope="module")

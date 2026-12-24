@@ -18,7 +18,7 @@ def test_run_all_sample_creates_data_ground_truth_and_web_export(tmp_path: Path)
     config = load_config()
     hashes = run("sample", out_dir=tmp_path)
 
-    assert set(hashes) == {"overview.json", "propagation.json", "anomalies.json", "whatif.json", "model.json", "provenance.json"}
+    assert set(hashes) == {"overview.json", "propagation.json", "anomalies.json", "whatif.json", "model.json", "provenance.json", "map.json"}
     for path in (
         resolve_path(config, "data.sample_file"),
         resolve_path(config, "data.sample_file").with_name("injected_events.csv"),

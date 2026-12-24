@@ -11,6 +11,7 @@ const SOURCE_URL = "https://github.com/Lily09-project/aqi-anomaly-dashboard";
 /** Each page is a chapter of the lab notebook; the icon and question help a first-time reader choose. */
 const NAV: { route: Route; label: string; short: string; hint: string; match: Route["name"][] }[] = [
   { route: { name: "home" }, label: "空品總覽", short: "總覽", hint: "現在與未來 24 小時", match: ["home", "station"] },
+  { route: { name: "map" }, label: "空品地圖", short: "地圖", hint: "全臺網格與時間軸", match: ["map"] },
   { route: { name: "propagation" }, label: "時序關聯", short: "時序", hint: "哪裡先變化？", match: ["propagation"] },
   { route: { name: "anomalies" }, label: "異常事件", short: "異常", hint: "何時異常偏高？", match: ["anomalies"] },
   { route: { name: "whatif" }, label: "情境模擬", short: "情境", hint: "條件改變會怎樣？", match: ["whatif"] },
