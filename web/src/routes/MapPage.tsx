@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useDataset, useDocumentTitle, useNow, useRoute } from "../app/hooks";
 import { AqiChip, ScaleLegend } from "../components/Aqi";
 import { Chapter, PageHead } from "../components/Chapter";
@@ -87,15 +87,22 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
     setFocus((f) => ({ id, at: (f?.at ?? 0) + 1 }));
     if (!chosenIds.includes(id)) toggle(id);
   };
+  // A position can arrive seconds later, so it must use the page as it is then, and nothing once the page is left.
+  const latestGoTo = useRef<typeof goTo | null>(null);
+  useEffect(() => {
+    latestGoTo.current = goTo;
+    return () => { latestGoTo.current = null; };
+  });
   const locate = () => {
     if (!navigator.geolocation) return setLocating("這個瀏覽器不支援定位，請改選縣市。");
     setLocating("定位中…");
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
+        if (!latestGoTo.current) return;
         const half = map.cell_degrees / 2 + 1e-6;
         const cell = map.cells.find((c) => Math.abs(c.latitude - coords.latitude) <= half && Math.abs(c.longitude - coords.longitude) <= half);
         setLocating(cell ? `你在「${cellName(cell)}」所在的網格。位置只在這個瀏覽器裡使用。` : "你的位置不在這份地圖的網格內，請改選縣市。");
-        if (cell) goTo(cellId(cell));
+        if (cell) latestGoTo.current(cellId(cell));
       },
       () => setLocating("無法取得位置，請改選縣市。"),
       { maximumAge: 600_000, timeout: 10_000 },

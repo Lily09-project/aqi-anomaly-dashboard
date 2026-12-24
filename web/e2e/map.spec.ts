@@ -113,3 +113,46 @@ test("two fingers zoom around their midpoint", async ({ page }) => {
   });
   await expect(page.getByTestId("map-zoom")).toHaveText("2.0 倍");
 });
+
+test("a mouse button released outside the map does not keep dragging it", async ({ page }) => {
+  await openRoute(page, "/map");
+  await page.getByRole("button", { name: "放大地圖" }).click();
+  await page.getByRole("button", { name: "放大地圖" }).click();
+  const frame = page.locator(".grid-map-frame");
+  await frame.scrollIntoViewIfNeeded();
+  const box = (await frame.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + 4, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 12, y);
+  await page.mouse.up();
+  const svg = page.locator(".grid-map svg");
+  const before = (await svg.getAttribute("viewBox"))!;
+  await page.mouse.move(box.x + 80, y);
+  await page.mouse.move(box.x + 140, y + 40);
+  await expect(svg).toHaveAttribute("viewBox", before);
+});
+
+test("a late position keeps newer choices and never reopens the map", async ({ page }) => {
+  await page.addInitScript(() => {
+    // The answer waits until the test releases it.
+    navigator.geolocation.getCurrentPosition = (done) => {
+      window.addEventListener("position", () => done({ coords: { latitude: 23.99, longitude: 121.61 } } as GeolocationPosition), { once: true });
+    };
+  });
+  const answer = () => page.evaluate(() => { window.dispatchEvent(new Event("position")); });
+  await openRoute(page, "/map");
+  await page.getByRole("button", { name: "使用我的位置" }).click();
+  await page.locator(".map-layers").getByText("PM10", { exact: true }).click();
+  await expect(page).toHaveURL(/layer=pm10/);
+  await answer();
+  await expect(page).toHaveURL(/cells=/);
+  expect(page.url()).toContain("layer=pm10");
+
+  await page.getByRole("button", { name: "使用我的位置" }).click();
+  await page.evaluate(() => { window.location.hash = "#/model"; });
+  await expect(page.getByTestId("high-aqi")).toBeVisible();
+  await answer();
+  await page.waitForTimeout(300);
+  expect(page.url()).toContain("#/model");
+});
