@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import type { Manifest, Overview } from "../src/lib/types";
 import { expect, expectAccessible, fetchJson, openRoute, test } from "./fixtures";
 
@@ -87,4 +88,23 @@ test("兩地出門規劃 shows controls in a row, a chart of both forecasts and 
   await openRoute(page, `/planner?${new URLSearchParams({ a: a!, b: a! })}`);
   await expect(page.getByTestId("same-location")).toBeVisible();
   await expect(page.getByRole("button", { name: "下載共同時段 CSV" })).toHaveCount(0);
+});
+
+test("the earliest window downloads as a calendar event with the times shown", async ({ page }) => {
+  const overview = await fetchJson<Overview>(page, "overview.json");
+  const recent = /(?:Z|[+-]\d{2}:\d{2})$/.test(overview.latest) ? overview.latest : `${overview.latest}+08:00`;
+  await page.clock.setFixedTime(new Date(recent));
+  await openRoute(page, "/planner?hours=2&threshold=500");
+  const shown = (await page.getByTestId("first-window").textContent())!;
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "加入行事曆" }).click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe("aqi-window.ics");
+  const file = await readFile((await download.path())!, "utf8");
+  const [start, end] = ["DTSTART", "DTEND"].map((key) => {
+    const [, y, mo, d, h, mi] = new RegExp(`${key}:(\\d{4})(\\d{2})(\\d{2})T(\\d{2})(\\d{2})`).exec(file)!;
+    return Date.UTC(+y!, +mo! - 1, +d!, +h!, +mi!);
+  });
+  expect(end! - start!).toBe(2 * 3_600_000);
+  expect(shown).toContain(new Date(start! + 8 * 3_600_000).toISOString().slice(11, 16));
 });
