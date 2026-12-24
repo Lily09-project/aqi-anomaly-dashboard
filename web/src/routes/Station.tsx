@@ -1,4 +1,3 @@
-import { Shortlist } from "../components/Shortlist";
 import { Dial } from "../components/Dial";
 import { useEffect, useState } from "react";
 import { useDataset, useDocumentTitle, useNow, useRoute } from "../app/hooks";
@@ -128,10 +127,19 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
           <a className="btn" href={routeToHash({ name: "planner", a: station.station, hours, threshold })}>比較另一個地點</a>
         </div>
       </header>
-      <Shortlist storage="aqi:places" title="常用地點" limit={2}
-        options={new Map(overview.stations.map(item => [item.station, item.station]))}
-        current={[station.station]} action="規劃兩地共同時段"
-        destination={ids => routeToHash({ name: "planner", a: ids[0], b: ids[1], hours, threshold })} />
+      {favoriteNames.some(item => item !== name && overview.stations.some(s => s.station === item)) && (
+        <details className="card" data-testid="paired-favorites">
+          <summary>與常用地點規劃共同時段</summary>
+          <p className="small muted">保留目前的連續時數與 AQI 門檻，選擇另一地點。</p>
+          <div className="row">
+            {favoriteNames.filter(item => item !== name && overview.stations.some(s => s.station === item)).map(item => (
+              <a className="btn" key={item} href={routeToHash({ name: "planner", a: name, b: item, hours, threshold })}>
+                {name} × {item}
+              </a>
+            ))}
+          </div>
+        </details>
+      )}
 
       {provenance.is_model_estimate && <StaleNotice latest={overview.latest} nowMs={nowMs} />}
 

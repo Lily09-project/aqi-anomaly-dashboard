@@ -1,5 +1,5 @@
 import { Dial } from "../components/Dial";
-import { Fragment, type CSSProperties } from "react";
+import { Fragment, useState, type CSSProperties } from "react";
 import { useDataset, useDocumentTitle, useNow } from "../app/hooks";
 import { AqiChip, ScaleLegend } from "../components/Aqi";
 import { ChartFrame, TaiwanMap } from "../components/charts";
@@ -222,7 +222,13 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
   const focusStation = worstOutlook?.station ?? worst;
   const focusValue = worstOutlook?.peak?.p50 ?? focusStation?.aqi ?? null;
   const focusUpper = worstOutlook ? upperOf(worstOutlook.future) : null;
+  const [mapQuery, setMapQuery] = useState("");
   const favoriteNames = useFavoriteStations();
+  const normalize = (value: string) => value.normalize("NFKC").trim().replaceAll("臺", "台").toLowerCase();
+  const query = normalize(mapQuery);
+  const mapStations = overview.stations.filter(s => normalize([s.county, s.station, s.category_label].join(" ")).includes(query));
+  const visible = new Set(mapStations.map(s => s.station));
+  const mapRows = stations.filter(s => visible.has(s.station));
   const favorites = favoriteNames.flatMap(name => {
     const match = outlooks.find(outlook => outlook.station.station === name);
     return match ? [match] : [];
@@ -390,10 +396,18 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
           <h2 id="map-title" className="section-title">
             {isModel ? "模型格點在哪裡" : "測站在哪裡"}
           </h2>
-          <ChartFrame
+          <div className="row">
+            <label className="field">篩選地圖與表格
+              <input className="input" type="search" placeholder="地點、縣市或空氣分級" maxLength={60}
+                value={mapQuery} onChange={event => setMapQuery(event.target.value)} />
+            </label>
+            {mapQuery && <button className="btn" type="button" onClick={() => setMapQuery("")}>清除地圖篩選</button>}
+          </div>
+          <p className="small muted" role="status">{mapRows.length ? `顯示 ${mapRows.length} / ${stations.length} 個地點` : "沒有符合的地點，請換個關鍵字。"}</p>
+          {mapRows.length > 0 && <ChartFrame
             interactive
             title={isModel ? "區域模型格點分布與目前 AQI" : "測站分布與目前 AQI"}
-            summary={stations.map((s) => `${s.station} ${formatNumber(s.aqi)}（${s.category_label}）`).join("、")}
+            summary={mapRows.map((s) => `${s.station} ${formatNumber(s.aqi)}（${s.category_label}）`).join("、")}
             table={
               <table>
                 <thead>
@@ -406,7 +420,7 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
                   </tr>
                 </thead>
                 <tbody>
-                  {stations.map((s) => (
+                  {mapRows.map((s) => (
                     <tr key={s.station}>
                       <th scope="row">{s.station}</th>
                       <td>{s.county}</td>
@@ -422,17 +436,17 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
             }
           >
             <TaiwanMap
-              stations={overview.stations.map((s) => ({
+              stations={mapStations.map((s) => ({
                 name: s.station,
                 lon: s.longitude,
                 lat: s.latitude,
                 category: categoryOf(s.aqi, overview.categories)?.key ?? null,
                 label: `${shortName(s.station)} ${formatNumber(s.aqi)}`,
-                emphasis: s.station === worst?.station,
+                emphasis: s.aqi !== null && s.station === mapRows[0]?.station,
               }))}
               hrefFor={(station) => routeToHash({ name: "station", station })}
             />
-          </ChartFrame>
+          </ChartFrame>}
         </section>
 
         <section aria-labelledby="tour-title" className="tour">
