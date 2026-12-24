@@ -106,6 +106,8 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
   };
 
   const downloadCalendar = (window: SharedWindow) => downloadText("aqi-window.ics", calendarFile({
+    // Sorted: swapping A and B is still the same outing.
+    key: [a.station, b.station].sort().join("+"),
     start: window.rows[0]!.time, end: windowEnd(window), stamp: now,
     title: `外出時段：${a.station}、${b.station}`,
     description: `${rule}（AQI ${threshold}）。最高 P50 ${show(window.highest)}，最高 P90 ${show(window.upper)}。\n資料時間 ${data.latest}。預報會更新，出門前請再確認。`,

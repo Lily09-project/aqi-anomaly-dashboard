@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { calendarFile, foldLine } from "./calendar";
 
 const start = Date.parse("2026-12-24T23:00:00+08:00");
-const event = { start, end: start + 2 * 3_600_000, title: "臺北, 高雄; 外出", description: "第一行\n第二行\\", stamp: start - 60_000 };
+const event = { key: "臺北+高雄", start, end: start + 2 * 3_600_000, title: "臺北, 高雄; 外出", description: "第一行\n第二行\\", stamp: start - 60_000 };
 
 it("writes UTC times across midnight and escapes text", () => {
   const file = calendarFile(event);
@@ -18,6 +18,13 @@ it("folds at 75 octets without splitting a character and unfolds to the original
     for (const line of folded.split("\r\n")) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
     expect(folded.replaceAll("\r\n ", "")).toBe(text);
   }
+});
+
+it("keeps one identity per outing: a later download updates it, another place never replaces it", () => {
+  const uid = (change: Partial<typeof event>) => /UID:(.*)\r\nDTSTAMP/.exec(calendarFile({ ...event, ...change }).replaceAll("\r\n ", ""))![1];
+  expect(uid({ stamp: start })).toBe(uid({}));
+  expect(uid({ key: "臺北+臺中" })).not.toBe(uid({}));
+  expect(uid({ end: event.end + 3_600_000 })).not.toBe(uid({}));
 });
 
 it("rejects an event that does not end after it starts", () => {
