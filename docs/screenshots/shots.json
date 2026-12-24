@@ -44,6 +44,10 @@
     {
       "file": "model-monitoring.png",
       "route": "/model"
+    },
+    {
+      "file": "map.png",
+      "route": "/map"
     }
   ]
 }

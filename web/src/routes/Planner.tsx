@@ -6,6 +6,7 @@ import { ChartFrame, Legend, MultiLine, type LegendItem, type Series } from "../
 import { DataTime, StaleNotice } from "../components/Freshness";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { EmptyState, Gate } from "../components/States";
+import { calendarFile } from "../lib/calendar";
 import { downloadText, toCsv } from "../lib/csv";
 import { formatHour, formatNumber, formatSpan, taiwanLocalIso, taiwanLocalTimestampMs } from "../lib/format";
 import { forecastStatus } from "../lib/forecastStatus";
@@ -103,6 +104,12 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
     }));
     downloadText("aqi-shared-windows.csv", toCsv(columns, rows), "text/csv;charset=utf-8");
   };
+
+  const downloadCalendar = (window: SharedWindow) => downloadText("aqi-window.ics", calendarFile({
+    start: window.rows[0]!.time, end: windowEnd(window), stamp: now,
+    title: `外出時段：${a.station}、${b.station}`,
+    description: `${rule}（AQI ${threshold}）。最高 P50 ${show(window.highest)}，最高 P90 ${show(window.upper)}。\n資料時間 ${data.latest}。預報會更新，出門前請再確認。`,
+  }), "text/calendar;charset=utf-8");
 
   const series: Series[] = [
     { key: "a50", label: `${a.station}（A）點預測 P50`, values: timeline.map((row) => row.a.p50), tone: 1 },
@@ -211,6 +218,7 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
               </span></dd>
             </div>
           </dl>
+          <button className="btn planner-calendar" type="button" onClick={() => downloadCalendar(first)}>加入行事曆（.ics）</button>
           <details className="card planner-hours">
             <summary>查看最早時段的逐時預測</summary>
             <ScrollRegion label="最早時段的逐時預測">

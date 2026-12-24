@@ -57,6 +57,11 @@
   font-size: var(--step--1);
 }
 
+.planner-calendar {
+  justify-self: start;
+  align-self: start;
+}
+
 .planner-first-readings {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr));
