@@ -98,13 +98,13 @@ def test_map_export_reports_missing_or_old_grids() -> None:
 
 def test_horizon_scores_match_hand_calculation() -> None:
     times = pd.date_range("2026-01-01", periods=4, freq="h")
-    observed = pd.DataFrame({"a": [90.0, 120.0, 80.0, 150.0]}, index=times)
+    observed = pd.DataFrame({"a": [90.0, 120.0, 100.0, 150.0]}, index=times)
     index = pd.MultiIndex.from_arrays([["a"] * 3, times[:3]], names=["station", "origin"])
     scores = horizon_scores(pd.Series([3.0, 4.0, 12.0], index=index), observed, 1)
     assert scores["rmse"] == pytest.approx((169 / 3) ** 0.5)
-    # Targets are 120, 80 and 150; only the first and last exceed 100.
+    # Targets are 120, 100 and 150; exactly 100 is not above 100.
     assert scores["high_count"] == 2
     assert scores["high_mae"] == pytest.approx(7.5)
-    assert scores["high_persistence_mae"] == pytest.approx((30 + 70) / 2)
+    assert scores["high_persistence_mae"] == pytest.approx((30 + 50) / 2)
     calm = horizon_scores(pd.Series([1.0], index=index[1:2]), observed, 1)
     assert calm["high_count"] == 0 and calm["high_mae"] is None
