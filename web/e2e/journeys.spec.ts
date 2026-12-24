@@ -181,10 +181,10 @@ test.describe("F6 模型監控", () => {
 test.describe("F7 資料可信度", () => {
   test("every file passes in-browser SHA-256 verification against the manifest", async ({ page }) => {
     await openRoute(page, "/data");
-    await expect(page.getByTestId("integrity-summary")).toHaveText("6/6");
+    await expect(page.getByTestId("integrity-summary")).toHaveText("7/7");
     const manifest = await fetchJson<{ files: Record<string, string> }>(page, "manifest.json");
     const rows = page.getByTestId("integrity-table").locator("tbody tr");
-    await expect(rows).toHaveCount(6);
+    await expect(rows).toHaveCount(7);
     for (const [file, hash] of Object.entries(manifest.files)) {
       await expect(rows.filter({ hasText: file })).toContainText(hash);
       await expect(rows.filter({ hasText: file })).toContainText("相符");

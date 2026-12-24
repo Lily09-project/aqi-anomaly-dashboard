@@ -76,6 +76,36 @@ function SkillColumns({ horizons }: { horizons: HorizonMetrics[] }) {
   );
 }
 
+const HIGH_HORIZONS = [1, 6, 12, 24];
+/** Fewer cases than this say little about how the forecast behaves in a pollution episode. */
+const MIN_HIGH_CASES = 30;
+
+/** Accuracy when it matters most: test hours whose actual AQI passed the sensitive-group threshold. */
+function HighAqi({ horizons }: { horizons: HorizonMetrics[] }) {
+  const rows = horizons.filter((h) => HIGH_HORIZONS.includes(h.h));
+  const threshold = rows[0]?.high_aqi.threshold;
+  if (threshold === undefined) return null;
+  const most = Math.max(...rows.map((h) => h.high_aqi.count));
+  return (
+    <section className="high-aqi" aria-labelledby="high-aqi-title" data-testid="high-aqi">
+      <h3 id="high-aqi-title">空氣差的時候準不準（實際 AQI 超過 {threshold}）</h3>
+      {most === 0 ? <p className="muted">測試期沒有超過 {threshold} 的小時，無法評估。</p> : (
+        <>
+          <ScrollRegion label="高 AQI 時段誤差">
+            <table>
+              <thead><tr><th scope="col">時距</th><th scope="col">筆數</th><th scope="col">本模型 MAE</th><th scope="col">維持現狀 MAE</th><th scope="col">全部時段 MAE</th></tr></thead>
+              <tbody>{rows.map((h) => (
+                <tr key={h.h}><th scope="row">{h.h} 小時</th><td className="num">{h.high_aqi.count}</td><td className="num">{formatNumber(h.high_aqi.mae, 2)}</td><td className="num">{formatNumber(h.high_aqi.persistence_mae, 2)}</td><td className="num">{h.mae.toFixed(2)}</td></tr>
+              ))}</tbody>
+            </table>
+          </ScrollRegion>
+          <p className="small muted">{most < MIN_HIGH_CASES ? `最多只有 ${most} 筆，樣本太少，僅供參考。` : "同一次污染的相鄰小時彼此相關，獨立樣本比筆數少。"}比較對象是 CAMS 模型估算值，不是測站實測。</p>
+        </>
+      )}
+    </section>
+  );
+}
+
 function ModelView({ model }: { model: Model }) {
   const horizons = model.horizons;
   const [diagnosticHours, setDiagnosticHours] = useState(horizons[0]?.h ?? 1);
@@ -221,6 +251,7 @@ function ModelView({ model }: { model: Model }) {
                       </th>
                     ))}
                     <th scope="col">相對維持現狀</th>
+                    <th scope="col">RMSE</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -232,6 +263,7 @@ function ModelView({ model }: { model: Model }) {
                       <td className="num">{h.climatology_mae.toFixed(2)}</td>
                       <td className="num">{h.mae_without_upstream.toFixed(2)}</td>
                       <td className="num">{formatSigned(skill(h.mae, h.persistence_mae) * 100, 1)}%</td>
+                      <td className="num">{h.rmse.toFixed(2)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -240,6 +272,7 @@ function ModelView({ model }: { model: Model }) {
           >
             <SkillColumns horizons={horizons} />
           </ChartFrame>
+          <HighAqi horizons={horizons} />
           <details className="more-chart">
             <summary>看四種預報的誤差折線（MAE）</summary>
             <ChartFrame

@@ -1,0 +1,36 @@
+{
+  "operations": [
+    100,
+    500,
+    1000
+  ],
+  "routes": [
+    {
+      "path": "/"
+    },
+    {
+      "path": "/station/前金測站"
+    },
+    {
+      "path": "/propagation"
+    },
+    {
+      "path": "/anomalies"
+    },
+    {
+      "path": "/map"
+    },
+    {
+      "path": "/whatif"
+    },
+    {
+      "path": "/model"
+    },
+    {
+      "path": "/planner"
+    },
+    {
+      "path": "/data"
+    }
+  ]
+}

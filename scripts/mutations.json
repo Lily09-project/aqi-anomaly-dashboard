@@ -1,0 +1,32 @@
+[
+  {
+    "file": "web/src/lib/airMap.ts",
+    "find": "return a == null || b == null ? null : b - a;",
+    "replace": "return a == null || b == null ? null : a - b;",
+    "test": "src/lib/airMap.test.ts"
+  },
+  {
+    "file": "web/src/lib/airMap.ts",
+    "find": "value <= upper",
+    "replace": "value < upper",
+    "test": "src/lib/airMap.test.ts"
+  },
+  {
+    "file": "src/analytics/evaluation.py",
+    "find": "(actual > high)",
+    "replace": "(actual >= high)",
+    "test": "tests/test_map_grid.py"
+  },
+  {
+    "file": "src/analytics/evaluation.py",
+    "find": "math.sqrt(float((values**2).mean()))",
+    "replace": "float(values.mean())",
+    "test": "tests/test_map_grid.py"
+  },
+  {
+    "file": "src/analytics/aqi_scale.py",
+    "find": "return max(valid) if valid",
+    "replace": "return min(valid) if valid",
+    "test": "tests/test_analytics_core.py"
+  }
+]

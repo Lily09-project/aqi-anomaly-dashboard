@@ -1,3 +1,6 @@
+# 2026-12-24 分析功能與驗證模式
+
+新增 CAMS 網格地圖（四種圖層、時間軸、兩地比較）、高 AQI 時段的預報誤差。`verify.bat` 新增十種單項模式，見[測試指引](docs/TESTING.md)。
 
 
 <!-- acceptance-review -->

@@ -19,10 +19,11 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.analytics import aqi_scale, attribution, drift, forecast, planner, propagation, whatif
+from src.analytics import aqi_scale, attribution, drift, evaluation, forecast, planner, propagation, whatif
 from src.analytics.panel import build_panels
 from src.display_names import to_chinese_location_name
-from src.station_registry import get_station_location
+from src.fetch_map_grid import CELL_CENTRES, CELL_DEGREES, FUTURE_HOURS, LAYERS, PAST_HOURS, cell_of, grid_path
+from src.station_registry import get_station_location, load_station_registry
 from src.utils import load_config, project_path, resolve_path
 
 SCHEMA_VERSION = "2.0"
@@ -142,6 +143,53 @@ def build_overview(panels: dict[str, pd.DataFrame], meta: dict[str, dict[str, An
     }
 
 
+def _cell_counties() -> dict[tuple[float, float], list[str]]:
+    """Counties whose seat lies in each CAMS cell."""
+    counties: dict[tuple[float, float], list[str]] = {}
+    for county, location in load_station_registry()["counties"].items():
+        counties.setdefault(cell_of(location["latitude"], location["longitude"]), []).append(county)
+    return counties
+
+
+def _nearest_county(latitude: float, longitude: float) -> str:
+    """County whose seat is closest; a naming aid, not the county the cell belongs to."""
+    seats = load_station_registry()["counties"]
+    scale = math.cos(math.radians(latitude))
+    return min(sorted(seats), key=lambda c: (seats[c]["latitude"] - latitude) ** 2 + ((seats[c]["longitude"] - longitude) * scale) ** 2)
+
+
+def _sample_grid(panels: dict[str, pd.DataFrame], meta: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Fixture grid: every cell copies its nearest synthetic station, so the map can be tested offline."""
+    window = {name: panels[name].iloc[-(PAST_HOURS + FUTURE_HOURS + 1):] for name, _ in LAYERS}
+    index = window["aqi"].index
+    cells = []
+    for lat, lon in CELL_CENTRES:
+        nearest = min(sorted(meta), key=lambda s: (meta[s]["latitude"] - lat) ** 2 + (meta[s]["longitude"] - lon) ** 2)
+        cells.append({"latitude": lat, "longitude": lon, "layers": {name: [_num(v) for v in window[name][nearest]] for name, _ in LAYERS}})
+    return {"now": _iso(index[PAST_HOURS]), "times": [_iso(t) for t in index], "cells": cells}
+
+
+def build_map(grid: dict[str, Any] | None, latest: pd.Timestamp, ozone_unit: str, simulated: bool) -> dict[str, Any]:
+    """Map payload; a missing grid, or one fetched for another run, is reported as unavailable."""
+    if latest.tzinfo is not None:  # API panels carry their zone; the grid is stored in naive Taiwan time
+        latest = latest.tz_convert("Asia/Taipei").tz_localize(None)
+    if grid is not None and not simulated and abs(pd.Timestamp(grid["now"]) - latest) > pd.Timedelta(hours=48):
+        grid = None
+    counties = _cell_counties()
+    return {
+        "status": "unavailable" if grid is None else "sample" if simulated else "ok",
+        "cell_degrees": CELL_DEGREES,
+        "now": grid["now"] if grid else None,
+        "times": grid["times"] if grid else [],
+        "units": {"aqi": "", "pm25": "μg/m³", "pm10": "μg/m³", "o3": ozone_unit},
+        "cells": [
+            {**cell, "counties": counties.get((cell["latitude"], cell["longitude"]), []),
+             "near": _nearest_county(cell["latitude"], cell["longitude"])}
+            for cell in (grid["cells"] if grid else [])
+        ],
+    }
+
+
 def build_propagation(panels: dict[str, pd.DataFrame], truth_lags: dict[str, int] | None) -> tuple[dict[str, Any], dict[str, str]]:
     links, matrix = propagation.lead_lag_links(panels.get("pm25_observed", panels["pm25"]))
     upstream = propagation.nearest_upstream(links)
@@ -238,9 +286,17 @@ def build_model(base: forecast.ForecastResult, enhanced: forecast.ForecastResult
         downstream_cases = e.test_errors.index.get_level_values("station").isin(downstream)
         downstream_base = baseline_errors[downstream_cases].groupby(level="station").mean()
         downstream_enhanced = e.test_errors[downstream_cases].groupby(level="station").mean()
+        scores = evaluation.horizon_scores(e.test_errors, panels.get("aqi_observed", panels["aqi"]), e.horizon)
         horizons.append(
             {
                 "h": e.horizon,
+                "rmse": _num(scores["rmse"], 2),
+                "high_aqi": {
+                    "threshold": evaluation.HIGH_AQI,
+                    "count": scores["high_count"],
+                    "mae": _num(scores["high_mae"], 2),
+                    "persistence_mae": _num(scores["high_persistence_mae"], 2),
+                },
                 "coverage": _num(e.test_coverage, 3),
                 "mae": _num(e.test_mae, 2),
                 "mae_without_upstream": _num(baseline_errors.mean(), 2),
@@ -385,7 +441,10 @@ def export(out_dir: Path, cleaned_path: Path | None = None) -> dict[str, str]:
         for link in propagation_payload["links"]:
             link.update(propagation.wind_alignment(cleaned, meta, link))
 
+    raw_grid = grid_path(config)
+    grid = _sample_grid(panels, meta) if simulated else json.loads(raw_grid.read_text(encoding="utf-8")) if raw_grid.is_file() else None
     files = {
+        "map.json": build_map(grid, panels["aqi"].index[-1], str(provenance_payload["ozone_unit"]), bool(simulated)),
         "overview.json": build_overview(panels, meta, enhanced.forecasts),
         "propagation.json": propagation_payload,
         "anomalies.json": build_anomalies(panels, regional_window, truth),

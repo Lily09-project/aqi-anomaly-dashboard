@@ -7,6 +7,7 @@ export const PAGE_ICON: Record<Route["name"], IconName> = {
   station: "gauge",
   propagation: "wind",
   anomalies: "activity",
+  map: "map",
   whatif: "sliders",
   model: "shield",
   planner: "route",

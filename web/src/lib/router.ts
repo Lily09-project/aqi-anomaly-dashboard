@@ -1,5 +1,6 @@
 /** Hash routes keep every view shareable on a static host. */
 import { taiwanLocalTimestampMs } from "./format";
+import type { MapLayer } from "./types";
 export type Sensitivity = "sensitive" | "general";
 
 export type Route =
@@ -8,12 +9,14 @@ export type Route =
   | { name: "planner"; a?: string; b?: string; hours?: number; threshold?: number; conservative?: boolean; from?: string; until?: string }
   | { name: "propagation"; frame?: number }
   | { name: "anomalies"; id?: string; station?: string; kind?: "local" | "regional" }
+  | { name: "map"; layer?: MapLayer; time?: string; cells?: string[] }
   | { name: "whatif" }
   | { name: "model" }
   | { name: "data" }
   | { name: "not-found"; path: string };
 
 const MAX_HOURS = 12;
+export const MAX_MAP_CELLS = 4;
 
 function localDateTime(value: string | null): string | undefined {
   return value && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) && taiwanLocalTimestampMs(value) !== null ? value : undefined;
@@ -77,6 +80,16 @@ export function parseRoute(hash: string): Route {
         kind: kind === "local" || kind === "regional" ? kind : undefined,
       };
     }
+    case "map": {
+      const layer = params.get("layer");
+      const cells = [...new Set((params.get("cells") ?? "").split("_").filter((id) => /^\d{2}\.\d,\d{3}\.\d$/.test(id)))].slice(0, MAX_MAP_CELLS);
+      return {
+        name: "map",
+        layer: layer === "pm25" || layer === "pm10" || layer === "o3" ? layer : undefined,
+        time: localDateTime(params.get("time")),
+        cells: cells.length ? cells : undefined,
+      };
+    }
     case "whatif":
       return { name: "whatif" };
     case "model":
@@ -89,7 +102,7 @@ export function parseRoute(hash: string): Route {
 }
 
 /** Data files a route renders, so they can be requested while its code chunk is still loading. */
-export function routeDatasets(route: Route): ("overview.json" | "propagation.json" | "anomalies.json" | "whatif.json" | "model.json")[] {
+export function routeDatasets(route: Route): ("overview.json" | "propagation.json" | "anomalies.json" | "whatif.json" | "model.json" | "map.json")[] {
   switch (route.name) {
     case "home":
       return ["overview.json", "propagation.json"];
@@ -101,6 +114,8 @@ export function routeDatasets(route: Route): ("overview.json" | "propagation.jso
       return ["overview.json", "propagation.json"];
     case "anomalies":
       return ["anomalies.json"];
+    case "map":
+      return ["map.json", "overview.json", "anomalies.json"];
     case "whatif":
       return ["whatif.json", "overview.json"];
     case "model":
@@ -130,6 +145,8 @@ export function routeToHash(route: Route): string {
       return `#/propagation${query({ frame: route.frame })}`;
     case "anomalies":
       return `#/anomalies${query({ id: route.id, station: route.station, kind: route.kind })}`;
+    case "map":
+      return `#/map${query({ layer: route.layer, time: route.time, cells: route.cells?.join("_") })}`;
     case "whatif":
       return "#/whatif";
     case "model":
