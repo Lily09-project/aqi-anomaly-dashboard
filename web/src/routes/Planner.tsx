@@ -11,7 +11,7 @@ import { formatHour, formatNumber, formatSpan, taiwanLocalIso, taiwanLocalTimest
 import { forecastStatus } from "../lib/forecastStatus";
 import { futureForecast } from "../lib/air";
 import type { Route } from "../lib/router";
-import { sharedHours, sharedWindows, windowEnd, windowRuns, type SharedWindow } from "../lib/sharedWindows";
+import { rankWindows, sharedHours, sharedWindows, windowEnd, windowRuns, type SharedWindow } from "../lib/sharedWindows";
 import type { Overview, Provenance } from "../lib/types";
 import "./Planner.css";
 
@@ -55,6 +55,7 @@ function DateTimeField({ value, onCommit }: { value: string | undefined; onCommi
 function PlannerView({ data, provenance, route }: { data: Overview; provenance: Provenance; route: PlannerRoute }) {
   const [, navigate] = useRoute();
   const now = useNow();
+  const [ranked, setRanked] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const a = data.stations.find((station) => station.station === route.a) ?? data.stations[0];
   const b = data.stations.find((station) => station.station === route.b) ?? data.stations.find((station) => station !== a) ?? a;
@@ -86,12 +87,13 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
   const hasForecast = candidates.length > 0;
   const runs = windowRuns(timeline, windows);
   const coveredHours = runs.reduce((sum, [start, end]) => sum + end - start + 1, 0);
-  const listed = showAll ? windows : windows.slice(0, SHOWN_WINDOWS);
+  const ordered = ranked ? rankWindows(windows, route.conservative) : windows;
+  const listed = showAll ? ordered : ordered.slice(0, SHOWN_WINDOWS);
   const options = data.stations.map(({ station }) => <option key={station}>{station}</option>);
 
   const download = () => {
     const columns = ["start_utc", "end_utc", "location_a", "location_b", "threshold", "rule", "highest_p50", "highest_p90", "data_time_taipei", "source"];
-    const rows = windows.map((window) => ({
+    const rows = ordered.map((window) => ({
       start_utc: new Date(window.rows[0]!.time).toISOString(),
       // Exclusive end: the moment the window is over, as shown on the page.
       end_utc: new Date(windowEnd(window)).toISOString(),
@@ -293,6 +295,13 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
 
           {windows.length > 0 && (
             <div className="planner-windows">
+              <label className="field">時段與匯出順序
+                <select className="input" value={ranked ? "peak" : "time"} onChange={e => setRanked(e.target.value === "peak")}>
+                  <option value="time">最早出發優先</option>
+                  <option value="peak">兩地最高 {route.conservative ? "P90" : "P50"} 由低到高</option>
+                </select>
+              </label>
+              {ranked && listed[0] && <p role="status">最低峰值時段為 {spanOf(listed[0])}，兩地最高 {route.conservative ? "P90" : "P50"} 為 {show(route.conservative ? listed[0].upper : listed[0].highest)}。同值時優先列出較早的時段。</p>}
               <div className="planner-windows-head">
                 <h3>符合條件的時段（{windows.length}）</h3>
                 <button className="btn" type="button" onClick={download}>下載共同時段 CSV</button>
