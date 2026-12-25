@@ -206,11 +206,11 @@ run_project.bat --validate
 
 | 層 | 指令 | 內容 |
 | --- | --- | --- |
-| Python | `python -m pytest` | 138 項：分析邏輯、時間邊界、API 驗證與重試、匯出、發布檢查、工作流程設定；分析與匯出覆蓋率須 ≥ 90% |
-| 單元測試 | `cd web && npm run coverage` | 79 項：路由、資料驗證、圖表版面、焦點管理等；覆蓋率門檻 85%（分支 75%） |
+| Python | `python -m pytest` | 179 項：分析邏輯、時間邊界、API 驗證與重試、匯出、發布檢查、工作流程設定；分析與匯出覆蓋率須 ≥ 90% |
+| 單元測試 | `cd web && npm run coverage` | 98 項：路由、資料驗證、圖表版面、焦點管理等；覆蓋率門檻 85%（分支 75%） |
 | 型別與風格 | `npm run typecheck && npm run lint` | TypeScript 嚴格檢查、ESLint |
 | 體積預算 | `npm run build && npm run size` | 首屏 JS ≤ 200 KB gzip、首屏資料 ≤ 800 KB |
-| E2E | `npm run e2e`（需先 build） | 46 個情境 × 4 種裝置（桌面淺色、桌面深色、平板、手機）＝ 184 項：使用流程、版面、效能、CSP、axe 無障礙 |
+| E2E | `npm run e2e`（需先 build） | 64 個情境 × 4 種裝置（桌面淺色、桌面深色、平板、手機）＝ 256 項：使用流程、版面、效能、CSP、axe 無障礙 |
 
 測試項數為撰寫時的數字，會隨功能增減。
 
