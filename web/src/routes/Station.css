@@ -149,7 +149,7 @@
 .station-hourly {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(5.75rem, 1fr);
+  grid-auto-columns: minmax(6.5rem, 1fr);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -167,7 +167,21 @@
   border-left: 1px solid var(--line);
 }
 
+/* The level goes under the number: the longest one is wider than a column. */
+.station-hourly .aqi-chip {
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+}
+
+.station-hourly .aqi-chip small {
+  flex-basis: 100%;
+  line-height: 1.35;
+}
+
 .station-hourly time {
+  white-space: nowrap;
   font-size: var(--step--1);
   font-variant-numeric: tabular-nums;
 }

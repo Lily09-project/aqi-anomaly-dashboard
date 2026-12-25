@@ -214,7 +214,7 @@
 /* Measured in rem against the list itself, so enlarged text drops columns instead of overflowing. */
 @container places (max-width: 53rem) {
   .station-card {
-    grid-template-columns: 6rem 6.5rem minmax(0, 1fr) 6.5rem;
+    grid-template-columns: 6rem 7.5rem minmax(0, 1fr) 6.5rem;
   }
 
   .place-fact.is-extra,
