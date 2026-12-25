@@ -1,3 +1,4 @@
+import { taiwanLocalTimestampMs } from "./format";
 import type { AirMap, MapCell, MapLayer } from "./types";
 
 export const LAYERS: { key: MapLayer; label: string; digits: number }[] = [
@@ -51,6 +52,16 @@ export function rankCells(cells: readonly MapCell[], layer: MapLayer, frame: num
 export function change(cell: MapCell, layer: MapLayer, from: number, to: number): number | null {
   const a = cell.layers[layer][from], b = cell.layers[layer][to];
   return a == null || b == null ? null : b - a;
+}
+
+/** Every county with its cell, in reading order; two counties can share one cell. */
+export function countyCells(map: Pick<AirMap, "cells">): { name: string; cell: MapCell }[] {
+  return map.cells.flatMap((cell) => cell.counties.map((name) => ({ name, cell }))).sort((a, b) => a.name.localeCompare(b.name, "zh-Hant"));
+}
+
+/** The CAMS hours of one cell that have not started yet. */
+export function futureHours(map: Pick<AirMap, "times">, cell: MapCell, nowMs: number): { t: string; value: number | null }[] {
+  return map.times.flatMap((t, i) => ((taiwanLocalTimestampMs(t) ?? -Infinity) >= nowMs ? [{ t, value: cell.layers.aqi[i] ?? null }] : []));
 }
 
 export const nowFrame = (map: AirMap) => Math.max(0, map.now ? map.times.indexOf(map.now) : 0);

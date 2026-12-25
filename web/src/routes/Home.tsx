@@ -4,12 +4,13 @@ import { AqiChip, ScaleLegend } from "../components/Aqi";
 import { ChartFrame, ForecastBand, TaiwanMap } from "../components/charts";
 import { DataTime, StaleNotice } from "../components/Freshness";
 import { Icon } from "../components/Icon";
+import { MyCounty } from "../components/MyCounty";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { Gate } from "../components/States";
 import { categoryOf, futureForecast } from "../lib/air";
 import { forecastStatus } from "../lib/forecastStatus";
 import { useFavoriteStations } from "../lib/favoriteStations";
-import { formatClock, formatHour, formatNumber, formatSigned, taiwanLocalTimestampMs } from "../lib/format";
+import { formatClock, formatHour, formatNumber, formatSigned, whenPhrase } from "../lib/format";
 import { routeToHash } from "../lib/router";
 import type { Category, Overview, Propagation, Provenance, QuantileHour, Station } from "../lib/types";
 import "./Home.css";
@@ -36,16 +37,6 @@ const formatCoordinate = (value: number | null) => (value === null ? "—" : val
 
 /** Hour of day from a Taiwan-local timestamp ("2026-11-08T21:00…" → 21). */
 const hourOf = (iso: string) => Number(iso.slice(11, 13));
-
-/** "明天下午": the day relative to now in Taiwan, then the part of the day. */
-function whenPhrase(iso: string, nowMs: number): string {
-  const day = (ms: number) => Math.floor((ms + 8 * 3_600_000) / 86_400_000);
-  const ms = taiwanLocalTimestampMs(iso);
-  if (ms === null) return formatHour(iso);
-  const hour = hourOf(iso);
-  const part = hour < 5 ? "凌晨" : hour < 11 ? "早上" : hour < 13 ? "中午" : hour < 18 ? "下午" : "晚上";
-  return `${["今天", "明天"][day(ms) - day(nowMs)] ?? formatHour(iso).split(" ")[0]}${part}`;
-}
 
 interface Outlook {
   station: Station;
@@ -356,6 +347,8 @@ function Dashboard({ overview, propagation, provenance }: { overview: Overview; 
           </ul>
         </section>
       )}
+
+      <MyCounty categories={overview.categories} nowMs={nowMs} />
 
       <PlaceRows outlooks={outlooks} categories={overview.categories} isModel={isModel} next={next} />
 

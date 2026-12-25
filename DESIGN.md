@@ -34,6 +34,7 @@ This section replaces earlier notes on headers, chapter numbers, chips, place ca
 - One sky panel (`--sky`, 22px corners) per page holds the answer: the overview hero, the `page-answer` of an analysis page, the best window of a place. Page headers themselves have no background. No dark panels, ridgelines or glows.
 - The overview opens on the place with the highest forecast: a computed headline, one large figure and its 24-hour chart. If the current value is already above every forecast hour, the headline says that now is the highest.
 - Places are rows, not cards: value, one colour cell per remaining hour, peak, PM2.5, wind. The hourly figures sit in a closed disclosure below.
+- Your county sits between the hero and the places: one select, then a computed sentence, the value and the same hourly strip. It is open on the page background, not a card. It always names the model and the counties sharing the cell; after 24 hours it stops showing a forecast.
 - Navigation is a 216px rail with three groups (現在, 分析, 可信度). Tablets and phones keep one row of pages.
 - An AQI level is a 9px dot, the number and the level name. Filled AQI colours appear only where the area is the data (map cells, strips, the hourly board).
 - Corners: 10px controls, 18px cards, 22px sky panels. Toggles raise the chosen option on a white tile.
