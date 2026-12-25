@@ -102,6 +102,14 @@ def test_pages_retries_a_stalled_open_meteo_fetch_and_checks_live_data_digests()
     assert "for attempt in 1 2 3; do" in quality
 
 
+def test_pages_saves_every_published_forecast_before_building() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+    fetch, archive, backup, build = (workflow.index(text) for text in (
+        "python run_all.py --mode api --require-api", "run: python -m src.forecast_archive", "name: forecast-history", "npm run build"))
+    assert fetch < archive < backup < build
+    assert '"forecast-history.json") in files' in workflow
+
+
 def _workflow_files() -> list[Path]:
     return sorted((ROOT / ".github" / "workflows").glob("*.yml"))
 
