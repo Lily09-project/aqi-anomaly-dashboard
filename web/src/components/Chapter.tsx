@@ -3,11 +3,10 @@ import { Icon, type IconName } from "./Icon";
 
 /**
  * One section of an analysis page, read in a fixed order:
- * the numbered title, a one-sentence takeaway computed from the data,
+ * the title, a one-sentence takeaway computed from the data,
  * the chart or controls, then a "how to read" margin note.
  */
 export function Chapter({
-  no,
   title,
   takeaway,
   howTo,
@@ -17,7 +16,6 @@ export function Chapter({
   liveTakeaway = false,
   level = 2,
 }: {
-  no: string;
   title: string;
   /** One sentence, computed from the data shown below it. */
   takeaway?: ReactNode;
@@ -36,9 +34,6 @@ export function Chapter({
   return (
     <section className={["chapter", howTo ? "has-note" : "", className ?? ""].filter(Boolean).join(" ")} aria-labelledby={`${id}-title`} data-testid={testId}>
       <header className="chapter-head">
-        <span className="chapter-no" aria-hidden="true">
-          {no}
-        </span>
         <Heading id={`${id}-title`}>{title}</Heading>
         {takeaway && (
           <p className="chapter-takeaway" aria-live={liveTakeaway ? "polite" : undefined}>
@@ -61,7 +56,7 @@ export function Chapter({
 
 /**
  * Shared header for the analysis pages; `icon` repeats the page's navigation icon in the eyebrow.
- * With `answer`, the title is the page's question and a dark card beside it answers it from the data.
+ * With `answer`, the title is the page's question and a sky panel beside it answers it from the data.
  */
 export function PageHead({
   kicker,

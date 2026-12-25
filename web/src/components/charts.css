@@ -237,6 +237,23 @@
   stroke-linecap: round;
 }
 
+.forecast-band .peak-dot {
+  fill: var(--ink);
+  stroke: var(--bg-raised);
+  stroke-width: 2.5;
+}
+
+.forecast-band .peak-label {
+  fill: var(--ink);
+  font-size: 14px;
+  font-weight: var(--weight-bold);
+}
+
+/* On a sky panel the plot area needs no second tint. */
+.hero .forecast-zone {
+  fill: none;
+}
+
 .chart .best-window {
   fill: var(--good);
   fill-opacity: 0.1;

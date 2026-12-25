@@ -124,6 +124,9 @@ def update(previous: dict[str, Any] | None, new: dict[str, Any], observed: pd.Da
         for name in item["stations"]:
             wanted.setdefault(name, set()).update(origin + pd.Timedelta(hours=h) for h in range(1, HOURS + 1))
     later = {name: dict(values) for name, values in (previous["later_values"] if previous else {}).items()}
+    # Production readings carry the Taiwan offset; saved hours are Taiwan time without one.
+    if observed.index.tz is not None:
+        observed = observed.tz_convert("Asia/Taipei").tz_localize(None)
     for name in observed.columns.intersection(list(wanted)):
         series = observed[name].dropna()
         later.setdefault(name, {}).update({_iso(t): _num(v) for t, v in series[series.index.isin(wanted[name])].items()})

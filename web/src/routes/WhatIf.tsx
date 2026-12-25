@@ -179,7 +179,6 @@ function Simulator({ model, overview }: { model: WhatIf; overview: Overview }) {
 
       <div className="whatif-output">
         <Chapter
-          no="01"
           title="每個條件把預測推高或拉低多少"
           takeaway={
             strongestUp || strongestDown ? (
@@ -246,7 +245,6 @@ function Simulator({ model, overview }: { model: WhatIf; overview: Overview }) {
         </Chapter>
 
         <Chapter
-          no="02"
           title="敏感度掃描"
           takeaway={
             sweepInput && sweepLow !== undefined && sweepHigh !== undefined ? (

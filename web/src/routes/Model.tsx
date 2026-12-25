@@ -203,7 +203,6 @@ function ModelView({ model }: { model: Model }) {
       </section>
 
       <Chapter
-        no="01"
         title="誤差：有沒有贏過簡單基準"
         takeaway={
           <>
@@ -313,7 +312,6 @@ function ModelView({ model }: { model: Model }) {
       </Chapter>
 
       <Chapter
-        no="02"
         title="區間：80% 區間可不可靠"
         takeaway={
           meanStatus && minCoverage !== null && maxCoverage !== null ? (
@@ -416,7 +414,6 @@ function ModelView({ model }: { model: Model }) {
       </Chapter>
 
       <Chapter
-        no="03"
         title="上游特徵有沒有幫助"
         takeaway={
           avgShortGain === null ? (
@@ -480,7 +477,6 @@ function ModelView({ model }: { model: Model }) {
       </Chapter>
 
       <Chapter
-        no="04"
         title="分布漂移與模型輸入"
         takeaway={
           drifting.length ? (

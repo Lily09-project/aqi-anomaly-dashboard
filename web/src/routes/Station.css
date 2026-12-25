@@ -16,10 +16,6 @@
 
 .station-title .eyebrow {
   flex-basis: 100%;
-  box-shadow: none;
-  background: none;
-  border: none;
-  padding: 0;
 }
 
 .station-title .btn {
@@ -55,95 +51,36 @@
 
 .now-panel {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.6fr);
-  gap: 1px;
-  background: var(--line);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: var(--space-6);
+  align-items: center;
 }
 
 .now-panel > * {
   display: grid;
-  gap: var(--space-2);
-  align-content: start;
-  padding: var(--space-5);
-  background: var(--bg-raised);
+  gap: var(--space-3);
+  justify-items: start;
   min-width: 0;
 }
 
-.now-panel > .now-main {
-  justify-items: center;
-  align-content: center;
-  position: relative;
-  isolation: isolate;
-  background: radial-gradient(circle at 82% 22%, var(--bg-raised) 0 13px, color-mix(in srgb, var(--bg-raised) 55%, transparent) 14px, transparent 28%), var(--sky);
-  color: var(--ink);
-  text-align: center;
-  font-weight: var(--weight-bold);
-}
-
-.station-horizon {
-  position: absolute;
-  inset: auto 0 0;
-  width: 100%;
-  height: 58%;
-  fill: var(--accent);
-  z-index: -1;
-}
-
-.station-dial {
-  display: grid;
-  justify-items: center;
-  width: min(100%, 208px);
-  container-type: inline-size;
-}
-
-.station-dial .dial {
-  width: 100%;
-  grid-area: 1 / 1;
-}
-
-.station-dial .dial-track {
-  stroke: var(--bg-raised);
-}
-
-.station-dial .aqi-big {
-  grid-area: 1 / 1;
-  align-self: end;
-  font: 300 min(30cqi, 4rem)/1 var(--font-figure);
-  color: var(--ink);
-}
-
-.now-main-label {
-  font-size: var(--step--1);
-}
-
-.now-main-cat {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  background: var(--bg-raised);
-  border-radius: 2em;
-  padding: var(--space-1) var(--space-3);
-  font-size: var(--step--1);
-}
-
-.now-main-cat::before {
-  content: "";
-  width: .72em;
-  height: .72em;
-  flex: none;
-  background: var(--cat, var(--line));
-  border-radius: 50%;
-}
-
-.now-panel > .now-advice {
-  align-content: center;
-}
-
-.now-advice p {
+.now-panel :is(h2, p) {
   margin: 0;
+}
+
+.now-window {
+  padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+}
+
+.now-window h2 {
+  font-size: var(--step--1);
+  font-weight: var(--weight-regular);
+  color: var(--muted);
+}
+
+.now-window-answer .station-best-window {
+  display: block;
+  font-size: clamp(1.375rem, 1.1rem + 1vw, 1.75rem);
+  line-height: 1.4;
 }
 
 .station-environment dl {
@@ -181,11 +118,6 @@
 
   .now-panel {
     grid-template-columns: minmax(0, 1fr);
-    border-radius: var(--radius-m);
-  }
-
-  .now-panel > * {
-    padding: var(--space-4);
   }
 }
 
@@ -210,32 +142,16 @@
   margin: 0;
 }
 
-.station-forecast .station-best-window {
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-
 .planner .chart-frame {
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--bg-raised);
-}
-
-@media (max-width: 640px) {
-  .planner .chart-frame {
-    padding: var(--space-3);
-    border-radius: var(--radius-m);
-  }
+  padding: 0;
 }
 
 .station-hourly {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(6.5rem, max-content);
-  gap: var(--space-2);
+  grid-auto-columns: minmax(5.75rem, 1fr);
   margin: 0;
-  padding: var(--space-2);
+  padding: 0;
   list-style: none;
 }
 
@@ -244,10 +160,11 @@
   justify-items: center;
   align-content: start;
   gap: var(--space-1);
-  padding: var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--bg-raised);
+  padding: var(--space-3) var(--space-2);
+}
+
+.station-hourly li + li {
+  border-left: 1px solid var(--line);
 }
 
 .station-hourly time {
@@ -256,7 +173,7 @@
 }
 
 .station-hourly li[data-best="true"] {
-  border-color: var(--accent);
+  background: var(--bg-sunken);
 }
 
 .station-hour-note {

@@ -291,7 +291,7 @@
 
 .start-hours span {
   border-radius: 3px 3px 0 0;
-  background: #8aa89a;
+  background: color-mix(in srgb, var(--accent) 38%, var(--bg-raised));
 }
 
 .start-hours span[data-busy] {

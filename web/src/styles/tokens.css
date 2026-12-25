@@ -4,12 +4,12 @@
   --font-sans: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
   --font-figure: "Segoe UI Variable Display", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
-  --sky: linear-gradient(180deg, #8fc3ef 0%, #bcdaf3 34%, #e6eef0 64%, #f6e9c6 86%, #fff 100%);
+  --sky: linear-gradient(180deg, #c4dcf3 0%, #dfecf8 46%, #f3f7f8 78%, #fbf6e9 100%);
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   --bg: #f6f9fc;
   --bg-raised: #ffffff;
-  --bg-sunken: #f1f6fb;
+  --bg-sunken: #eaf1f7;
   --ink: #0c2340;
   --ink-soft: #22406a;
   --muted: #4f627a;
@@ -60,7 +60,7 @@
   --step-1: clamp(1.15rem, 1.08rem + 0.35vw, 1.35rem);
   --step-2: clamp(1.4rem, 1.25rem + 0.7vw, 1.85rem);
   --step-3: clamp(1.9rem, 1.4rem + 1.6vw, 3.25rem);
-  --content: 1180px;
+  --content: 1224px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --duration: 220ms;
 }
@@ -73,12 +73,12 @@
   --surface-tint: #f5f9fd;
   --land-top: #eaf3fc;
   --land-bottom: #d2e6f6;
-  --shadow-card: 0 1px 2px rgb(12 35 64 / 0.04), 0 8px 24px -16px rgb(12 35 64 / 0.18);
+  --shadow-card: 0 1px 2px rgb(12 35 64 / 0.03), 0 12px 32px -20px rgb(12 35 64 / 0.18);
 
   --space-8: 64px;
   --weight-regular: 400;
   --weight-bold: 700;
-  --rail: 248px;
+  --rail: 216px;
   --tabbar: 60px;
   --measure: 40em; /* CJK prose: about 40 full-width characters per line */
 }
@@ -87,11 +87,11 @@
    Mintlify (primary) and NerdWallet (section wash) analyses in awesome-design-md (MIT);
    the palette is unchanged: every colour entry below is an alias of a token above. */
 :root {
-  /* Radius scale: chips 4 · nav items 6 · controls 8 · cards 12 · panels 16 · pills. */
+  /* Radius scale: chips 4 · controls and nav items 10 · cards 18 · panels 22 · pills. */
   --radius-xs: 4px;
-  --radius-control: 8px;
-  --radius-card: var(--radius-m);
-  --radius-panel: var(--radius-l);
+  --radius-control: 10px;
+  --radius-card: 18px;
+  --radius-panel: 22px;
   --radius-pill: 999px;
 
   --leading-body: 1.7;
@@ -100,15 +100,13 @@
 
   /* Rhythm: bands on the overview, sections on analysis pages, padding inside cards. */
   --gap-band: var(--space-7);
-  --gap-section: var(--space-6);
+  --gap-section: var(--space-4);
   --pad-card: var(--space-5);
-  --pad-row: var(--space-3) var(--space-4);
+  --pad-row: 13px var(--space-3);
 
   /* Elevation restraint: cards are flat; only hovered links lift, and only slightly. */
   --elev-hover: var(--shadow);
 
   /* Section wash and icon tile (aliases of existing tints). */
   --wash: var(--bg-sunken);
-  --tile: var(--accent-soft);
-  --tile-ink: var(--accent);
 }

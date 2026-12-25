@@ -46,7 +46,7 @@ function EventCalendar({ events, range }: { events: AnomalyEvent[]; range: { sta
   const ticks: number[] = [];
   for (const d of days) {
     const date = new Date(d * DAY_MS).getUTCDate();
-    if ((d === first || date === 1 || date === 15) && (ticks.length === 0 || d - ticks.at(-1)! >= 6)) ticks.push(d);
+    if ((d === first || date === 1 || date === 15) && (ticks.length === 0 || d - ticks.at(-1)! >= 10)) ticks.push(d);
   }
   return (
     <div className="calendar" style={{ ["--days" as string]: days.length }}>
@@ -157,7 +157,6 @@ function EventDetail({ event, all, filter, windowHours }: { event: AnomalyEvent;
 
       <Chapter
         level={3}
-        no="A"
         title="哪些因子一起偏離"
         takeaway={
           top ? (
@@ -199,7 +198,7 @@ function EventDetail({ event, all, filter, windowHours }: { event: AnomalyEvent;
         </p>
       </Chapter>
 
-      <Chapter level={3} no="B" title="事件前後的 PM2.5" takeaway={peakVersusBaseline(event)}>
+      <Chapter level={3} title="事件前後的 PM2.5" takeaway={peakVersusBaseline(event)}>
         <ChartFrame
           title="事件前後的 PM2.5（µg/m³）"
           summary={`紅色區塊是偵測到的事件期間；來源數值高於同時段典型值。`}
@@ -231,7 +230,6 @@ function EventDetail({ event, all, filter, windowHours }: { event: AnomalyEvent;
 
       <Chapter
         level={3}
-        no="C"
         title="歷史上最相似的事件"
         takeaway={
           closest && event.similar[0] ? (
@@ -367,7 +365,6 @@ function AnomaliesView({ data, provenance, id, station: requestedStation, kind }
 
       {data.events.length > 0 && (
         <Chapter
-          no="01"
           title="哪幾天、幾點開始"
           takeaway={
             startWindow.count * 2 >= data.events.length ? (
@@ -455,7 +452,6 @@ function AnomaliesView({ data, provenance, id, station: requestedStation, kind }
       )}
 
       <Chapter
-        no="02"
         title="事件總覽"
         takeaway={
           data.events.length > 0 && highest ? (

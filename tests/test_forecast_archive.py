@@ -69,6 +69,15 @@ def test_later_values_are_added_only_for_forecast_hours(archive: dict) -> None:
     assert result["later_values"]["甲"] == {f"2026-12-24T{h:02d}:00": 60.0 for h in range(6, 12)}
 
 
+@pytest.mark.parametrize("zone", ["+08:00", "UTC"])
+def test_later_values_match_whatever_zone_the_source_uses(archive: dict, zone: str) -> None:
+    """Production readings are indexed with an offset; they once matched no saved hour at all."""
+    observed = _observed("2026-12-24T11:00")
+    observed.index = observed.index.tz_localize("+08:00").tz_convert(zone)
+    result = fa.update(archive, _new("2026-12-24T11:00"), observed, SOURCE)
+    assert result["later_values"]["甲"] == {f"2026-12-24T{h:02d}:00": 60.0 for h in range(6, 12)}
+
+
 def test_a_saved_forecast_never_changes(archive: dict) -> None:
     before = copy.deepcopy(archive)
     result = fa.update(archive, _new("2026-12-24T05:00", base=99), _observed("2026-12-24T05:00"), SOURCE)

@@ -163,16 +163,20 @@ test.describe("review regressions", () => {
     await expect(page.locator(".home-favorites")).toHaveCount(0);
   });
 
-  test("the overview leads with the question, one highlighted place, a card per place and the hourly board", async ({ page }) => {
+  test("the overview leads with one highlighted place and its chart, a row per place and the hourly board", async ({ page }) => {
     const overview = await fetchJson<Overview>(page, "overview.json");
     await openRoute(page, "/");
-    await expect(page.locator(".hero h1")).toHaveText("接下來 24 小時，哪裡的空氣要留意？");
-    await expect(page.locator(".hero-focus h2")).toHaveCount(1);
-    await expect(page.locator(".hero-focus .btn-primary")).toHaveAttribute("href", /^#\/station\//);
+    await expect(page.locator(".hero h1")).toHaveCount(1);
+    await expect(page.locator(".hero h1")).toHaveText(/^.+的 AQI，(現在最高|在這份快照中最高|.+(凌晨|早上|中午|下午|晚上)最高)$/);
+    await expect(page.locator(".hero .btn-primary")).toHaveAttribute("href", /^#\/station\//);
     await expect(page.locator(".places .station-card")).toHaveCount(overview.stations.length);
     // Every coloured cell also carries its category, so colour is never the only cue in the data table.
     const cells = page.locator(".board .board-cell[data-category]");
     if (await cells.count()) await expect(page.locator(".board .board-cell.is-peak")).toHaveCount(overview.stations.length);
+    await page.locator("details.outlook > summary").click();
+    await expect(page.getByTestId("outlook-takeaway")).toBeVisible();
+    await expect(page.locator(".outlook figure.chart-frame")).toBeVisible();
+    await expectAccessible(page);
     const width = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(width).toBeLessThanOrEqual(0);
   });

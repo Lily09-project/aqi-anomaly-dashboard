@@ -86,7 +86,6 @@ function Trust({ provenance, anomalies, propagation }: { provenance: Provenance;
       </section>
 
       <Chapter
-        no="01"
         title="完整性檢查"
         takeaway={
           pending > 0 ? (
@@ -142,7 +141,7 @@ function Trust({ provenance, anomalies, propagation }: { provenance: Provenance;
       </Chapter>
 
       {provenance.is_simulated && (
-        <Chapter no="02" title="已知答案與驗證結果">
+        <Chapter title="已知答案與驗證結果">
           <div className="card">
           <p>
             合成資料刻意放進兩種可驗證的結構，分析方法事先不知道答案；答案只用來評分。注入事件清單在 <code>{provenance.injected_events_file ?? "—"}</code>。
@@ -196,7 +195,7 @@ function Trust({ provenance, anomalies, propagation }: { provenance: Provenance;
         </Chapter>
       )}
 
-      <Chapter no={provenance.is_simulated ? "03" : "02"} title="方法與限制" className="method">
+      <Chapter title="方法與限制" className="method">
         <div className="card method-card">
         <h3>AQI 標準</h3>
         <p>{provenance.is_model_estimate ? "採用 API 提供的美國 EPA AQI 與 PM2.5、PM10、臭氧模型濃度；臭氧單位為 " + (provenance.ozone_unit ?? "μg/m³") + "。數值與環境部測站公告不可直接視為相同。" : "依環境部 PM2.5、PM10、臭氧分段濃度換算子指標並取最大值；以逐時濃度代替官方移動平均，數值可能與公告不同。"}</p>
@@ -217,7 +216,7 @@ function Trust({ provenance, anomalies, propagation }: { provenance: Provenance;
         </div>
       </Chapter>
 
-      <Chapter no={provenance.is_simulated ? "04" : "03"} title="資料來源與重現方式">
+      <Chapter title="資料來源與重現方式">
         <div className="card">
         <ul className="sources">
           {provenance.sources.map((s) => (
