@@ -247,6 +247,8 @@ jobs:
           print(f"Verified {source['row_count']} source rows from {source['provider']}")
           PY
 
+      - name: Add the real forecast to the live archive without publishing it
+        run: python -m src.forecast_archive
       - name: Install locked web dependencies for live-data acceptance
         working-directory: web
         run: npm ci --no-audit --no-fund
