@@ -117,3 +117,13 @@ export function taiwanLocalIso(ms: number): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}T${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
 }
+
+/** "明天下午": the day relative to now in Taiwan, then the part of the day. */
+export function whenPhrase(iso: string, nowMs: number): string {
+  const day = (ms: number) => Math.floor((ms + 8 * 3_600_000) / 86_400_000);
+  const ms = taiwanLocalTimestampMs(iso);
+  if (ms === null) return formatHour(iso);
+  const hour = Number(iso.slice(11, 13));
+  const part = hour < 5 ? "凌晨" : hour < 11 ? "早上" : hour < 13 ? "中午" : hour < 18 ? "下午" : "晚上";
+  return `${["今天", "明天"][day(ms) - day(nowMs)] ?? formatHour(iso).split(" ")[0]}${part}`;
+}

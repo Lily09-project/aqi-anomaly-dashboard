@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellName, change, clampView, concentrationSteps, HOME_VIEW, inFrame, MAX_ZOOM, nowFrame, rankCells, stepOf, zoomAt } from "./airMap";
+import { cellName, change, clampView, concentrationSteps, countyCells, futureHours, HOME_VIEW, inFrame, MAX_ZOOM, nowFrame, rankCells, stepOf, zoomAt } from "./airMap";
 import type { MapCell } from "./types";
 
 const cell = (latitude: number, longitude: number, aqi: (number | null)[], counties: string[] = []): MapCell => ({
@@ -54,5 +54,24 @@ describe("air map helpers", () => {
     expect(zoomAt(zoomed, 0.01, 0.5, 0.5, 400, 600)).toEqual(HOME_VIEW);
     expect(zoomAt(HOME_VIEW, 99, 0.5, 0.5, 400, 600).k).toBe(MAX_ZOOM);
     expect(clampView({ k: 2, x: 999, y: -5 }, 400, 600)).toEqual({ k: 2, x: 200, y: 0 });
+  });
+});
+
+describe("one county", () => {
+  const shared = cell(24.4, 120.8, [50, 60, 40, null], ["臺中市", "苗栗縣"]);
+  const map = { cells: [cell(24, 121.6, [40], ["花蓮縣"]), shared, cell(23.2, 120, [80])], times: ["2026-12-25T10:00", "2026-12-25T11:00", "2026-12-25T12:00", "2026-12-25T13:00"] };
+
+  it("lists each county once with its own cell, and leaves out cells without a county seat", () => {
+    const list = countyCells(map);
+    expect(list.map((c) => c.name).sort()).toEqual(["花蓮縣", "臺中市", "苗栗縣"].sort());
+    expect(list.filter((c) => c.cell === shared).map((c) => c.name).sort()).toEqual(["臺中市", "苗栗縣"].sort());
+  });
+
+  it("keeps only hours that have not started, and keeps a missing hour missing", () => {
+    const at = Date.parse("2026-12-25T10:30:00+08:00");
+    expect(futureHours(map, shared, at)).toEqual([
+      { t: "2026-12-25T11:00", value: 60 }, { t: "2026-12-25T12:00", value: 40 }, { t: "2026-12-25T13:00", value: null },
+    ]);
+    expect(futureHours(map, shared, Date.parse("2026-12-26T00:00:00+08:00"))).toEqual([]);
   });
 });

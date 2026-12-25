@@ -1,0 +1,60 @@
+.my-county {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+/* A returning visitor's row arrives with the map file; hold its space so the page does not jump. */
+.my-county.is-loading {
+  min-height: 13rem;
+}
+
+.my-county :is(h2, p) {
+  margin: 0;
+}
+
+.my-county-head,
+.my-county-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.my-county-head {
+  justify-content: space-between;
+}
+
+.my-county-pick {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.my-county-pick .input {
+  width: auto;
+  min-width: 9rem;
+}
+
+.county-answer {
+  font-size: 1.1875rem;
+  font-weight: var(--weight-bold);
+}
+
+.county-row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  gap: var(--space-3) var(--space-5);
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .county-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .county-row > :nth-child(2):not(.btn) {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+}

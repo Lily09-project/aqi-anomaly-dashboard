@@ -8,7 +8,7 @@ import { PAGE_ICON } from "../components/pageIcons";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { EmptyState, Gate } from "../components/States";
 import { categoryOf } from "../lib/air";
-import { cellId, cellName, change, concentrationSteps, inFrame, LAYERS, nowFrame, rankCells, stepOf } from "../lib/airMap";
+import { cellId, cellName, change, concentrationSteps, countyCells, inFrame, LAYERS, nowFrame, rankCells, stepOf } from "../lib/airMap";
 import { downloadText, toCsv } from "../lib/csv";
 import { formatAge, formatHour, formatNumber, formatSigned, hoursSince } from "../lib/format";
 import { MAX_MAP_CELLS, type Route } from "../lib/router";
@@ -76,7 +76,7 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
   const later = map.cells.map((cell) => ({ cell, delta: change(cell, "aqi", now, last) })).filter((r): r is { cell: MapCell; delta: number } => r.delta !== null)
     .sort((a, b) => b.delta - a.delta)[0];
   const remote = map.cells.filter((cell) => !inFrame(cell));
-  const counties = map.cells.flatMap((cell) => cell.counties.map((name) => ({ name, id: cellId(cell) }))).sort((a, b) => a.name.localeCompare(b.name, "zh-Hant"));
+  const counties = countyCells(map).map(({ name, cell }) => ({ name, id: cellId(cell) }));
   const age = map.now ? hoursSince(map.now, nowMs) : null;
 
   const toggle = (id: string) => {
