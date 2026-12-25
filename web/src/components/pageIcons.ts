@@ -10,6 +10,7 @@ export const PAGE_ICON: Record<Route["name"], IconName> = {
   map: "map",
   whatif: "sliders",
   model: "shield",
+  accuracy: "target",
   planner: "route",
   data: "database",
   "not-found": "inbox",

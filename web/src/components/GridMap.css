@@ -24,5 +24,11 @@
 [data-step="0"] { --cat: color-mix(in srgb, var(--accent) 6%, white); }
 [data-step="1"] { --cat: color-mix(in srgb, var(--accent) 22%, white); }
 [data-step="2"] { --cat: color-mix(in srgb, var(--accent) 42%, white); }
-[data-step="3"] { --cat: color-mix(in srgb, var(--accent) 78%, white); --cat-ink: white; }
+[data-step="3"] { --cat: color-mix(in srgb, var(--accent) 86%, white); --cat-ink: white; }
 [data-step="4"] { --cat: color-mix(in srgb, var(--accent) 82%, black); --cat-ink: white; }
+/* On a dark page more means brighter, so the highest values still stand out. */
+[data-theme="dark"] [data-step="0"] { --cat: color-mix(in srgb, var(--accent) 8%, var(--bg-raised)); }
+[data-theme="dark"] [data-step="1"] { --cat: color-mix(in srgb, var(--accent) 24%, var(--bg-raised)); }
+[data-theme="dark"] [data-step="2"] { --cat: color-mix(in srgb, var(--accent) 42%, var(--bg-raised)); }
+[data-theme="dark"] [data-step="3"] { --cat: color-mix(in srgb, var(--accent) 74%, var(--bg-raised)); --cat-ink: var(--accent-ink); }
+[data-theme="dark"] [data-step="4"] { --cat: color-mix(in srgb, var(--accent) 80%, white); --cat-ink: var(--accent-ink); }

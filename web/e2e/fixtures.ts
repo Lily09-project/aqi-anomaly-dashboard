@@ -31,7 +31,25 @@ export { expect };
 
 export async function openRoute(page: Page, hash: string) {
   await page.goto(`./#${hash}`);
+  // The overview's heading is already in index.html, so also wait until React has taken over.
+  await expect(page.locator(".boot")).toHaveCount(0);
   await expect(page.locator("main h1").first()).toBeVisible();
+  // Sections below the first screen load separately.
+  await expect(page.locator("main .state-loading")).toHaveCount(0);
+}
+
+/** Reload once nothing is downloading: a file cut off by the reload would be reported as a failed request. */
+export async function reloadWhenIdle(page: Page) {
+  await page.waitForLoadState("networkidle");
+  await page.reload();
+}
+
+/** The main navigation; on phones the pages outside the tab bar are listed after opening "更多". */
+export async function openNavigation(page: Page) {
+  const nav = page.getByRole("navigation", { name: "主要頁面" });
+  const more = nav.locator(".nav-more summary");
+  if (await more.isVisible() && !(await nav.locator(".nav-more details").evaluate((menu: HTMLDetailsElement) => menu.open))) await more.press("Enter");
+  return nav;
 }
 
 export async function expectAccessible(page: Page) {

@@ -12,7 +12,7 @@
 .hero {
   display: grid;
   gap: var(--space-6) var(--space-7);
-  align-items: end;
+  align-items: start;
   padding: clamp(1.5rem, 1rem + 1.8vw, 2.5rem);
 }
 
@@ -34,7 +34,15 @@
   font-size: var(--step--1);
 }
 
+/* The page's question stays small; the answer below it is what the panel is about. */
 .hero h1 {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.hero-answer {
   margin: 0;
   font-size: clamp(1.875rem, 1.4rem + 2vw, 2.875rem);
   line-height: 1.18;
@@ -70,8 +78,31 @@
   gap: var(--space-2) var(--space-3);
 }
 
+/* The chart code arrives after the answer; its height is reserved so nothing below it moves. */
 .hero-chart {
   min-width: 0;
+  min-height: 300px;
+  align-self: end;
+}
+
+.home[data-waiting] {
+  min-height: 100vh;
+  align-content: start;
+}
+
+.home-rest {
+  display: grid;
+  gap: inherit;
+}
+
+.home-rest > * {
+  min-width: 0;
+}
+
+/* Room for the sections on their way, so the footer stays out of view. */
+.home-rest:has(> .state-loading) {
+  min-height: 100vh;
+  align-content: start;
 }
 
 .outlook-remaining {

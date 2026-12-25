@@ -27,6 +27,8 @@ try {
       reducedMotion: "reduce",
     });
     const page = await context.newPage();
+    // Choices this browser would remember, such as the theme or the visitor's county.
+    if (shot.storage) await page.addInitScript((entries) => { for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value); }, shot.storage);
     let route = shot.route;
     if (shot.firstLinkFrom) {
       await page.goto(`${base}#${shot.firstLinkFrom.route}`);
@@ -35,6 +37,7 @@ try {
       route = href.replace(/^#/, "");
     }
     await page.goto(`${base}#${route}`);
+    await page.locator(".boot").first().waitFor({ state: "detached" });
     await page.locator("main h1").first().waitFor();
     await page.locator(".state-loading").waitFor({ state: "detached" });
     for (const click of shot.clicks ?? []) {

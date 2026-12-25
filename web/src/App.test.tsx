@@ -1,9 +1,15 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import page from "../index.html?raw";
 import App from "./App";
 import type { Loader } from "./lib/data";
+import { forecastHistory } from "./lib/fixtures/forecastHistory";
 import type { DataFiles, Overview, Propagation, Provenance, Station } from "./lib/types";
+import { HOME_TITLE } from "./routes/Home";
+// Loaded here so that the lazy parts of the overview are ready at once, however busy the machine is.
+import "./routes/HomeSections";
+import "./routes/Accuracy";
 
 const CATEGORIES = [
   { upper: 50, key: "good", label: "良好" },
@@ -62,7 +68,7 @@ function datasets(stations: Station[]): Partial<DataFiles> {
 function fakeLoader(files: Partial<DataFiles>): Loader {
   return {
     load: (name) => (name in files ? Promise.resolve(files[name]!) : Promise.reject(new Error(`missing ${name}`))),
-    manifest: () => Promise.resolve({ schema_version: "2.0", files: {} }),
+    manifest: () => Promise.resolve({ schema_version: "2.0", files: Object.fromEntries(Object.keys(files).map((name) => [name, "hash"])) }),
     verifiedFiles: () => [],
     subscribe: () => () => undefined,
     hasDeploymentChanged: () => false,
@@ -108,12 +114,21 @@ describe("home forecast outlook", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T03:30:00+08:00") });
     window.history.replaceState(null, "", "#/");
     const { unmount } = render(<App loader={fakeLoader(datasets([station("升測站", 40, 5, { latitude: null, longitude: null })]))} />);
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("升的 AQI，今天中午最高");
+    expect(await screen.findByTestId("hero-answer")).toHaveTextContent("升的 AQI，今天中午最高");
     unmount();
     // Already above every remaining forecast hour: the page must not announce a later peak.
     render(<App loader={fakeLoader(datasets([station("降測站", 300, -1, { latitude: null, longitude: null })]))} />);
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("降的 AQI，現在最高");
+    expect(await screen.findByTestId("hero-answer")).toHaveTextContent("降的 AQI，現在最高");
     expect(document.querySelector(".hero-value")).toHaveTextContent("300");
+  });
+
+  it("keeps the words index.html paints first until the data arrives", async () => {
+    const boot = new DOMParser().parseFromString(page, "text/html").querySelector('.boot[data-for="home"] .hero-text')!;
+    render(<App loader={{ ...fakeLoader({}), load: () => new Promise(() => undefined) } as Loader} />);
+    const waiting = document.querySelector("main .hero-text")!;
+    const words = (root: Element) => [...root.children].map((el) => [el.tagName, el.className, el.getAttribute("role"), el.textContent]);
+    expect(words(boot)).toEqual(words(waiting));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(HOME_TITLE);
   });
 
   const missing = { ...TWO_STATIONS[1]!, aqi: null, category: "unknown", category_label: "無資料", forecast_input_filled: true };
@@ -267,5 +282,39 @@ describe("not-found page", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "找不到這個頁面" })).toBeInTheDocument();
     expect(document.title).toBe("找不到這個頁面｜Taiwan Air Lab");
     expect(screen.getByRole("link", { name: "回到空品總覽" })).toHaveAttribute("href", "#/");
+  });
+});
+
+describe("forecast accuracy page", () => {
+  const open = (history?: DataFiles["forecast-history.json"]) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-02-01T00:00:00+08:00") });
+    window.history.replaceState(null, "", "#/accuracy");
+    render(<App loader={fakeLoader({ ...datasets(TWO_STATIONS), ...(history && { "forecast-history.json": history }) })} />);
+  };
+  const truth = (h: number) => 60 + (h % 24);
+
+  it("explains a build without an archive instead of failing", async () => {
+    open();
+    expect(await screen.findByTestId("accuracy-answer")).toHaveTextContent("這個版本沒有附上預報存檔，無法對照。");
+    expect(screen.getByText("這個版本沒有預報存檔")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("holds back the conclusion while forecasts are still few, and marks the figures as preliminary", async () => {
+    open(forecastHistory({ count: 3, start: "2026-12-25T06:00", truth, forecast: () => 60, stations: ["甲", "乙"] }));
+    expect(await screen.findByTestId("accuracy-answer")).toHaveTextContent("還在累積，目前 3 份、144 筆可對照，還不能下結論。");
+    expect(screen.getByTestId("accuracy-progress")).toHaveTextContent("3 / 28 份");
+    expect(screen.getByTestId("accuracy-progress")).toHaveTextContent("1 / 7 天");
+    expect(screen.getByText("初步數字")).toBeInTheDocument();
+    expect(screen.getByText(/不是測站實測/)).toBeInTheDocument();
+    expect(screen.getByTestId("lead-table").querySelectorAll("tbody tr")).toHaveLength(3);
+  });
+
+  it("switches to the conclusion by itself once 28 forecasts over 7 days can be checked", async () => {
+    open(forecastHistory({ count: 30, start: "2026-12-25T06:00", truth, forecast: (lead, origin) => truth(origin + lead) + 2 }));
+    expect(await screen.findByTestId("accuracy-answer")).toHaveTextContent("預報比「維持現狀」準，24 小時內都是。");
+    expect(screen.queryByTestId("accuracy-progress")).toBeNull();
+    expect(screen.queryByText("初步數字")).toBeNull();
+    expect(screen.getByTestId("lead-table")).toHaveTextContent("2.00");
   });
 });

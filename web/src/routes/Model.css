@@ -1,6 +1,5 @@
 /* ---- Skill against persistence: one column per horizon ---- */
 .skill-chart {
-  --lose: #c2410c;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
   grid-template-rows: 200px auto;
@@ -89,22 +88,7 @@
 }
 
 .skill-swatch[data-loses] {
-  background: #c2410c;
-}
-
-.more-chart {
-  margin-top: var(--space-4);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-}
-
-.more-chart > summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  color: var(--accent);
-  font-weight: var(--weight-bold);
+  background: var(--lose);
 }
 
 /* ---- Interval coverage: a bullet bar against the target, then one cell per horizon ---- */
@@ -175,13 +159,13 @@
 
 .coverage-cells li[data-status="too-narrow"],
 .coverage-swatch[data-status="too-narrow"] {
-  background: #fde3cf;
-  color: #9a3412;
+  background: var(--narrow-bg);
+  color: var(--narrow-ink);
 }
 
 .coverage-cells li[data-status="too-wide"],
 .coverage-swatch[data-status="too-wide"] {
-  background: #fff1c2;
+  background: var(--wide-bg);
   color: var(--gold);
 }
 
@@ -191,7 +175,7 @@
 }
 
 .coverage-swatch[data-status="too-narrow"] {
-  box-shadow: inset 0 0 0 1px #9a3412;
+  box-shadow: inset 0 0 0 1px var(--narrow-ink);
 }
 
 .coverage-swatch[data-status="too-wide"] {
@@ -210,5 +194,4 @@
   }
 }
 
-.high-aqi { margin-top: var(--space-4); }
-.high-aqi h3 { margin: 0 0 var(--space-2); font-size: var(--step-0); }
+.drift-more .drift-grid { margin-top: var(--space-2); }

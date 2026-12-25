@@ -1,8 +1,8 @@
 /* One sky panel per page holds the answer; everything else stays plain. */
 main :is(.hero, .page-answer, .now-window) {
-  --muted: #3b536e;
-  --line: rgb(12 35 64 / 0.12);
-  --chart-grid: rgb(12 35 64 / 0.1);
+  --muted: var(--sky-muted);
+  --line: var(--sky-line);
+  --chart-grid: var(--sky-grid);
   background: var(--sky);
   border-radius: var(--radius-panel);
 }

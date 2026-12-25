@@ -48,6 +48,23 @@
     {
       "file": "map.png",
       "route": "/map"
+    },
+    {
+      "file": "accuracy.png",
+      "route": "/accuracy"
+    },
+    {
+      "file": "home-dark.png",
+      "route": "/",
+      "storage": {
+        "aqi:theme": "dark",
+        "taiwan-air-lab:my-county": "臺北市"
+      },
+      "waitFor": "[data-testid='outing-answer']",
+      "viewport": {
+        "width": 1440,
+        "height": 1100
+      }
     }
   ]
 }

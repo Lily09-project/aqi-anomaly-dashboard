@@ -11,5 +11,7 @@ test("a temporary data outage can be recovered from the page", async ({ page }) 
   await alert.getByRole("button", { name: "重新載入頁面" }).click();
   await recovered;
   await expect(page.getByRole("main").getByRole("heading", { level: 1 }).first()).toBeVisible();
+  // The heading is already in index.html, so the computed answer is what proves the data came back.
+  await expect(page.getByTestId("hero-answer")).toBeVisible();
   await expect(alert).toHaveCount(0);
 });

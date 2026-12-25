@@ -1,15 +1,21 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { useDataset, useRoute } from "../app/hooks";
 import { formatDay } from "../lib/format";
 import { routeToHash, type Route } from "../lib/router";
 import { Icon } from "./Icon";
 import { PAGE_ICON } from "./pageIcons";
+import { ThemeToggle } from "./ThemeToggle";
 import "./Shell.css";
 
 const SOURCE_URL = "https://github.com/Lily09-project/aqi-anomaly-dashboard";
 
+interface NavItem { route: Route; label: string; short: string; match: Route["name"][] }
+
+/** Phones keep these four in the tab bar; the other pages open from "更多". */
+const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "map", "planner", "anomalies"]);
+
 /** Pages grouped by the question they answer; the icon helps a first-time reader choose. */
-const NAV: { group: string; items: { route: Route; label: string; short: string; match: Route["name"][] }[] }[] = [
+const NAV: { group: string; items: NavItem[] }[] = [
   { group: "現在", items: [
     { route: { name: "home" }, label: "空品總覽", short: "總覽", match: ["home", "station"] },
     { route: { name: "map" }, label: "空品地圖", short: "地圖", match: ["map"] },
@@ -22,15 +28,46 @@ const NAV: { group: string; items: { route: Route; label: string; short: string;
   ] },
   { group: "可信度", items: [
     { route: { name: "model" }, label: "模型監控", short: "模型", match: ["model"] },
+    { route: { name: "accuracy" }, label: "預報準不準", short: "準不準", match: ["accuracy"] },
     { route: { name: "data" }, label: "資料可信度", short: "可信度", match: ["data"] },
   ] },
 ];
+const SECONDARY = NAV.flatMap(({ items }) => items).filter((item) => !MOBILE_PRIMARY.has(item.route.name));
 
 export function Shell({ children }: { children: ReactNode }) {
   const [route] = useRoute();
   const provenance = useDataset("provenance.json");
   const simulated = provenance.status === "ready" ? provenance.data.is_simulated : null;
   const modelled = provenance.status === "ready" && provenance.data.is_model_estimate === true;
+  // The phone "更多" menu overlays the page, so it closes like a menu: on Esc (focus returns to its toggle),
+  // on a tap outside it, and after a link is chosen.
+  const more = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const onPointer = (event: PointerEvent) => {
+      if (more.current?.open && !more.current.contains(event.target as Node)) more.current.open = false;
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !more.current?.open) return;
+      event.preventDefault();
+      more.current.open = false;
+      more.current.querySelector("summary")?.focus();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, []);
+  const navLink = (item: NavItem) => (
+    <a href={routeToHash(item.route)} aria-current={item.match.includes(route.name) ? "page" : undefined}>
+      <span className="nav-no" aria-hidden="true">
+        <Icon name={PAGE_ICON[item.route.name]} />
+      </span>
+      <span className="nav-label">{item.label}</span>
+      <span className="nav-short" aria-hidden="true">{item.short}</span>
+    </a>
+  );
 
   return (
     <>
@@ -54,18 +91,30 @@ export function Shell({ children }: { children: ReactNode }) {
                 <Fragment key={group}>
                   <li className="nav-title" aria-hidden="true">{group}</li>
                   {items.map((item) => (
-                    <li key={item.label}>
-                      <a href={routeToHash(item.route)} aria-current={item.match.includes(route.name) ? "page" : undefined}>
-                        <span className="nav-no" aria-hidden="true">
-                          <Icon name={PAGE_ICON[item.route.name]} />
-                        </span>
-                        <span className="nav-label">{item.label}</span>
-                        <span className="nav-short" aria-hidden="true">{item.short}</span>
-                      </a>
-                    </li>
+                    <li key={item.label} className={MOBILE_PRIMARY.has(item.route.name) ? undefined : "nav-desktop-only"}>{navLink(item)}</li>
                   ))}
                 </Fragment>
               ))}
+              <li className="nav-more">
+                <details key={route.name} ref={more}>
+                  <summary data-current={SECONDARY.some((item) => item.match.includes(route.name)) || undefined}>
+                    <span className="nav-no" aria-hidden="true"><Icon name="more" /></span>
+                    更多
+                  </summary>
+                  <ul onClick={(event) => {
+                    const link = (event.target as Element).closest("a");
+                    if (!link || !more.current) return;
+                    more.current.open = false;
+                    // Choosing the page that is already open navigates nowhere, so hand focus back to the toggle.
+                    if (link.href === window.location.href && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+                      event.preventDefault();
+                      more.current.querySelector("summary")?.focus();
+                    }
+                  }}>
+                    {SECONDARY.map((item) => <li key={item.label}>{navLink(item)}</li>)}
+                  </ul>
+                </details>
+              </li>
             </ul>
           </nav>
           <div className="site-tools">
@@ -75,6 +124,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 {modelled ? "CAMS 模型估算" : simulated ? "測試資料" : "資料快照"}
               </a>
             )}
+            <ThemeToggle />
           </div>
         </div>
       </header>

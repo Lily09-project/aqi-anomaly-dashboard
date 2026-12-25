@@ -244,8 +244,17 @@ th.num {
 }
 
 /* Analysis page header: kicker, title, one-paragraph brief. */
-/* Static first paint from index.html; React replaces it on mount. */
-.boot {
+/* Static first paint from index.html; React replaces it on mount. public/theme.js names the opened page. */
+.boot[data-for="home"],
+[data-boot="home"] .boot[data-for="page"] {
+  display: none;
+}
+
+[data-boot="home"] .boot[data-for="home"] {
+  display: block;
+}
+
+.boot[data-for="page"] {
   display: grid;
   gap: var(--space-5);
   max-width: var(--content);
@@ -515,6 +524,44 @@ a.card:focus-visible {
   min-width: 0;
 }
 
+/* Secondary figures that stay one click away. */
+.more-chart {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.more-chart > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  list-style: none;
+  color: var(--ink-soft);
+  font-weight: var(--weight-bold);
+}
+
+.more-chart > summary::-webkit-details-marker {
+  display: none;
+}
+
+.more-chart > summary::before {
+  content: "";
+  flex: none;
+  border-block: 5px solid transparent;
+  border-inline-start: 7px solid currentColor;
+  transition: transform var(--duration) var(--ease);
+}
+
+.more-chart[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.more-chart > summary:hover {
+  color: var(--accent);
+}
+
 /* "How to read" margin note: beside the chart on wide screens, below it otherwise. */
 .how-to {
   margin: 0;
@@ -530,6 +577,12 @@ a.card:focus-visible {
   font-size: 0.8125rem;
   font-weight: var(--weight-bold);
   color: var(--ink-soft);
+}
+
+summary.how-to-title {
+  min-height: 44px;
+  margin: 0;
+  cursor: pointer;
 }
 
 .how-to p {
@@ -549,6 +602,11 @@ a.card:focus-visible {
 
   .chapter.has-note > .chapter-head {
     grid-column: 1 / -1;
+  }
+
+  /* A closed card next to a long note keeps its own height. */
+  .chapter.has-note > .chapter-body {
+    align-self: start;
   }
 
   .chapter.has-note > .how-to {
@@ -700,6 +758,10 @@ a.card:focus-visible {
   background: var(--bg-raised);
   color: var(--ink);
   box-shadow: 0 1px 3px rgb(12 35 64 / 0.18);
+}
+
+[data-theme="dark"] .segmented input:checked + span {
+  background: var(--segment-on);
 }
 
 .segmented input:focus-visible + span {
@@ -1110,6 +1172,10 @@ select.input {
   background-position: right 0.85rem center;
   background-size: 1rem;
   cursor: pointer;
+}
+
+[data-theme="dark"] select.input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c3d3e6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 /* Any focused field (mouse or keyboard) gets a soft accent ring; keyboard focus keeps the blue outline too. */

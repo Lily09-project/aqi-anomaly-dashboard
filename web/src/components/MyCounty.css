@@ -5,9 +5,48 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* The suggested hours, marked under their own cells in the strip. */
+.cell[data-outing] {
+  box-shadow: 0 3px 0 var(--bg), 0 7px 0 var(--ink);
+}
+
+.my-county .strip-hours {
+  margin-top: 12px;
+}
+
+.outing {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.outing h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.outing-answer {
+  font-size: 1.1875rem;
+  font-weight: var(--weight-bold);
+}
+
+.outing-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+}
+
 /* A returning visitor's row arrives with the map file; hold its space so the page does not jump. */
 .my-county.is-loading {
-  min-height: 13rem;
+  min-height: 252px;
+  align-content: start;
+}
+
+@media (max-width: 640px) {
+  .my-county.is-loading {
+    min-height: 308px;
+  }
 }
 
 .my-county :is(h2, p) {

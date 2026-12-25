@@ -192,5 +192,5 @@
 }
 
 .pair-track span[data-tone="wind"] {
-  background: #526c85;
+  background: var(--chart-4);
 }

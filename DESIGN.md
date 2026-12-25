@@ -2,7 +2,7 @@
 
 Reference: [mintlify design analysis](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/mintlify/DESIGN.md), curated by VoltAgent. This is an independent adaptation; no affiliation, brand assets or proprietary fonts.
 
-Single light reading workspace. Mint active states, white surfaces and a fixed palette (see `web/src/styles/tokens.css`; new tokens may only alias existing values).
+Light reading workspace by default, with an optional dark theme. Mint active states, white surfaces and a fixed palette (see `web/src/styles/tokens.css`; new tokens may only alias existing values).
 
 2026-11 relayout, "weather app × lab notebook": the home page opens on a "now → next 24 hours" board (one AQI-coloured hour strip per location, P50 fill with a P90 top stripe). Analysis pages read as numbered chapters: a one-sentence takeaway computed from the data, then the chart, then a "how to read" margin note. Navigation is a 248px notebook index rail at 1200px and wider, a sticky top bar from 641px to 1199px (chapters beside the brand from 1100px, on their own row below that, so all six always fit), and a bottom tab bar on phones.
 
@@ -41,3 +41,14 @@ This section replaces earlier notes on headers, chapter numbers, chips, place ca
 - Chapters have no numbers. "How to read" is a quiet margin note with a left rule.
 - Brand colour is sky blue (`--accent: #1559b3`, ink `#0c2340`); green, yellow, orange and red are reserved for AQI levels.
 - Large figures use `--font-figure` (system display fonts, weight 200–300), so the CSP stays `font-src 'self'`.
+
+## Dark theme, outing hours and phone menu (2026-12-25)
+
+- Light is the default and ignores the system preference. The header button names what it will do; the choice lives in `aqi:theme`. `web/public/theme.js` sets `<html data-theme="dark">` before the first paint, so the CSP needs no inline script. The build moves its tag to the end of `<head>` (`vite.config.ts`): a blocking script holds back every file listed after it.
+- From 641px to 1199px the nine pages share one row below the brand; under 960px that row drops its icons so all of them fit.
+- Dark overrides the tokens at the end of `tokens.css`: same roles, same AQI hues. The three darkest AQI bands are lighter there so they stay visible. New literal colours belong in the tokens, once per theme.
+- On the concentration map more means darker in the light theme and brighter in the dark one.
+- The overview's `h1` is a fixed question that `index.html` already contains; the computed answer below it keeps the large type.
+- The suggested outing hours are underlined in the county's own strip. If no window meets the limit, the sentence says so first and then names the least bad one.
+- Phones show four tabs and 更多, which opens a sheet above the bar and closes on Esc, on an outside tap and after a choice.
+- The model page keeps each chapter's sentence and main chart open; tables, secondary charts and, below 1100px, the reading notes open on demand.

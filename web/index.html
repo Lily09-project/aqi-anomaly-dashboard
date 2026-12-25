@@ -10,6 +10,8 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#c4dcf3" />
+    <!-- Applies the saved theme and picks the waiting screen before anything is painted. -->
+    <script src="/theme.js"></script>
     <title>Taiwan Air Lab — 台灣空氣實驗室</title>
     <meta name="description" content="Taiwan Air Lab：以 CAMS 模型估算資料，用機率預報、時序關聯、異常事件與情境模擬分析台灣空氣品質的互動實驗室（非環境部測站實測）。" />
     <link rel="canonical" href="https://lily09-project.github.io/aqi-anomaly-dashboard/" />
@@ -43,7 +45,21 @@
     <!-- Static first paint: shown as soon as the stylesheet arrives and replaced when React mounts (createRoot clears
          #root), so a slow phone sees the brand and a loading state instead of a blank page while the script downloads. -->
     <div id="root">
-      <div class="boot" role="status" aria-live="polite">
+      <!-- The overview's own heading, so a slow phone can start reading it at once; same words and position as Home.tsx. -->
+      <div class="boot" data-for="home">
+        <div class="site-header"><div class="site-header-inner">
+          <span class="brand">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span class="brand-text"><strong>台灣空氣實驗室</strong><span>Taiwan Air Lab</span></span>
+          </span>
+          <div class="site-nav" aria-hidden="true"></div>
+        </div></div>
+        <main><div class="page"><div class="home"><div class="hero"><div class="hero-text">
+          <h1>台灣的空氣，哪裡最需要注意？</h1>
+          <p class="hero-meta">空品資料載入中…</p>
+        </div></div></div></div></main>
+      </div>
+      <div class="boot" data-for="page" role="status" aria-live="polite">
         <span class="brand">
           <span class="brand-mark" aria-hidden="true"></span>
           <span class="brand-text"><strong>台灣空氣實驗室</strong><span>Taiwan Air Lab</span></span>

@@ -7,6 +7,7 @@ const ROUTES = [
   "/map",
   "/whatif",
   "/model",
+  "/accuracy",
   "/planner",
   "/data",
 ];

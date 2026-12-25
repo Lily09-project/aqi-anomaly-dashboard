@@ -60,4 +60,5 @@ reports/metrics/source_metadata.json 僅記錄來源、解析度、時間範圍�
 - `snapshots`：每筆一份預報。`origin` 是資料末端時間，三個陣列依序是之後 1 至 24 小時的 P10、P50、P90。`saved_at` 是保存時間（UTC），`revision` 是程式版本。已保存的預報不會改寫；同一個 `origin` 只保留第一份。
 - `later_values`：同一來源後來回傳的 AQI，只收錄曾經預報過的時段。上游修訂時會更新，超出上游約 60 天的回傳範圍後不再變動。這是 CAMS 模型估算，不是測站實測。缺值不補。
 - 從第一次部署開始累積，更早的預報沒有保存，也不回推。
-- 此檔不列入 `manifest.json`，網站頁面目前不讀取；完整性由 `deployment.json` 的 SHA-256 核對。
+- 此檔的 SHA-256 寫進 `manifest.json`，由「預報準不準」頁載入並核對；部署後另由 `deployment.json` 核對。本機與 PR 建置沒有這個檔案，manifest 不會列出它，頁面會顯示沒有存檔。
+- 對照方式：`later_values` 有值且時間已過的小時才配對。「維持現狀」用 `later_values` 在 `origin` 那個小時的值，沒有就不比較。可對照的預報滿 28 份、且分布在 7 個不同日期，頁面才下結論。
