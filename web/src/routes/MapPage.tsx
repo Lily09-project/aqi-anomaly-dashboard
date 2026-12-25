@@ -153,7 +153,7 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
       </div>
 
       <Chapter
-        no="01" title="地圖"
+        title="地圖"
         takeaway={<><strong>{formatHour(time)}</strong>（{phase}）{ranked[0]?.value != null ? `，${layer.label} 最高的是${cellName(ranked[0].cell)}，${show(ranked[0].value)}${unit ? ` ${unit}` : ""}。` : "沒有可用數值。"}</>}
         howTo={
           <>
@@ -235,7 +235,7 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
         </div>
       </Chapter>
 
-      <Chapter no="02" title="比較所選網格"
+      <Chapter title="比較所選網格"
         takeaway={<>{chosen.map(cellName).join("；")}。直線是地圖目前的時間，色帶是 CAMS 預報時段。</>}
         howTo={<p>這裡的未來數值是 CAMS 模型自己的預報，和「空品總覽」由本站模型算出的預報不同，兩者可能不一致。</p>}>
         <div className="card">

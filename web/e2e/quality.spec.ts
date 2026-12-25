@@ -103,7 +103,8 @@ test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {
       const figures = page.locator("figure.chart-frame");
       if (route === "/data" || route === "/planner") continue;
       // Some pages render their h1 before the data gate resolves; wait for the charts, not just the heading.
-      await expect(figures.first()).toBeVisible();
+      // The overview keeps its hourly board in a closed disclosure, so look for a chart that is on screen.
+      await expect(figures.filter({ visible: true }).first()).toBeVisible();
       const count = await figures.count();
       expect(count, `charts on ${route}`).toBeGreaterThan(0);
       await expect(page.locator("figure.chart-frame details table")).toHaveCount(count);

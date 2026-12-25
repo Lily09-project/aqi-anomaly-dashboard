@@ -191,7 +191,6 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
         <EmptyState title="最晚結束必須晚於最早開始" />
       ) : first ? (
         <Chapter
-          no="01"
           title="最早符合門檻的時段"
           className="planner-first"
           testId="first-shared-window"
@@ -250,7 +249,6 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
 
       {timeline.length > 0 && (
         <Chapter
-          no={first ? "02" : "01"}
           title="兩地逐時預報與符合的時段"
           liveTakeaway
           takeaway={

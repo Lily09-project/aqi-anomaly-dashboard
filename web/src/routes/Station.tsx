@@ -1,4 +1,3 @@
-import { Dial } from "../components/Dial";
 import { useEffect, useState } from "react";
 import { useDataset, useDocumentTitle, useNow, useRoute } from "../app/hooks";
 import { AqiChip } from "../components/Aqi";
@@ -84,7 +83,7 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
         <strong className="station-best-window" data-testid="best-window" data-window-start={windowStart.t}>
           {formatSpan(windowStart.t, addHours(windowEnd.t, 1))}
         </strong>
-        ，平均超標機率 <strong data-testid="best-risk">{formatPercent(best.risk, 1)}</strong>。
+        平均超標機率 <strong data-testid="best-risk">{formatPercent(best.risk, 1)}</strong>。
       </>
     ) : (
       <>目前剩餘的未來預報不足以安排 {hours} 小時活動。</>
@@ -144,35 +143,74 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
       {provenance.is_model_estimate && <StaleNotice latest={overview.latest} nowMs={nowMs} />}
 
       <section className="now-panel" aria-label="目前狀態">
-        <div className="now-main" data-category={category?.key ?? "none"}>
-          <svg className="station-horizon" viewBox="0 0 440 135" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 13 45 30 72 58 96 55 165 92 223 118 284 78 311 82 350 49 373 51 440 4V135H0Z" opacity=".12" />
-            <path d="M0 47 42 56 82 86 106 82 173 118 263 127 327 98 377 79 394 59 440 44V135H0Z" opacity=".17" />
-            <path d="M0 79Q55 83 112 115T310 118L385 94 440 68V135H0Z" opacity=".27" />
-          </svg>
-          <span className="now-main-label">{provenance.is_model_estimate ? "目前美國 AQI" : "目前 AQI"}</span>
-          <div className="station-dial">
-            <Dial value={station.aqi} peak={null} category={category?.key ?? "none"} />
-            <span className="aqi-big" data-testid="current-aqi">
-              {formatNumber(station.aqi)}
-            </span>
-          </div>
-          <span className="now-main-cat">{category?.label ?? "無資料"}</span>
-        </div>
-        <div className="now-advice">
-          <span className="muted small"><DataTime latest={overview.latest} nowMs={nowMs} /></span>
-          <span className="stat-label">{AUDIENCE[sensitivity]}活動建議</span>
+        <div className="now-main">
+          <span className="muted small">{provenance.is_model_estimate ? "目前美國 AQI" : "目前 AQI"}</span>
+          <span className="aqi-big" data-testid="current-aqi">
+            {formatNumber(station.aqi)}
+          </span>
+          <AqiChip value={station.aqi} categories={overview.categories} labelOnly />
           <p data-testid="advice">{advice ? advice[sensitivity] : "無資料"}</p>
-          <span className="muted small">{provenance.is_model_estimate ? "參考美國 AQI 分級 · 模型估算" : "依環境部 AQI 分級的活動建議改寫"}</span>
+          <span className="muted small">
+            {AUDIENCE[sensitivity]}活動建議，{provenance.is_model_estimate ? "參考美國 AQI 分級 · 模型估算" : "依環境部 AQI 分級的活動建議改寫"}<br />
+            <DataTime latest={overview.latest} nowMs={nowMs} />
+          </span>
+        </div>
+        <div className="now-window">
+          <h2>最佳出門時段</h2>
+          <p className="now-window-answer" aria-live="polite">{answer}</p>
+          <div className="planner-controls">
+            <fieldset className="segmented">
+              <legend>誰要出門</legend>
+              <div className="segmented-track">
+                {(Object.keys(AUDIENCE) as Sensitivity[]).map((key) => (
+                  <label key={key}>
+                    <input type="radio" name="sensitivity" value={key} checked={sensitivity === key} onChange={() => update({ sensitivity: key })} />
+                    <span>{AUDIENCE[key]}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label className="field">
+              <span className="label">活動時長</span>
+              <select className="input" value={hours} onChange={(e) => update({ hours: Number(e.target.value) })}>
+                {/* The URL accepts any whole hour from 1 to 12; list the current one even when it is not a preset. */}
+                {(DURATIONS.includes(hours) ? DURATIONS : [...DURATIONS, hours].sort((x, y) => x - y)).map((d) => (
+                  <option key={d} value={d}>
+                    {d} 小時
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="muted small planner-threshold">
+              超標門檻：AQI &gt; {threshold}（{AUDIENCE[sensitivity]}）
+            </p>
+          </div>
+
+          <div className="planner-result" aria-live="polite" data-testid="planner-result">
+            {best && windowStart && windowEnd ? (
+              <>
+                {best.risk >= HIGH_RISK && (
+                  <p className="notice planner-warning" data-testid="planner-warning">
+                    所有候選時段{best.risk >= 0.995 ? "都預估會超標" : `的平均超標機率至少 ${formatPercent(best.risk, 0)}`}。{AUDIENCE[sensitivity]}可改到室內或縮短時間。
+                  </p>
+                )}
+                <p className="muted">
+                  比較 {validRisks.length} 個連續 {hours} 小時時段。選中時段的預估中位數 AQI 約 {formatNumber(best.meanP50)}。
+                  {worstRisk !== null && worstRisk - best.risk > 0.005 && availableForecast[worstStart] && (
+                    <> 風險最高：{formatHour(availableForecast[worstStart].t)} 起（{formatPercent(worstRisk, 1)}）。</>
+                  )}
+                </p>
+              </>
+            ) : (
+              <p>目前剩餘的未來預報不足以安排 {hours} 小時活動。</p>
+            )}
+          </div>
         </div>
       </section>
 
       <Chapter
-        no="01"
-        title="最佳出門時段"
+        title="過去與未來"
         className="planner station-forecast"
-        takeaway={answer}
-        liveTakeaway
         howTo={
           <>
             <p>
@@ -201,54 +239,6 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
             </ol>
           </ScrollRegion>
         )}
-        <div className="planner-controls">
-          <fieldset className="segmented">
-            <legend>誰要出門</legend>
-            <div className="segmented-track">
-              {(Object.keys(AUDIENCE) as Sensitivity[]).map((key) => (
-                <label key={key}>
-                  <input type="radio" name="sensitivity" value={key} checked={sensitivity === key} onChange={() => update({ sensitivity: key })} />
-                  <span>{AUDIENCE[key]}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <label className="field">
-            <span className="label">活動時長</span>
-            <select className="input" value={hours} onChange={(e) => update({ hours: Number(e.target.value) })}>
-              {/* The URL accepts any whole hour from 1 to 12; list the current one even when it is not a preset. */}
-              {(DURATIONS.includes(hours) ? DURATIONS : [...DURATIONS, hours].sort((x, y) => x - y)).map((d) => (
-                <option key={d} value={d}>
-                  {d} 小時
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="muted small planner-threshold">
-            超標門檻：AQI &gt; {threshold}（{AUDIENCE[sensitivity]}）
-          </p>
-        </div>
-
-        <div className="planner-result" aria-live="polite" data-testid="planner-result">
-          {best && windowStart && windowEnd ? (
-            <>
-              {best.risk >= HIGH_RISK && (
-                <p className="notice planner-warning" data-testid="planner-warning">
-                  所有候選時段{best.risk >= 0.995 ? "都預估會超標" : `的平均超標機率至少 ${formatPercent(best.risk, 0)}`}。{AUDIENCE[sensitivity]}可改到室內或縮短時間。
-                </p>
-              )}
-              <p className="muted">
-                比較 {validRisks.length} 個連續 {hours} 小時時段。選中時段的預估中位數 AQI 約 {formatNumber(best.meanP50)}。
-                {worstRisk !== null && worstRisk - best.risk > 0.005 && availableForecast[worstStart] && (
-                  <> 風險最高：{formatHour(availableForecast[worstStart].t)} 起（{formatPercent(worstRisk, 1)}）。</>
-                )}
-              </p>
-            </>
-          ) : (
-            <p>目前剩餘的未來預報不足以安排 {hours} 小時活動。</p>
-          )}
-        </div>
-
         <ChartFrame
           title={`${station.station} AQI：過去 ${HISTORY_SHOWN} 小時與資料時間起算的 24 小時預報`}
           legend={<Legend series={forecastLegend} />}

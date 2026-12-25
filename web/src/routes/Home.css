@@ -1,35 +1,43 @@
-/* Overview rhythm: 48px between bands, flat cards inside them. */
+/* Overview: one sky panel with the answer, one row per place, then what to read next. */
 .home {
   display: grid;
   gap: var(--gap-band);
 }
 
-.section-title {
-  margin: 0 0 var(--space-3);
-  font-size: var(--step-1);
-}
-
-.num {
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---- Hero: the question on the left, the one place to watch on the right ---- */
-.hero {
-  display: grid;
-  gap: var(--space-5);
-  align-items: stretch;
-}
-
-.hero-heading {
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  gap: var(--space-3);
+.home > * {
   min-width: 0;
 }
 
-.hero-heading p {
+/* ---- Hero ---- */
+.hero {
+  display: grid;
+  gap: var(--space-6) var(--space-7);
+  align-items: end;
+  padding: clamp(1.5rem, 1rem + 1.8vw, 2.5rem);
+}
+
+.hero-text {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  min-width: 0;
+}
+
+.hero-text p {
   margin: 0;
+}
+
+.hero-meta,
+.hero-facts,
+.outlook-remaining {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(1.875rem, 1.4rem + 2vw, 2.875rem);
+  line-height: 1.18;
 }
 
 /* Break only between the two phrases, never inside one. */
@@ -37,179 +45,63 @@
   display: inline-block;
 }
 
-.hero-meta {
-  color: var(--muted);
-}
-
-.hero h1 {
-  margin: 0;
-  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
-  font-weight: 900;
-  line-height: 1.12;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-
-.outlook-remaining {
+.hero-figure {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  color: var(--ink-soft);
-  font-size: var(--step--1);
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-5);
 }
 
-.outlook-remaining strong {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  color: var(--ink);
+.hero-value {
+  font: 200 clamp(4.75rem, 3.6rem + 4vw, 7rem)/0.86 var(--font-figure);
+  letter-spacing: -0.05em;
 }
 
-.outlook-remaining[data-state="available"] strong {
-  background: var(--accent-soft);
-  box-shadow: none;
-  color: #004d3b;
-}
-
-.outlook-remaining[data-state="available"] strong::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-/* The dark card is the page's single emphasis: which place, when, how high. */
-.hero-focus {
+.hero-facts {
+  flex: 1 1 13rem;
+  min-width: 0;
   display: grid;
-  align-content: start;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  border-radius: var(--radius-panel);
-  background:
-    repeating-radial-gradient(ellipse at 94% -55%, transparent 0 22px, rgb(145 237 205 / 8%) 23px 24px, transparent 25px 32px),
-    linear-gradient(120deg, #10271f 30%, #17493b);
-  color: #f4f8f6;
-}
-
-.hero-focus p {
-  margin: 0;
-}
-
-.hero-focus-label {
-  color: #9db5a8;
-  font-size: 0.8125rem;
-  letter-spacing: 0.08em;
-}
-
-.hero-focus-main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.hero-focus h2 {
-  margin: 0;
-  font-size: clamp(1.55rem, 2.4vw, 2.15rem);
-  font-weight: 900;
-}
-
-.hero-focus-sub {
-  color: #c7d6ce;
-  font-size: var(--step--1);
-}
-
-.hero-focus-figure {
-  display: grid;
-  justify-items: end;
-  gap: 6px;
-}
-
-.hero-focus-value {
-  font-size: clamp(3rem, 2.4rem + 2vw, 4rem);
-  font-weight: 800;
-  line-height: 1;
+  gap: 2px;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid rgb(198 246 223 / 22%);
 }
 
-.hero-focus .btn {
-  min-height: 44px;
-  border-color: #52645a;
-  background: transparent;
-  color: #f4f8f6;
+.hero-chart {
+  min-width: 0;
 }
 
-.hero-focus .btn:hover {
-  background: rgb(255 255 255 / 0.08);
+.outlook-remaining {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
 }
 
-.hero-focus .btn-primary {
-  border-color: var(--aqi-good);
-  background: var(--aqi-good);
-  color: var(--aqi-good-ink);
-}
-
-.hero-focus .btn-primary:hover {
-  background: #4fc46b;
-}
-
-.hero-focus :focus-visible {
-  outline-color: #8ab4ff;
-}
-
-/* Category label as a filled pill; colour plus words, never colour alone. */
-.place-band {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--cat, var(--bg-sunken));
-  color: var(--cat-ink, var(--ink));
-  font-size: 0.8125rem;
-  font-weight: 700;
-  white-space: nowrap;
+.outlook-remaining strong {
+  color: var(--ink);
 }
 
 @media (min-width: 1000px) {
-  .hero {
-    grid-template-columns: minmax(0, 1.5fr) minmax(340px, 1fr);
+  .hero:has(.hero-chart) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   }
 }
 
-.outlook-source {
-  margin: var(--space-2) 0 0;
-  color: var(--muted);
-}
-
-.outlook-source a {
-  display: inline-block;
-}
-
+/* ---- Favourites ---- */
 .home-favorites h2 {
   margin: 0 0 var(--space-2);
-  font-size: var(--step-1);
 }
 
 .home-favorites ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
 }
 
 .home-favorites li {
@@ -220,101 +112,64 @@
   min-width: 0;
 }
 
-/* ---- Places: one card per location ---- */
-.places {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.places-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-4);
-}
-
-.places-head h2 {
-  margin: 0;
-  font-size: var(--step-1);
-}
-
+/* ---- Places: one row per location ---- */
+.places-head h2,
 .places-head p {
   margin: 0;
 }
 
 .station-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: var(--space-4);
-  margin: 0;
+  container: places / inline-size;
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
 
+.station-list > li + li {
+  border-top: 1px solid var(--line);
+}
+
 .station-card {
   display: grid;
-  gap: var(--space-3);
-  height: 100%;
-  box-sizing: border-box;
-  padding: var(--space-4) var(--space-4) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--bg-raised);
+  grid-template-columns: 7.5rem 7.5rem minmax(0, 1fr) 7.5rem 4.5rem 5rem 1.25rem;
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+  padding: 20px 0;
   color: var(--ink);
   text-decoration: none;
-  box-shadow: var(--shadow-card);
-  transition: border-color 0.15s, transform 0.15s;
 }
 
-.station-card:hover {
-  border-color: var(--line-strong);
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .station-card:hover {
-    transform: translateY(-2px);
-  }
-}
-
-.place-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.station-name {
+.station-name,
+.place-now,
+.place-fact {
   display: grid;
+  gap: var(--space-1);
+  justify-items: start;
   min-width: 0;
 }
 
 .station-name strong {
   font-size: 1.125rem;
-  font-weight: 800;
 }
 
-.station-sub {
+.station-card :is(.station-sub, .place-fact > :first-child) {
   color: var(--muted);
-}
-
-.place-now {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
+  font-size: 0.8125rem;
 }
 
 .place-now-value {
-  font-size: 2.75rem;
-  font-weight: 800;
-  line-height: 1;
+  font: 300 2.5rem/1 var(--font-figure);
+}
+
+.place-peak-value {
+  font: 400 1.5rem/1.2 var(--font-figure);
 }
 
 .strip {
   display: grid;
-  grid-template-columns: repeat(24, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 2px;
-  height: 18px;
 }
 
 .strip:empty {
@@ -322,60 +177,76 @@
 }
 
 .cell {
+  height: 26px;
   border-radius: 3px;
   background: var(--cat, var(--bg-sunken));
 }
 
-.cell.is-peak {
-  box-shadow: inset 0 0 0 2px var(--ink);
+.strip-hours {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 
-.place-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
+.place-more {
+  color: var(--muted);
 }
 
-.place-facts > span {
-  display: grid;
-  gap: 2px;
-  justify-items: start;
+.place-more::before {
+  content: "";
+  display: block;
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 1.75px 1.75px 0 0;
+  transform: rotate(45deg);
 }
 
-.place-facts .num {
-  text-align: start;
-  font-size: var(--step-0);
+@media (hover: hover) {
+  .station-card:hover .station-name strong,
+  .station-card:hover .place-more {
+    color: var(--accent);
+  }
 }
 
-/* ---- Outlook board: a heat map of hourly medians ---- */
-.outlook {
-  display: grid;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border-radius: var(--radius-panel);
+/* Measured in rem against the list itself, so enlarged text drops columns instead of overflowing. */
+@container places (max-width: 53rem) {
+  .station-card {
+    grid-template-columns: 6rem 6.5rem minmax(0, 1fr) 6.5rem;
+  }
+
+  .place-fact.is-extra,
+  .place-more {
+    display: none;
+  }
 }
 
-.outlook-head {
-  display: grid;
-  gap: var(--space-1);
+@container places (max-width: 34rem) {
+  .station-card {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding: var(--space-4) 0;
+  }
+
+  .place-ribbon {
+    grid-column: 1 / -1;
+    order: 1;
+  }
 }
 
-.outlook-head h2 {
+/* ---- Hourly figures: closed until asked for ---- */
+.outlook > summary h2 {
   margin: 0;
-  font-size: var(--step-1);
 }
 
-.outlook-takeaway {
-  margin: 0;
+.outlook-takeaway,
+.outlook-source {
   color: var(--ink-soft);
 }
 
-.outlook-takeaway strong {
-  color: var(--ink);
-}
-
-.outlook .chart-title {
-  font-size: var(--step--1);
+.outlook-source {
+  margin: var(--space-3) 0 0;
 }
 
 .board {
@@ -394,7 +265,6 @@
 
 .board-name {
   font-size: var(--step--1);
-  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -406,12 +276,12 @@
   border-radius: 5px;
   background: var(--cat, var(--bg-sunken));
   color: var(--cat-ink, var(--ink));
-  font-size: 0.6875rem;
-  font-weight: 600;
+  font-size: 0.75rem;
 }
 
 .board-cell.is-peak {
   box-shadow: inset 0 0 0 2px var(--ink);
+  font-weight: var(--weight-bold);
 }
 
 .board-cell.is-empty {
@@ -422,19 +292,26 @@
   display: grid;
   gap: var(--space-1);
   margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
 }
 
 .outlook-legend p {
   margin: 0;
 }
 
-/* ---- Insights ---- */
+/* ---- What to read next ---- */
+.next {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line-strong);
+}
+
+.next > h2 {
+  margin: 0 0 var(--space-4);
+}
+
 .insights {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: var(--space-4);
+  gap: var(--space-5) var(--space-6);
 }
 
 .insight {
@@ -443,459 +320,60 @@
   gap: var(--space-2);
   color: var(--ink);
   text-decoration: none;
-  background: linear-gradient(155deg, var(--surface-tint), var(--bg-raised) 60%);
-  box-shadow: var(--shadow-card);
-  transition: box-shadow var(--duration) var(--ease), border-color var(--duration) var(--ease);
-}
-
-a.insight:is(:hover, :focus-visible),
-.tour-card:is(:hover, :focus-visible) {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-}
-
-a.insight:is(:hover, :focus-visible) .insight-more,
-.tour-card:is(:hover, :focus-visible) strong {
-  color: var(--accent);
 }
 
 .insight-title {
-  font-size: var(--step-1);
-  line-height: 1.3;
-}
-
-.insight .aqi-chip {
-  justify-self: start;
+  font-size: 1.125rem;
+  line-height: 1.4;
 }
 
 .insight-more {
-  color: var(--muted);
+  color: var(--ink-soft);
 }
 
-/* AQI band as a top rule on the cards that name one station's level (weather-app convention);
-   the chip inside still carries the label, so colour is never the only cue. */
-.insight[data-category] {
-  position: relative;
-  overflow: hidden;
+a.insight:is(:hover, :focus-visible) .insight-title {
+  color: var(--accent);
 }
 
-.insight[data-category]::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 4px;
-  background: var(--cat, var(--line-strong));
-}
-
-/* Linked cards lift slightly on hover, so they read as something to open. */
-a.insight,
-.tour-card {
-  transition: box-shadow var(--duration) var(--ease), border-color var(--duration) var(--ease),
-    transform var(--duration) var(--ease);
-}
-
-@media (hover: hover) {
-  a.insight:hover,
-  .tour-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 1px 2px rgb(12 35 64 / 0.05), 0 14px 28px -18px rgb(12 35 64 / 0.32);
-  }
-}
-
-/* ---- Map + chapter index ---- */
-.home-lower {
+/* ---- Map ---- */
+.home-map {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
-  align-items: start;
+  gap: var(--space-4) var(--space-6);
 }
 
-@media (min-width: 1000px) {
-  .home-lower {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  }
+.home-map h2,
+.home-map p {
+  margin: 0;
+}
+
+.home-map-find {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  justify-items: start;
 }
 
 .home-map .map-box {
-  max-width: 340px;
+  max-width: 260px;
 }
 
-/* Section wash: the chapter index sits on a pale tint panel instead of a bordered box. */
-.tour {
-  padding: var(--pad-card);
-  border-radius: var(--radius-panel);
-  background: var(--wash);
-}
-
-.tour-list {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tour-card {
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  gap: 2px var(--space-4);
-  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--bg-raised);
-  color: var(--ink);
-  text-decoration: none;
-  transition: border-color var(--duration) var(--ease), box-shadow var(--duration) var(--ease),
-    transform var(--duration) var(--ease);
-}
-
-.tour-card:hover {
-  border-color: var(--line-strong);
-}
-
-.tour-card:active {
-  background: var(--surface-tint);
-  box-shadow: none;
-}
-
-.tour-card:focus-visible {
-  outline-offset: 3px;
-  border-radius: var(--radius-card);
-}
-
-.tour-card > :not(.tour-no) {
-  grid-column: 2;
-}
-
-/* Icon tile: the chapter number on a 40px tint square. */
-.tour-no {
-  grid-row: 1 / span 3;
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: var(--radius-control);
-  background: var(--tile);
-  color: var(--tile-ink);
-  font-family: var(--font-mono);
-  font-weight: var(--weight-bold);
-  font-size: 0.9375rem;
-  line-height: 1;
-}
-
-.tour-card strong {
-  font-size: var(--step--1);
-  color: var(--muted);
-}
-
-.tour-q {
-  font-size: 1.125rem;
-  font-weight: var(--weight-bold);
-  line-height: 1.45;
-  text-wrap: pretty;
-}
-
-.tour-card .muted {
-  margin-top: var(--space-1);
-  text-wrap: pretty;
+@media (min-width: 900px) {
+  .home-map {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  }
 }
 
 @media (max-width: 640px) {
   .home {
-    gap: var(--space-5);
-  }
-
-  .tour {
-    padding: var(--space-3);
+    gap: var(--space-6);
   }
 
   .hero {
-    gap: var(--space-4);
+    padding: var(--space-5) 20px;
   }
 
-  .hero h1 {
-    font-size: clamp(1.75rem, 7.4vw, 2rem);
-  }
-
-  .hero-focus {
-    padding: var(--space-4);
-    border-radius: var(--radius-card);
-  }
-
+  .hero-actions,
   .hero-actions .btn {
     flex: 1 1 auto;
-    justify-content: center;
-  }
-
-  .station-list {
-    gap: var(--space-3);
-  }
-
-  .station-card {
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-card);
-  }
-
-  .place-now-value {
-    font-size: 2.25rem;
-  }
-
-  .outlook {
-    padding: var(--space-4) var(--space-3) var(--space-3);
-    border-radius: var(--radius-card);
-  }
-
-  .outlook-head {
-    padding-inline: var(--space-1);
-  }
-
-  .outlook-takeaway {
-    font-size: 1rem;
-  }
-
-  .tour-q {
-    font-size: 1rem;
-  }
-
-  .tour-card {
-    grid-template-columns: 2rem minmax(0, 1fr);
-    gap: 2px var(--space-3);
-    padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
-  }
-
-  .tour-no {
-    width: 2rem;
-    height: 2rem;
-    font-size: 0.8125rem;
-  }
-}
-
-.hero-hours {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 2.8rem), 1fr));
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hero-hours li {
-  display: grid;
-  justify-items: center;
-  gap: 5px;
-  padding: 8px 0;
-  border-radius: var(--radius-s);
-  background: rgb(0 0 0 / 18%);
-  font-variant-numeric: tabular-nums;
-}
-
-.hero-hours time {
-  font-size: 0.75rem;
-  color: #d2eae2;
-}
-
-.hero-hours li::after {
-  content: "";
-  width: 70%;
-  height: 5px;
-  border-radius: 4px;
-  background: var(--cat, var(--line));
-}
-
-.snapshot-readings {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  font-variant-numeric: tabular-nums;
-  color: #d2eae2;
-}
-
-.snapshot-readings strong {
-  color: white;
-}
-
-/* ---- 天光版 (2026-12): the overview opens on a sky; cards lose their frames ---- */
-.hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: clamp(1.5rem, 1rem + 2.4vw, 3.5rem);
-  border-radius: 28px;
-  background:
-    radial-gradient(circle at 72% -18%, #fffaf0 0, rgb(255 244 214 / 70%) 12%, rgb(255 255 255 / 25%) 26%, transparent 42%),
-    var(--sky);
-}
-
-.hero::before,
-.hero::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-}
-
-/* Two soft ridgelines along the bottom edge. */
-.hero::after {
-  inset: auto 0 0;
-  height: 42%;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'%3E%3Cpath fill='%23dbe9f3' fill-opacity='.7' d='M0 90C120 56 210 84 320 52s190 28 300 2 210 36 330 10 190 20 250 6V200H0z'/%3E%3Cpath fill='%23fbf3df' d='M0 150c120-38 210-8 320-40s190 40 300 14 210 28 330 2 190 24 250 12V200H0z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
-}
-
-/* A faint cloud band behind the heading. */
-.hero::before {
-  left: 4%;
-  top: 14%;
-  width: 46%;
-  height: 40px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgb(255 255 255 / 85%), transparent 70%);
-}
-
-.hero-meta,
-.outlook-remaining {
-  color: var(--ink-soft);
-}
-
-.hero h1 {
-  color: #0a1f3a;
-}
-
-.outlook-remaining strong {
-  background: rgb(255 255 255 / 70%);
-}
-
-.outlook-remaining[data-state="available"] strong {
-  background: rgb(255 255 255 / 80%);
-  color: #0e3f86;
-}
-
-/* The focus card: frosted white over the sky instead of a dark slab. */
-.hero-focus {
-  background: rgb(255 255 255 / 88%);
-  color: var(--ink);
-  box-shadow: 0 30px 60px -36px rgb(12 35 64 / 45%);
-  backdrop-filter: blur(6px);
-}
-
-.hero-focus-label,
-.hero-focus-sub {
-  color: var(--muted);
-}
-
-.hero-focus-value {
-  font-family: var(--font-figure);
-  font-weight: 300;
-  font-size: clamp(3.5rem, 2.6rem + 2.6vw, 5rem);
-  color: #0a1f3a;
-}
-
-.hero-hours li {
-  background: var(--bg-sunken);
-}
-
-.hero-hours time,
-.snapshot-readings {
-  color: var(--muted);
-}
-
-.snapshot-readings strong {
-  color: var(--ink);
-}
-
-.hero-focus .btn {
-  background: var(--bg-raised);
-  border-color: var(--line);
-  color: var(--ink);
-}
-
-.hero-focus .btn:hover {
-  background: var(--bg-sunken);
-}
-
-.hero-focus .btn-primary {
-  background: #0a1f3a;
-  border-color: #0a1f3a;
-  color: #fff;
-}
-
-.hero-focus .btn-primary:hover {
-  background: #0e3f86;
-}
-
-.hero-focus :focus-visible {
-  outline-color: var(--focus);
-}
-
-/* Place cards: no frame, hairline dividers, a gauge on top. */
-.station-list {
-  gap: 0;
-  border-top: 1px solid var(--line);
-}
-
-.station-card {
-  justify-items: center;
-  text-align: center;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.station-list > li + li {
-  border-left: 1px solid var(--line);
-}
-
-.station-card:hover {
-  background: var(--surface-tint);
-}
-
-.place-top {
-  justify-content: center;
-  align-items: center;
-}
-
-.station-name {
-  justify-items: center;
-}
-
-.place-now {
-  position: relative;
-  display: grid;
-  justify-items: center;
-}
-
-.place-now-value {
-  margin-top: -2.6rem;
-  font-family: var(--font-figure);
-  font-weight: 300;
-  font-size: 3rem;
-  color: #0a1f3a;
-}
-
-.strip {
-  width: 100%;
-  height: 12px;
-}
-
-.place-facts {
-  justify-content: center;
-}
-
-/* Insights and the tour read as one hairline strip rather than separate boxes. */
-.insight,
-.tour-card {
-  border-color: transparent;
-  background: var(--surface-tint);
-  box-shadow: none;
-}
-
-@media (max-width: 640px) {
-  .hero {
-    border-radius: 20px;
-  }
-
-  .station-list > li + li {
-    border-left: 0;
-    border-top: 1px solid var(--line);
   }
 }

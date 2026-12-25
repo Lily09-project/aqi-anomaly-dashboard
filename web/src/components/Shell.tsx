@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { useDataset, useRoute } from "../app/hooks";
 import { formatDay } from "../lib/format";
 import { routeToHash, type Route } from "../lib/router";
@@ -8,16 +8,22 @@ import "./Shell.css";
 
 const SOURCE_URL = "https://github.com/Lily09-project/aqi-anomaly-dashboard";
 
-/** Each page is a chapter of the lab notebook; the icon and question help a first-time reader choose. */
-const NAV: { route: Route; label: string; short: string; hint: string; match: Route["name"][] }[] = [
-  { route: { name: "home" }, label: "空品總覽", short: "總覽", hint: "現在與未來 24 小時", match: ["home", "station"] },
-  { route: { name: "map" }, label: "空品地圖", short: "地圖", hint: "全臺網格與時間軸", match: ["map"] },
-  { route: { name: "propagation" }, label: "時序關聯", short: "時序", hint: "哪裡先變化？", match: ["propagation"] },
-  { route: { name: "anomalies" }, label: "異常事件", short: "異常", hint: "何時異常偏高？", match: ["anomalies"] },
-  { route: { name: "whatif" }, label: "情境模擬", short: "情境", hint: "條件改變會怎樣？", match: ["whatif"] },
-  { route: { name: "model" }, label: "模型監控", short: "模型", hint: "預報值得相信嗎？", match: ["model"] },
-  { route: { name: "planner" }, label: "兩地規劃", short: "規劃", hint: "比較出發地與目的地", match: ["planner"] },
-  { route: { name: "data" }, label: "資料可信度", short: "可信度", hint: "資料從哪裡來？", match: ["data"] },
+/** Pages grouped by the question they answer; the icon helps a first-time reader choose. */
+const NAV: { group: string; items: { route: Route; label: string; short: string; match: Route["name"][] }[] }[] = [
+  { group: "現在", items: [
+    { route: { name: "home" }, label: "空品總覽", short: "總覽", match: ["home", "station"] },
+    { route: { name: "map" }, label: "空品地圖", short: "地圖", match: ["map"] },
+    { route: { name: "planner" }, label: "兩地規劃", short: "規劃", match: ["planner"] },
+  ] },
+  { group: "分析", items: [
+    { route: { name: "propagation" }, label: "時序關聯", short: "時序", match: ["propagation"] },
+    { route: { name: "anomalies" }, label: "異常事件", short: "異常", match: ["anomalies"] },
+    { route: { name: "whatif" }, label: "情境模擬", short: "情境", match: ["whatif"] },
+  ] },
+  { group: "可信度", items: [
+    { route: { name: "model" }, label: "模型監控", short: "模型", match: ["model"] },
+    { route: { name: "data" }, label: "資料可信度", short: "可信度", match: ["data"] },
+  ] },
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -36,28 +42,29 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="site-header">
         <div className="site-header-inner">
           <a className="brand" href={routeToHash({ name: "home" })}>
-            <span className="brand-mark" aria-hidden="true">AIR</span>
+            <span className="brand-mark" aria-hidden="true" />
             <span className="brand-text">
-              <strong>Taiwan Air Lab</strong>
-              <span>台灣空氣實驗室</span>
+              <strong>台灣空氣實驗室</strong>
+              <span>Taiwan Air Lab</span>
             </span>
           </a>
           <nav aria-label="主要頁面" className="site-nav">
-            <span className="nav-title" aria-hidden="true">
-              筆記目錄
-            </span>
             <ul>
-              {NAV.map((item) => (
-                <li key={item.label}>
-                  <a href={routeToHash(item.route)} aria-current={item.match.includes(route.name) ? "page" : undefined}>
-                    <span className="nav-no" aria-hidden="true">
-                      <Icon name={PAGE_ICON[item.route.name]} />
-                    </span>
-                    <span className="nav-label">{item.label}</span>
-                    <span className="nav-short" aria-hidden="true">{item.short}</span>
-                    <span className="nav-hint" aria-hidden="true">{item.hint}</span>
-                  </a>
-                </li>
+              {NAV.map(({ group, items }) => (
+                <Fragment key={group}>
+                  <li className="nav-title" aria-hidden="true">{group}</li>
+                  {items.map((item) => (
+                    <li key={item.label}>
+                      <a href={routeToHash(item.route)} aria-current={item.match.includes(route.name) ? "page" : undefined}>
+                        <span className="nav-no" aria-hidden="true">
+                          <Icon name={PAGE_ICON[item.route.name]} />
+                        </span>
+                        <span className="nav-label">{item.label}</span>
+                        <span className="nav-short" aria-hidden="true">{item.short}</span>
+                      </a>
+                    </li>
+                  ))}
+                </Fragment>
               ))}
             </ul>
           </nav>
@@ -77,10 +84,10 @@ export function Shell({ children }: { children: ReactNode }) {
       <footer className="site-footer">
         <div className="site-footer-inner">
           <p className="footer-brand">
-            <span className="brand-mark" aria-hidden="true">AIR</span>
+            <span className="brand-mark" aria-hidden="true" />
             <span className="brand-text">
-              <strong>Taiwan Air Lab</strong>
-              <span>台灣空氣實驗室</span>
+              <strong>台灣空氣實驗室</strong>
+              <span>Taiwan Air Lab</span>
             </span>
           </p>
           <p className="footer-note">
