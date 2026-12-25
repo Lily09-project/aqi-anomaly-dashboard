@@ -27,9 +27,16 @@ Use local system fonts (each platform's built-in CJK face first) in two weights 
 
 The source collection is MIT licensed. Token and component adaptations retain its notice in THIRD_PARTY_DESIGN_NOTICES.txt.
 
-## Sky theme (2026-12)
+## Calm layout (2026-12-25)
 
+This section replaces earlier notes on headers, chapter numbers, chips, place cards and figure rows where they differ.
+
+- One sky panel (`--sky`, 22px corners) per page holds the answer: the overview hero, the `page-answer` of an analysis page, the best window of a place. Page headers themselves have no background. No dark panels, ridgelines or glows.
+- The overview opens on the place with the highest forecast: a computed headline, one large figure and its 24-hour chart. If the current value is already above every forecast hour, the headline says that now is the highest.
+- Places are rows, not cards: value, one colour cell per remaining hour, peak, PM2.5, wind. The hourly figures sit in a closed disclosure below.
+- Navigation is a 216px rail with three groups (現在, 分析, 可信度). Tablets and phones keep one row of pages.
+- An AQI level is a 9px dot, the number and the level name. Filled AQI colours appear only where the area is the data (map cells, strips, the hourly board).
+- Corners: 10px controls, 18px cards, 22px sky panels. Toggles raise the chosen option on a white tile.
+- Chapters have no numbers. "How to read" is a quiet margin note with a left rule.
 - Brand colour is sky blue (`--accent: #1559b3`, ink `#0c2340`); green, yellow, orange and red are reserved for AQI levels.
-- The overview hero sits on `--sky` (blue to pale gold) with a sun glow and two ridgelines; the focus card is frosted white.
-- Place cards have no frame, only hairline dividers, and a 0–150 half-circle gauge: the coloured arc is the AQI now, the dark dot the forecast peak.
-- Large figures use `--font-figure` (system display fonts, weight 300), so the CSP stays `font-src 'self'`.
+- Large figures use `--font-figure` (system display fonts, weight 200–300), so the CSP stays `font-src 'self'`.

@@ -104,6 +104,18 @@ describe("home forecast outlook", () => {
     expect(screen.getByRole("heading", { name: "接著可以看" })).toBeInTheDocument();
   });
 
+  it("names the coming peak in the headline, or says that now is the highest", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T03:30:00+08:00") });
+    window.history.replaceState(null, "", "#/");
+    const { unmount } = render(<App loader={fakeLoader(datasets([station("升測站", 40, 5, { latitude: null, longitude: null })]))} />);
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("升的 AQI，今天中午最高");
+    unmount();
+    // Already above every remaining forecast hour: the page must not announce a later peak.
+    render(<App loader={fakeLoader(datasets([station("降測站", 300, -1, { latitude: null, longitude: null })]))} />);
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("降的 AQI，現在最高");
+    expect(document.querySelector(".hero-value")).toHaveTextContent("300");
+  });
+
   const missing = { ...TWO_STATIONS[1]!, aqi: null, category: "unknown", category_label: "無資料", forecast_input_filled: true };
 
   it("keeps forecasts for missing AQI but ranks only known readings, including zero", async () => {

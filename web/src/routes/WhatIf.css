@@ -35,7 +35,7 @@
   min-width: 0;
 }
 
-/* The prediction answers the page question in the header's dark card. */
+/* The prediction answers the page question in the header's sky panel. */
 .whatif-result h2 {
   margin: 0;
   font-weight: var(--weight-regular);
@@ -51,9 +51,6 @@
 
 .whatif-result .aqi-big {
   margin: 0;
-  font-size: clamp(3rem, 2.4rem + 2vw, 4rem);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
 }
 
 .whatif-result-side {
@@ -63,7 +60,7 @@
 }
 
 .whatif-versus {
-  color: #c7d6ce;
+  color: var(--ink-soft);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }

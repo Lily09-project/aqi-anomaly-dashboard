@@ -100,7 +100,6 @@ function Replay({ overview, propagation, urlFrame }: { overview: Overview; propa
 
   return (
     <Chapter
-      no="02"
       title="資料時序回放"
       className="replay"
       takeaway={
@@ -291,7 +290,6 @@ function PropagationView({ overview, propagation, frame }: { overview: Overview;
       </section>
 
       <Chapter
-        no="01"
         title="誰的變化比較早"
         takeaway={
           strongest ? (

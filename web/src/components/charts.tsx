@@ -206,12 +206,15 @@ export function ForecastBand({
   forecast,
   threshold,
   window,
+  peak,
   height = 240,
 }: {
   history: { label: string; value: number | null }[];
   forecast: BandPoint[];
   threshold?: number;
   window?: { start: number; hours: number } | null;
+  /** Index into `forecast` of the hour to mark with its value. */
+  peak?: number;
   height?: number;
 }) {
   const [box, width] = useChartWidth();
@@ -247,8 +250,11 @@ export function ForecastBand({
   const labels = [...history.map((h) => h.label), ...forecast.map((f) => f.label)];
   const ticks = axisTicks(labels, x, 0, width);
   const base = height - 26;
+  const top = peak === undefined ? undefined : forecast[peak];
   const nowX = x(offset - 0.5);
-  const nowLabel = { x: nowX + 6, y: 16, w: textWidth("預報開始", 12) };
+  // Left of the line when the marked hour sits right after it, so the two labels never overlap.
+  const nowLeft = peak !== undefined && x(offset + peak) - nowX < 80;
+  const nowLabel = { x: nowLeft ? nowX - 6 : nowX + 6, y: 16, w: textWidth("預報開始", 12) };
   // The threshold label sits above its line at the right edge, or below it when it would hit "預報開始".
   const thresholdText = threshold === undefined ? "" : `門檻 ${threshold}`;
   const thresholdY = threshold === undefined ? 0 : y(threshold);
@@ -281,7 +287,7 @@ export function ForecastBand({
         <path className="band-edge" d={p10Path ?? ""} />
         <path className="band-edge" d={p90Path ?? ""} />
         <line className="now-line" x1={nowX} x2={nowX} y1={6} y2={base} />
-        <text x={nowLabel.x} y={nowLabel.y} className="now-label">
+        <text x={nowLabel.x} y={nowLabel.y} textAnchor={nowLeft ? "end" : "start"} className="now-label">
           預報開始
         </text>
         {threshold !== undefined && (
@@ -294,6 +300,12 @@ export function ForecastBand({
         )}
         <path className="history-line" d={historyPath ?? ""} />
         <path className="median-line" d={medianPath ?? ""} />
+        {top && peak !== undefined && (
+          <g>
+            <circle className="peak-dot" cx={x(offset + peak)} cy={y(top.p50)} r={5} />
+            <text className="peak-label" x={x(offset + peak)} y={y(top.p50) - 12} textAnchor="middle">{Math.round(top.p50)}</text>
+          </g>
+        )}
         {ticks.map((t) => (
           <g key={t.i}>
             <line className="tick-mark" x1={Math.round(x(t.i)) + 0.5} x2={Math.round(x(t.i)) + 0.5} y1={base} y2={base + 4} />
