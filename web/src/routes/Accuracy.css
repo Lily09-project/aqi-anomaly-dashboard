@@ -1,0 +1,91 @@
+/* Progress towards the first conclusion, inside the answer panel. */
+.progress-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.progress p {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.progress strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+  display: block;
+  height: 8px;
+  margin-top: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+/* ---- Error by lead time: the forecast above "nothing changes" ---- */
+.lead-bars {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.lead-bars > div {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+}
+
+.lead-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px 3rem 2px 0;
+}
+
+.lead-bar i {
+  flex: none;
+  height: 16px;
+  min-width: 2px;
+  border-radius: 3px;
+}
+
+.lead-bar b {
+  margin-right: -3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.lead-bar i, .lead-swatch) {
+  background: var(--line-strong);
+}
+
+:is(.lead-bar[data-kind="forecast"] i, .lead-swatch[data-kind="forecast"]) {
+  background: var(--accent);
+}
+
+.lead-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.accuracy-pick {
+  max-width: 16rem;
+}
+
+@media (max-width: 640px) {
+  .lead-bars > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

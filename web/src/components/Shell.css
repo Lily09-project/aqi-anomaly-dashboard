@@ -1,7 +1,7 @@
 /* Site frame. Three layouts:
    ≥1200px  left rail, pages in three groups
-   641–1199 sticky top bar; the chapters sit beside the brand from 1100px and on their own row below it,
-            sized so all seven fit without scrolling (the row still scrolls if text is enlarged)
+   641–1199 sticky top bar; the pages share one row below the brand,
+            sized so all nine fit without scrolling (the row still scrolls if text is enlarged)
    ≤640px   compact top bar + bottom tab bar that is always within reach */
 
 html {
@@ -42,6 +42,10 @@ html {
   width: 32px;
   height: 32px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='14' cy='14' r='14' fill='%230c2340'/%3E%3Cpath d='M5 16c3-4 6 3 9 0s6-3 9 0' stroke='white'/%3E%3Cpath d='M7 11c2.4-3 4.7 2 7 0s4.7-2 7 0' stroke='%238fc3ef'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+[data-theme="dark"] .brand-mark {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='14' cy='14' r='14' fill='%232b5c94'/%3E%3Cpath d='M5 16c3-4 6 3 9 0s6-3 9 0' stroke='white'/%3E%3Cpath d='M7 11c2.4-3 4.7 2 7 0s4.7-2 7 0' stroke='%238fc3ef'/%3E%3C/svg%3E");
 }
 
 .brand-text {
@@ -192,7 +196,31 @@ html {
   color: var(--gold);
 }
 
-.site-footer {
+/* Light or dark: one round button beside the data badge. */
+.theme-toggle {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-soft);
+  margin-left: auto;
+  cursor: pointer;
+  transition: border-color var(--duration) var(--ease), color var(--duration) var(--ease);
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .site-footer-inner {
@@ -326,7 +354,7 @@ html {
   }
 
   .site-tools {
-    display: block;
+    justify-content: space-between;
     margin-top: auto;
     padding-top: var(--space-4);
   }
@@ -346,28 +374,12 @@ html {
   }
 }
 
-/* ---- Medium: one-row header when there is room (below 1100px the six chapters would be cut off) ---- */
-@media (min-width: 1100px) and (max-width: 1199px) {
-  .site-header-inner {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .site-nav {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .brand-text span {
-    display: none;
-  }
-}
-
-/* Tablets: all seven chapters share a row, even when their labels reflow. */
-@media (min-width: 641px) and (max-width: 1099px) {
+/* ---- Medium: every page shares one row below the brand, even when enlarged labels reflow ---- */
+@media (min-width: 641px) and (max-width: 1199px) {
   .site-nav ul {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: auto;
   }
 
   .site-nav a {
@@ -375,7 +387,7 @@ html {
     height: 100%;
     width: 100%;
     gap: var(--space-1);
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-1);
     white-space: normal;
     overflow-wrap: anywhere;
     text-align: center;
@@ -383,19 +395,35 @@ html {
   }
 }
 
-@media (min-width: 641px) and (max-width: 819px) {
+@media (min-width: 641px) and (max-width: 959px) {
   .site-nav .nav-no {
     display: none;
   }
 }
 
-/* Short tab labels exist only for the phone tab bar; the full label stays the link's name. */
-.site-nav .nav-short {
+/* The waiting screen has no links yet; keep the row they will fill. */
+@media (min-width: 641px) and (max-width: 1199px) {
+  .boot .site-nav {
+    min-height: 44px;
+  }
+}
+
+/* Short tab labels and the "更多" menu exist only on phones; the full label stays the link's name. */
+.site-nav .nav-short,
+.site-nav .nav-more {
   display: none;
 }
 
-/* ---- Phone: compact top bar, chapters in a bottom tab bar ---- */
+/* ---- Phone: compact top bar, four pages and "更多" in a bottom tab bar ---- */
 @media (max-width: 640px) {
+  .site-nav .nav-desktop-only {
+    display: none;
+  }
+
+  .site-nav .nav-more {
+    display: block;
+  }
+
   .site-nav a .nav-label {
     position: absolute;
     width: 1px;
@@ -439,6 +467,7 @@ html {
     inset: auto 0 0 0;
     z-index: 30;
     width: 100%;
+    overflow: visible;
     background: var(--bg-raised);
     border-top: 1px solid var(--line);
     box-shadow: 0 -6px 18px -14px rgb(12 35 64 / 0.35);
@@ -460,9 +489,26 @@ html {
     text-wrap: balance;
   }
 
-  .site-nav a {
+  .nav-more details {
+    height: 100%;
+  }
+
+  .nav-more summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .nav-more summary {
+    color: var(--ink-soft);
+    font-weight: var(--weight-bold);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .site-nav a,
+  .nav-more summary {
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: flex-start;
     gap: 0;
     width: 100%;
@@ -477,13 +523,15 @@ html {
   }
 
   /* Active tab: a short accent bar on the top edge plus a soft pill behind the number. */
-  .site-nav a[aria-current="page"] {
+  .site-nav a[aria-current="page"],
+  .nav-more :is(summary[data-current], [open] > summary) {
     background: transparent;
     box-shadow: none;
     color: var(--accent);
   }
 
-  .site-nav a[aria-current="page"]::before {
+  .site-nav a[aria-current="page"]::before,
+  .nav-more summary[data-current]::before {
     content: "";
     position: absolute;
     top: 0;
@@ -503,7 +551,8 @@ html {
     background: var(--bg-sunken);
   }
 
-  .site-nav a:focus-visible {
+  .site-nav :is(a, summary):focus-visible {
+    outline: 3px solid var(--focus);
     outline-offset: -4px;
     border-radius: var(--radius-m);
   }
@@ -521,9 +570,64 @@ html {
     border-radius: var(--radius-pill);
   }
 
-  .site-nav a[aria-current="page"] .nav-no {
+  :is(.site-nav a[aria-current="page"], .nav-more summary[data-current]) .nav-no {
     color: var(--accent);
     background: var(--accent-soft);
+  }
+
+  /* The other pages open as a sheet above the tab bar, with their full names. */
+  .site-nav .nav-more ul {
+    position: absolute;
+    inset: auto 0 100%;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    max-height: min(60vh, 28rem);
+    padding: var(--space-3) var(--space-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 1px solid var(--line);
+    background: var(--bg-raised);
+    box-shadow: 0 -10px 24px -14px rgb(12 35 64 / 0.35);
+  }
+
+  .site-nav .nav-more ul a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    min-height: 52px;
+    padding: 6px var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-m);
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+  }
+
+  .site-nav .nav-more ul a[aria-current="page"] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .site-nav .nav-more ul a[aria-current="page"]::before,
+  .site-nav .nav-more ul .nav-short {
+    display: none;
+  }
+
+  .site-nav .nav-more ul .nav-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+    text-align: left;
+  }
+
+  .site-nav .nav-more ul .nav-no {
+    width: auto;
+    margin: 0;
+    background: none;
   }
 
   main {

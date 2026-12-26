@@ -137,6 +137,13 @@ def update(previous: dict[str, Any] | None, new: dict[str, Any], observed: pd.Da
     })
 
 
+def publish(out: Path, archive: dict[str, Any]) -> None:
+    """Write the archive and list it in the manifest, so the site verifies it like every other data file."""
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    manifest["files"][FILE] = _write_json(out / FILE, archive)
+    _write_json(out / "manifest.json", manifest)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previous", type=Path, help="start from this file instead of the live archive")
@@ -149,7 +156,7 @@ def main() -> None:
     cleaned = pd.read_csv(resolve_path(load_config(), "data.cleaned_file"))
     saved_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     archive = update(previous, snapshot(overview, saved_at, os.environ.get("GITHUB_SHA")), build_panels(cleaned, causal=True)["aqi_observed"], source)
-    _write_json(out / FILE, archive)
+    publish(out, archive)
     before, after = len(previous["snapshots"]) if previous else 0, len(archive["snapshots"])
     print(f"Forecast archive: {before} -> {after} forecasts, first {archive['snapshots'][0]['origin']}, "
           f"{sum(map(len, archive['later_values'].values()))} later values, {(out / FILE).stat().st_size} bytes")

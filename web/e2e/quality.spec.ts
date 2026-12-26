@@ -1,4 +1,4 @@
-import { expect, expectAccessible, openRoute, test } from "./fixtures";
+import { expect, expectAccessible, openNavigation, openRoute, test } from "./fixtures";
 
 // CI enforces the 1.5 s load budget. A local run often shares the CPU with other work,
 // so it gets more slack; set CI=1 to check the real budget locally.
@@ -12,6 +12,7 @@ const ROUTES = [
   "/map",
   "/whatif",
   "/model",
+  "/accuracy",
   "/planner",
   "/data",
 ];
@@ -38,11 +39,10 @@ test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {
 
   test("navigation links move focus to the new page and mark the current page", async ({ page }) => {
     await openRoute(page, "/");
-    const nav = page.getByRole("navigation", { name: "主要頁面" });
-    await nav.getByRole("link", { name: "模型監控" }).click();
+    await (await openNavigation(page)).getByRole("link", { name: "模型監控" }).click();
     await expect(page.locator("h1")).toHaveText("預報值得相信嗎？");
-    await expect(nav.getByRole("link", { name: "模型監控" })).toHaveAttribute("aria-current", "page");
     await expect(page.locator("main")).toBeFocused();
+    await expect((await openNavigation(page)).getByRole("link", { name: "模型監控" })).toHaveAttribute("aria-current", "page");
     await expect(page).toHaveTitle(/模型監控/);
   });
 
@@ -101,7 +101,8 @@ test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {
     for (const route of ROUTES) {
       await openRoute(page, route);
       const figures = page.locator("figure.chart-frame");
-      if (route === "/data" || route === "/planner") continue;
+      // /accuracy draws charts only from the archive that production deployments add; accuracy.spec.ts supplies one.
+      if (route === "/data" || route === "/planner" || route === "/accuracy") continue;
       // Some pages render their h1 before the data gate resolves; wait for the charts, not just the heading.
       // The overview keeps its hourly board in a closed disclosure, so look for a chart that is on screen.
       await expect(figures.filter({ visible: true }).first()).toBeVisible();
@@ -126,7 +127,9 @@ test.describe("Q6 performance and Q8 security", () => {
     page.on("request", (r) => hosts.add(new URL(r.url()).host));
     const start = Date.now();
     await page.goto("./");
+    // The heading is in index.html; the budget covers the answer computed from the data.
     await expect(page.locator("main h1")).toBeVisible();
+    await expect(page.getByTestId("hero-answer")).toBeVisible();
     expect(Date.now() - start).toBeLessThan(LOAD_BUDGET_MS);
     await page.waitForLoadState("networkidle");
     expect([...hosts]).toEqual([new URL(page.url()).host]);

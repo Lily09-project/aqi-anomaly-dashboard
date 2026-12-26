@@ -8,6 +8,7 @@ import { ScrollRegion } from "../components/ScrollRegion";
 import { Gate } from "../components/States";
 import { coverageStatus, skill, upstreamGain } from "../lib/analysis";
 import { formatDay, formatNumber, formatPercent, formatSigned } from "../lib/format";
+import { routeToHash } from "../lib/router";
 import type { HorizonMetrics, Model } from "../lib/types";
 import "./Model.css";
 
@@ -87,8 +88,8 @@ function HighAqi({ horizons }: { horizons: HorizonMetrics[] }) {
   if (threshold === undefined) return null;
   const most = Math.max(...rows.map((h) => h.high_aqi.count));
   return (
-    <section className="high-aqi" aria-labelledby="high-aqi-title" data-testid="high-aqi">
-      <h3 id="high-aqi-title">空氣差的時候準不準（實際 AQI 超過 {threshold}）</h3>
+    <details className="more-chart" data-testid="high-aqi">
+      <summary>空氣差的時候準不準（實際 AQI 超過 {threshold}）</summary>
       {most === 0 ? <p className="muted">測試期沒有超過 {threshold} 的小時，無法評估。</p> : (
         <>
           <ScrollRegion label="高 AQI 時段誤差">
@@ -102,7 +103,7 @@ function HighAqi({ horizons }: { horizons: HorizonMetrics[] }) {
           <p className="small muted">{most < MIN_HIGH_CASES ? `最多只有 ${most} 筆，樣本太少，僅供參考。` : "同一次污染的相鄰小時彼此相關，獨立樣本比筆數少。"}比較對象是 CAMS 模型估算值，不是測站實測。</p>
         </>
       )}
-    </section>
+    </details>
   );
 }
 
@@ -167,6 +168,9 @@ function ModelView({ model }: { model: Model }) {
         <p>
           資料依時間切成訓練（至 {formatDay(model.split.train_end)}）、校準（至 {formatDay(model.split.calibration_end)}）與測試（至 {formatDay(model.split.test_end)}）三段，下面數字都來自模型沒看過的測試期。
         </p>
+        <p>
+          <a href={routeToHash({ name: "accuracy" })}>看發布後的預報準不準 →</a>
+        </p>
       </PageHead>
 
       <section className="kpis" aria-label="摘要">
@@ -209,6 +213,7 @@ function ModelView({ model }: { model: Model }) {
             本模型在 <strong>{beatsPersistence}/{horizons.length}</strong> 個時距的誤差低於「維持現狀」，<strong>{beatsClimatology.length}/{horizons.length}</strong> 個時距低於「同時段典型值」。
           </>
         }
+        foldNote
         howTo={
           <>
             <p>縱軸是平均絕對誤差（MAE，單位 AQI），越低越好；橫軸是往後預報幾小時。</p>
@@ -321,6 +326,7 @@ function ModelView({ model }: { model: Model }) {
             </>
           ) : undefined
         }
+        foldNote
         howTo={
           <>
             <p>覆蓋率是測試期實際值落在 80% 區間內的比例。低於目標代表區間太窄、太有自信；略高代表區間保守。判定容許低 5 個百分點、高 10 個百分點。</p>
@@ -373,7 +379,7 @@ function ModelView({ model }: { model: Model }) {
                 <span className="coverage-bullet-target" style={{ left: `${model.target_coverage * 100}%` }} />
               </div>
               <p className="small coverage-bullet-text">
-                平均實際涵蓋 <strong>{formatPercent(meanCoverage, 1)}</strong> · 目標 {formatPercent(model.target_coverage, 0)}（黑線）
+                平均實際涵蓋 <strong>{formatPercent(meanCoverage, 1)}</strong> · 目標 {formatPercent(model.target_coverage, 0)}（直線）
               </p>
               <ol className="coverage-cells">
                 {horizons.map((h) => (
@@ -390,7 +396,7 @@ function ModelView({ model }: { model: Model }) {
               </ul>
             </div>
           </ChartFrame>
-          {diagnostics.length > 0 && <details>
+          {diagnostics.length > 0 && <details className="more-chart">
             <summary>各地點與預測時距的誤差及覆蓋率</summary>
             <p className="small muted">只評估來源有提供的 AQI，排除本站自行補值。CAMS 的每小時值包含供應商內插，屬模型估計。</p>
             <button className="btn" type="button" onClick={() => downloadText("aqi-evaluation.csv",
@@ -432,6 +438,7 @@ function ModelView({ model }: { model: Model }) {
             </>
           )
         }
+        foldNote
         howTo={
           <>
             <p>比較同一測試期有無上游特徵的誤差：正值代表加入上游特徵後誤差變低，負值代表變高。</p>
@@ -439,7 +446,8 @@ function ModelView({ model }: { model: Model }) {
           </>
         }
       >
-        <div className="card">
+        <details className="card">
+          <summary>看各時距的誤差變化</summary>
           <ChartFrame
             title="上游特徵讓下游地點誤差下降多少"
             summary={`下游地點（${model.downstream_stations.join("、")}）在 1 小時時距誤差下降 ${formatPercent(gains[0] ?? null, 1)}，24 小時時距為 ${formatPercent(gains.at(-1) ?? null, 1)}。`}
@@ -473,7 +481,7 @@ function ModelView({ model }: { model: Model }) {
               format={(v) => `${v}%`}
             />
           </ChartFrame>
-        </div>
+        </details>
       </Chapter>
 
       <Chapter
@@ -488,6 +496,7 @@ function ModelView({ model }: { model: Model }) {
             <>{model.drift.length} 個地點的 PM2.5 分布都沒有明顯偏移。</>
           )
         }
+        foldNote
         howTo={
           <>
             <p>最近 7 天的平均值，相對前 14 天偏移了幾個標準差。達 0.5 為留意、達 1 為警示。</p>
@@ -495,47 +504,50 @@ function ModelView({ model }: { model: Model }) {
           </>
         }
       >
-        <div className="drift-grid">
-          <div className="card">
-            <h3 className="card-title">分布漂移（PM2.5）</h3>
-            <ScrollRegion label="分布漂移">
-              <table data-testid="drift-table">
-                <thead>
-                  <tr>
-                    <th scope="col">地點</th>
-                    <th scope="col">前 14 天</th>
-                    <th scope="col">最近 7 天</th>
-                    <th scope="col">偏移（SD）</th>
-                    <th scope="col">狀態</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {model.drift.map((d) => (
-                    <tr key={d.station}>
-                      <th scope="row">{d.station}</th>
-                      <td className="num">{formatNumber(d.reference_mean, 1)}</td>
-                      <td className="num">{formatNumber(d.current_mean, 1)}</td>
-                      <td className="num">{d.shift_sd === null ? "—" : formatSigned(d.shift_sd, 2)}</td>
-                      <td>
-                        <span className="tag" data-tone={DRIFT_TONE[d.status] ?? "info"}>
-                          {DRIFT_LABEL[d.status] ?? d.status}
-                        </span>
-                      </td>
+        <details className="card drift-more">
+          <summary>看各地點的偏移與模型用到的 {model.features.length} 種輸入</summary>
+          <div className="drift-grid">
+            <div className="card">
+              <h3 className="card-title">分布漂移（PM2.5）</h3>
+              <ScrollRegion label="分布漂移">
+                <table data-testid="drift-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">地點</th>
+                      <th scope="col">前 14 天</th>
+                      <th scope="col">最近 7 天</th>
+                      <th scope="col">偏移（SD）</th>
+                      <th scope="col">狀態</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </ScrollRegion>
+                  </thead>
+                  <tbody>
+                    {model.drift.map((d) => (
+                      <tr key={d.station}>
+                        <th scope="row">{d.station}</th>
+                        <td className="num">{formatNumber(d.reference_mean, 1)}</td>
+                        <td className="num">{formatNumber(d.current_mean, 1)}</td>
+                        <td className="num">{d.shift_sd === null ? "—" : formatSigned(d.shift_sd, 2)}</td>
+                        <td>
+                          <span className="tag" data-tone={DRIFT_TONE[d.status] ?? "info"}>
+                            {DRIFT_LABEL[d.status] ?? d.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollRegion>
+            </div>
+            <div className="card">
+              <h3 className="card-title">模型輸入</h3>
+              <ul className="feature-list">
+                {model.features.map((f) => (
+                  <li key={f}>{FEATURE_LABEL[f] ?? f}</li>
+                ))}
+              </ul>
+            </div>
           </div>
-          <div className="card">
-            <h3 className="card-title">模型輸入</h3>
-            <ul className="feature-list">
-              {model.features.map((f) => (
-                <li key={f}>{FEATURE_LABEL[f] ?? f}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        </details>
       </Chapter>
     </div>
   );

@@ -12,6 +12,7 @@ export type Route =
   | { name: "map"; layer?: MapLayer; time?: string; cells?: string[] }
   | { name: "whatif" }
   | { name: "model" }
+  | { name: "accuracy" }
   | { name: "data" }
   | { name: "not-found"; path: string };
 
@@ -94,6 +95,8 @@ export function parseRoute(hash: string): Route {
       return { name: "whatif" };
     case "model":
       return { name: "model" };
+    case "accuracy":
+      return { name: "accuracy" };
     case "data":
       return { name: "data" };
     default:
@@ -120,6 +123,9 @@ export function routeDatasets(route: Route): ("overview.json" | "propagation.jso
       return ["whatif.json", "overview.json"];
     case "model":
       return ["model.json"];
+    // The page asks the manifest first, because only production deployments publish its file.
+    case "accuracy":
+      return [];
     case "data":
       return ["anomalies.json", "propagation.json"];
     case "not-found":
@@ -151,6 +157,8 @@ export function routeToHash(route: Route): string {
       return "#/whatif";
     case "model":
       return "#/model";
+    case "accuracy":
+      return "#/accuracy";
     case "data":
       return "#/data";
     case "not-found":

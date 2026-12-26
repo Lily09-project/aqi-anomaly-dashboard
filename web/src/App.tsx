@@ -14,6 +14,7 @@ const AnomaliesPage = lazy(() => import("./routes/Anomalies"));
 const MapPage = lazy(() => import("./routes/MapPage"));
 const WhatIfPage = lazy(() => import("./routes/WhatIf"));
 const ModelPage = lazy(() => import("./routes/Model"));
+const AccuracyPage = lazy(() => import("./routes/Accuracy"));
 const DataTrust = lazy(() => import("./routes/DataTrust"));
 
 function NotFound({ path }: { path: string }) {
@@ -74,6 +75,8 @@ function Routes({ route }: { route: Route }) {
       return <WhatIfPage />;
     case "model":
       return <ModelPage />;
+    case "accuracy":
+      return <AccuracyPage />;
     case "data":
       return <DataTrust />;
     case "not-found":

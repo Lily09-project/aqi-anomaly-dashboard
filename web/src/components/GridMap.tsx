@@ -134,10 +134,11 @@ export function GridMap({ cells, degrees, selected, onSelect, focus }: {
             const id = cellId(cell);
             return (
               <g key={id} role="button" tabIndex={0} aria-pressed={selected.includes(id)} className="grid-cell" data-cell={id}
+                data-category={tone.startsWith("step") ? undefined : tone} data-step={tone.startsWith("step") ? tone.slice(5) : undefined}
                 aria-label={`${cellName(cell)}：${value}${event ? "，此時有異常事件" : ""}`}
                 onClick={() => onSelect(id)}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(id); } }}>
-                <rect x={x} y={y} width={w} height={h} data-category={tone.startsWith("step") ? undefined : tone} data-step={tone.startsWith("step") ? tone.slice(5) : undefined} />
+                <rect x={x} y={y} width={w} height={h} />
                 <text x={x + w / 2} y={y + h / 2} dy="0.35em" textAnchor="middle" aria-hidden="true">{value}</text>
                 {event && <path className="grid-event" d={`M${x + w - 9},${y + 4} l6,10 h-12 z`} aria-hidden="true" />}
               </g>

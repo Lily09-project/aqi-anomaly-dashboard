@@ -1,4 +1,4 @@
-/* Design tokens for Taiwan Air Lab: one fixed light palette. */
+/* Design tokens for Taiwan Air Lab: the light palette is the default; the dark one below applies only when chosen. */
 :root {
   color-scheme: light;
   --font-sans: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -44,6 +44,16 @@
   --aqi-very-unhealthy-ink: #ffffff;
   --aqi-hazardous: #7a1830;
   --aqi-hazardous-ink: #ffffff;
+
+  /* Inside the sky panel, where the background is tinted. */
+  --sky-muted: #3b536e;
+  --sky-line: rgb(12 35 64 / 0.12);
+  --sky-grid: rgb(12 35 64 / 0.1);
+  /* Forecast loses to the baseline; interval too narrow or too wide. */
+  --lose: #c2410c;
+  --narrow-bg: #fde3cf;
+  --narrow-ink: #9a3412;
+  --wide-bg: #fff1c2;
 
   --radius-s: 6px;
   --radius-m: 12px;
@@ -109,4 +119,49 @@
 
   /* Section wash and icon tile (aliases of existing tints). */
   --wash: var(--bg-sunken);
+}
+
+/* Dark theme, only when the visitor picks it (public/theme.js, components/ThemeToggle.tsx). Same roles, same AQI hues;
+   the two darkest AQI bands are lighter here so they stay visible on a dark page. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1a2b;
+  --bg-raised: #15243a;
+  --bg-sunken: #1e3049;
+  --ink: #e9f1fa;
+  --ink-soft: #c3d3e6;
+  --muted: #a3b6cc;
+  --line: #2a3e58;
+  --line-strong: #5d7896;
+  --accent: #86baf6;
+  --accent-ink: #0e1a2b;
+  --accent-soft: #1d3859;
+  --teal: #86baf6;
+  --teal-soft: #1d3859;
+  --gold: #eebf55;
+  --good: #67d596;
+  --bad: #ff968c;
+  --chart-1: #86baf6;
+  --chart-2: #f59a66;
+  --chart-3: #bda4f8;
+  --chart-4: #9db3ca;
+  --chart-grid: #283c56;
+  --focus: #9ccaff;
+  --shadow: 0 2px 8px rgb(0 0 0 / 30%);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.2), 0 12px 32px -20px rgb(0 0 0 / 0.6);
+  --surface-tint: #17283f;
+  --land-top: #35516f;
+  --land-bottom: #294460;
+  --sky: linear-gradient(180deg, #1f3f66 0%, #1b3454 46%, #1a2d47 78%, #232c3b 100%);
+  --sky-muted: #b4c6da;
+  --sky-line: rgb(233 241 250 / 0.16);
+  --sky-grid: rgb(233 241 250 / 0.13);
+  --lose: #f08a4b;
+  --narrow-bg: #4d2c1a;
+  --narrow-ink: #ffc49e;
+  --wide-bg: #453712;
+  --segment-on: #38526f;
+  --aqi-unhealthy: #d4353a;
+  --aqi-very-unhealthy: #a255b6;
+  --aqi-hazardous: #a83553;
 }

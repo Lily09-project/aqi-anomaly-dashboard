@@ -1,6 +1,6 @@
 import { scaleLinear } from "d3-scale";
 import { area, line } from "d3-shape";
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { axisTicks, placeLabels, textWidth } from "../lib/chart-layout";
 import { makeProjection, outlinePath } from "../lib/geo";
 import "./charts.css";
@@ -16,13 +16,16 @@ const W = 520;
 function useChartWidth(initial = W): [RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(initial);
-  useEffect(() => {
+  // Before the first paint, so the chart does not appear at the fallback size and then change height.
+  useLayoutEffect(() => {
     const element = ref.current;
     if (!element || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => {
-      const next = Math.round(entry?.contentRect.width ?? 0);
+    const fit = (measured: number) => {
+      const next = Math.round(measured);
       if (next > 0) setWidth(Math.min(Math.max(next, 280), 1200));
-    });
+    };
+    fit(element.clientWidth);
+    const observer = new ResizeObserver(([entry]) => fit(entry?.contentRect.width ?? 0));
     observer.observe(element);
     return () => observer.disconnect();
   }, []);

@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 
 /**
@@ -14,6 +14,7 @@ export function Chapter({
   className,
   testId,
   liveTakeaway = false,
+  foldNote = false,
   level = 2,
 }: {
   title: string;
@@ -26,11 +27,16 @@ export function Chapter({
   testId?: string;
   /** Announce takeaway changes (the sentence recomputes when controls change). */
   liveTakeaway?: boolean;
+  /** Close the reading notes where they would sit below the chart; beside it, on wide screens, they start open. */
+  foldNote?: boolean;
   /** Heading level; 3 when the chapter sits inside another titled block. */
   level?: 2 | 3;
 }) {
   const Heading = level === 3 ? "h3" : "h2";
   const id = useId();
+  const [noteOpen] = useState(() => window.matchMedia?.("(min-width: 1100px)").matches ?? true);
+  const Note = foldNote ? "details" : "div";
+  const NoteTitle = foldNote ? "summary" : "span";
   return (
     <section className={["chapter", howTo ? "has-note" : "", className ?? ""].filter(Boolean).join(" ")} aria-labelledby={`${id}-title`} data-testid={testId}>
       <header className="chapter-head">
@@ -43,12 +49,12 @@ export function Chapter({
       </header>
       <div className="chapter-body">{children}</div>
       {howTo && (
-        <div className="how-to" role="note" aria-label={`怎麼讀：${title}`}>
-          <span className="how-to-title" aria-hidden="true">
-            怎麼讀
-          </span>
+        <Note className="how-to" {...(foldNote ? { open: noteOpen } : { role: "note", "aria-label": `怎麼讀：${title}` })}>
+          <NoteTitle className="how-to-title" aria-hidden={foldNote ? undefined : "true"}>
+            怎麼讀{foldNote && <span className="visually-hidden">：{title}</span>}
+          </NoteTitle>
           {howTo}
-        </div>
+        </Note>
       )}
     </section>
   );

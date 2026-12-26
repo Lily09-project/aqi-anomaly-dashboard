@@ -116,7 +116,7 @@ function Replay({ overview, propagation, urlFrame }: { overview: Overview; propa
       }
       howTo={
         <p>
-          回放 {formatHour(episode.start ?? "")} 至 {formatHour(episode.end ?? "")}。右圖每列一個地點、依峰值時間排序，紅點是各自的高峰，直線是目前時間。模型原始資料每 3 小時一次，中間時點為插值，不代表污染實際移動。
+          回放 {formatHour(episode.start ?? "")} 至 {formatHour(episode.end ?? "")}。右圖每列一個地點、依峰值時間排序，圓點是各自的高峰，直線是目前時間。模型原始資料每 3 小時一次，中間時點為插值，不代表污染實際移動。
         </p>
       }
     >

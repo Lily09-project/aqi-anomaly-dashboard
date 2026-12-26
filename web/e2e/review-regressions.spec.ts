@@ -1,4 +1,4 @@
-import { expect, expectAccessible, fetchJson, openRoute, test } from "./fixtures";
+import { expect, expectAccessible, fetchJson, openNavigation, openRoute, test } from "./fixtures";
 import type { Model } from "../src/lib/types";
 
 // Regressions found by the full code review and the user-journey pass (2026-11).
@@ -34,7 +34,7 @@ test.describe("review regressions", () => {
     await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
     const [first, second] = overview.stations.map((s) => s.station) as [string, string];
     await openRoute(page, `/station/${encodeURIComponent(first)}`);
-    const switcher = page.getByLabel(/切換/).first();
+    const switcher = page.locator("#station-switch");
     await switcher.focus();
     // Real keyboard input: programmatic selectOption does not behave like a person using the arrow keys.
     const options = await switcher.locator("option").allInnerTexts();
@@ -167,7 +167,8 @@ test.describe("review regressions", () => {
     const overview = await fetchJson<Overview>(page, "overview.json");
     await openRoute(page, "/");
     await expect(page.locator(".hero h1")).toHaveCount(1);
-    await expect(page.locator(".hero h1")).toHaveText(/^.+的 AQI，(現在最高|在這份快照中最高|.+(凌晨|早上|中午|下午|晚上)最高)$/);
+    await expect(page.locator(".hero h1")).toHaveText("台灣的空氣，哪裡最需要注意？");
+    await expect(page.getByTestId("hero-answer")).toHaveText(/^.+的 AQI，(現在最高|在這份快照中最高|.+(凌晨|早上|中午|下午|晚上)最高)$/);
     await expect(page.locator(".hero .btn-primary")).toHaveAttribute("href", /^#\/station\//);
     await expect(page.locator(".places .station-card")).toHaveCount(overview.stations.length);
     // Every coloured cell also carries its category, so colour is never the only cue in the data table.
@@ -217,9 +218,13 @@ test.describe("analysis pages answer their question", () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openRoute(page, "/model");
     const nav = page.getByRole("navigation", { name: "主要頁面" });
-    await expect(nav.getByRole("link", { name: "資料可信度" })).toBeVisible();
-    await expect(nav.locator(".nav-short").filter({ hasText: "可信度" })).toBeVisible();
-    const heights = await nav.locator("a").evaluateAll((links) => links.map((a) => Math.round(a.getBoundingClientRect().height)));
+    await expect(nav.getByRole("link", { name: "空品總覽" })).toBeVisible();
+    await expect(nav.locator(".nav-short").filter({ hasText: "總覽" })).toBeVisible();
+    const tabs = nav.locator("a:visible, .nav-more summary");
+    await expect(tabs).toHaveCount(5);
+    const heights = await tabs.evaluateAll((all) => all.map((tab) => Math.round(tab.getBoundingClientRect().height)));
     expect(new Set(heights).size).toBe(1);
+    await openNavigation(page);
+    await expect(nav.getByRole("link", { name: "資料可信度" })).toBeVisible();
   });
 });

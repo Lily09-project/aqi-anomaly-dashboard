@@ -105,6 +105,7 @@ jobs:
           root = Path("web/dist")
           files = [
               root / "index.html",
+              root / "theme.js",
               *sorted((root / "assets").glob("*.js")),
               *sorted((root / "assets").glob("*.css")),
               *sorted((root / "data").glob("*.json")),

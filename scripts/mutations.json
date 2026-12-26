@@ -28,5 +28,17 @@
     "find": "return max(valid) if valid",
     "replace": "return min(valid) if valid",
     "test": "tests/test_analytics_core.py"
+  },
+  {
+    "file": "web/src/lib/outing.ts",
+    "find": "peak < best.peak",
+    "replace": "peak <= best.peak",
+    "test": "src/lib/outing.test.ts"
+  },
+  {
+    "file": "web/src/lib/forecastAccuracy.ts",
+    "find": "checked.size >= MIN_FORECASTS && days >= MIN_DAYS",
+    "replace": "checked.size >= MIN_FORECASTS || days >= MIN_DAYS",
+    "test": "src/lib/forecastAccuracy.test.ts"
   }
 ]

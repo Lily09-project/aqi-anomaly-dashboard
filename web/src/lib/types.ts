@@ -198,6 +198,15 @@ export interface AirMap {
   cells: MapCell[];
 }
 
+/** Every published forecast and the values the same source later gave (src/forecast_archive.py). */
+export interface ForecastHistory {
+  schema_version: number;
+  horizon_hours: number;
+  snapshots: { origin: string; saved_at: string; stations: Record<string, { p10: number[]; p50: number[]; p90: number[] }> }[];
+  /** Location → Taiwan-local hour → AQI. */
+  later_values: Record<string, Record<string, number>>;
+}
+
 export interface Manifest {
   schema_version: string;
   files: Record<string, string>;
@@ -211,4 +220,6 @@ export interface DataFiles {
   "whatif.json": WhatIf;
   "model.json": Model;
   "provenance.json": Provenance;
+  /** Only production deployments publish this one; check the manifest before loading it. */
+  "forecast-history.json": ForecastHistory;
 }

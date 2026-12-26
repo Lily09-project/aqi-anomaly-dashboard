@@ -153,3 +153,11 @@ def test_simulated_forecasts_are_never_saved(tmp_path, monkeypatch) -> None:
     with pytest.raises(fa.ArchiveError, match="verified public source"):
         fa.main()
     assert not (tmp_path / fa.FILE).exists()
+
+
+def test_the_site_can_verify_the_archive_through_its_manifest(archive: dict, tmp_path) -> None:
+    (tmp_path / "manifest.json").write_text('{"schema_version":"2.0","files":{"overview.json":"abc"}}', encoding="utf-8")
+    fa.publish(tmp_path, archive)
+    manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
+    digest = hashlib.sha256((tmp_path / fa.FILE).read_bytes()).hexdigest()
+    assert manifest == {"schema_version": "2.0", "files": {"overview.json": "abc", fa.FILE: digest}}

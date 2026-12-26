@@ -445,7 +445,7 @@ function AnomaliesView({ data, provenance, id, station: requestedStation, kind }
                   <span>23 時</span>
                 </div>
               </ChartFrame>
-              <p className="muted small">每根一小時，高度是在該時開始的事件數；深色是最集中的三小時。</p>
+              <p className="muted small">每根一小時，高度是在該時開始的事件數；顏色較突出的是最集中的三小時。</p>
             </div>
           </div>
         </Chapter>
