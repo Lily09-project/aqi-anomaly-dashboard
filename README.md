@@ -89,8 +89,8 @@
 | ![異常事件畫面](docs/screenshots/anomaly-attribution.png) | ![情境模擬畫面](docs/screenshots/whatif.png) |
 | **模型監控** | **空氣地圖** |
 | ![模型監控畫面](docs/screenshots/model-monitoring.png) | ![空氣地圖畫面](docs/screenshots/map.png) |
-| **兩地規劃** | |
-| ![兩地規劃畫面](docs/screenshots/planner.png) | |
+| **哪天適合出門** | **兩地規劃** |
+| ![三天預報與縣市排行畫面](docs/screenshots/days.png) | ![兩地規劃畫面](docs/screenshots/planner.png) |
 | **預報準不準** | **深色與出門時段** |
 | ![預報準不準畫面](docs/screenshots/accuracy.png) | ![深色首頁與出門時段畫面](docs/screenshots/home-dark.png) |
 
