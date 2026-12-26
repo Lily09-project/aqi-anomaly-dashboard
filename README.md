@@ -91,7 +91,7 @@
 | **預報準不準** | **深色與出門時段** |
 | ![預報準不準畫面](docs/screenshots/accuracy.png) | ![深色首頁與出門時段畫面](docs/screenshots/home-dark.png) |
 
-截圖取自正式網站的真實模型資料；最後一列兩張是新頁面，先以測試資料拍攝，圖上標示「測試資料」。改版上線後在 `web/` 執行 `npm run screenshots` 即可重拍，截圖清單在 `docs/screenshots/shots.json`。
+截圖取自正式網站的真實模型資料。改版上線後在 `web/` 執行 `npm run screenshots` 即可重拍，截圖清單在 `docs/screenshots/shots.json`。
 
 ## 如何檢查資料品質
 

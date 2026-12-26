@@ -70,7 +70,7 @@ test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {
     await page.emulateMedia({ colorScheme });
     for (const route of ROUTES) {
       await openRoute(page, route);
-      await page.locator(".state-loading").waitFor({ state: "detached" });
+      await page.locator(".state-loading").first().waitFor({ state: "detached" });
       await expect(page.getByLabel("介面主題")).toHaveCount(0);
       const appearance = await page.locator("html").evaluate((root) => ({
         dataTheme: root.getAttribute("data-theme"),

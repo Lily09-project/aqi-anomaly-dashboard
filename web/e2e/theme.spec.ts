@@ -44,7 +44,7 @@ test("every page stays accessible in the dark theme", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("aqi:theme", "dark"));
   for (const route of ROUTES) {
     await openRoute(page, route);
-    await page.locator(".state-loading").waitFor({ state: "detached" });
+    await page.locator(".state-loading").first().waitFor({ state: "detached" });
     // Closed sections hold tables and charts too.
     await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>("main details").forEach((details) => { details.open = true; }));
     expect(await background(page), route).toBe(DARK);
