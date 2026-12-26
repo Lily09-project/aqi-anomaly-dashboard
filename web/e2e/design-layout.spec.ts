@@ -14,7 +14,7 @@ const ROUTES = [
 test("redesigned pages reflow with 200 percent text and retain reachable navigation", async ({ page }, testInfo) => {
   for (const route of ROUTES) {
     await openRoute(page, route);
-    await page.locator(".state-loading").waitFor({ state: "detached" });
+    await page.locator(".state-loading").first().waitFor({ state: "detached" });
     await page.addStyleTag({ content: "html{font-size:200% !important}" });
     const layout = await page.evaluate(() => {
       const main = document.querySelector("main")!.getBoundingClientRect();

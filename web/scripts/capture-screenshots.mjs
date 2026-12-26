@@ -32,14 +32,14 @@ try {
     let route = shot.route;
     if (shot.firstLinkFrom) {
       await page.goto(`${base}#${shot.firstLinkFrom.route}`);
-      await page.locator(".state-loading").waitFor({ state: "detached" });
+      await page.locator(".state-loading").first().waitFor({ state: "detached" });
       const href = await page.locator(shot.firstLinkFrom.selector).first().getAttribute("href");
       route = href.replace(/^#/, "");
     }
     await page.goto(`${base}#${route}`);
     await page.locator(".boot").first().waitFor({ state: "detached" });
     await page.locator("main h1").first().waitFor();
-    await page.locator(".state-loading").waitFor({ state: "detached" });
+    await page.locator(".state-loading").first().waitFor({ state: "detached" });
     for (const click of shot.clicks ?? []) {
       await page.locator(click).first().click();
     }
