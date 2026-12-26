@@ -47,6 +47,8 @@ This section replaces earlier notes on headers, chapter numbers, chips, place ca
 - Light is the default and ignores the system preference. The header button names what it will do; the choice lives in `aqi:theme`. `web/public/theme.js` sets `<html data-theme="dark">` before the first paint, so the CSP needs no inline script. The build moves its tag to the end of `<head>` (`vite.config.ts`): a blocking script holds back every file listed after it.
 - From 641px to 1199px the nine pages share one row below the brand; under 960px that row drops its icons so all of them fit.
 - Dark overrides the tokens at the end of `tokens.css`: same roles, same AQI hues. The three darkest AQI bands are lighter there so they stay visible. New literal colours belong in the tokens, once per theme.
+- On a phone the map is in the first screen: only the answer and one row of layers sit above it, the zoom buttons lie on the map, and the time and county controls follow below.
+- A saved picture (`web/src/lib/shareImage.ts`) is drawn on a 1080px canvas from the current theme's tokens; its chart is rendered again off screen at 440px so the text stays readable in a chat.
 - On the concentration map more means darker in the light theme and brighter in the dark one.
 - The overview's `h1` is a fixed question that `index.html` already contains; the computed answer below it keeps the large type.
 - The suggested outing hours are underlined in the county's own strip. If no window meets the limit, the sentence says so first and then names the least bad one.

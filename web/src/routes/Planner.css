@@ -52,9 +52,10 @@
   font-size: var(--step--1);
 }
 
-.planner-calendar {
-  justify-self: start;
-  align-self: start;
+.planner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
 }
 
 .planner-first-readings {

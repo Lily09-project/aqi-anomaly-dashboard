@@ -134,6 +134,8 @@ test.describe("review regressions", () => {
 
   test("editing one segment of the activity time keeps the rest of the field", async ({ page }) => {
     await openRoute(page, "/planner");
+    const range = page.locator(".planner-range");
+    if (!(await range.evaluate((el: HTMLDetailsElement) => el.open))) await range.locator("summary").click();
     const from = page.getByLabel("最早開始");
     await from.fill("2030-01-02T10:00");
     await expect(page).toHaveURL(/from=2030-01-02T10%3A00|from=2030-01-02T10:00/);

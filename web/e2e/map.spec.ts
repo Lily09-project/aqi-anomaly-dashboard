@@ -156,3 +156,15 @@ test("a late position keeps newer choices and never reopens the map", async ({ p
   await page.waitForTimeout(300);
   expect(page.url()).toContain("#/model");
 });
+
+test("the map is in view when the page opens", async ({ page }) => {
+  const map = await fetchJson<AirMap>(page, "map.json");
+  // At the data's own hour there is no stale-data notice above the map.
+  await page.clock.setFixedTime(new Date(/(?:Z|[+-]\d{2}:\d{2})$/.test(map.now!) ? map.now! : `${map.now!}+08:00`));
+  await openRoute(page, "/map");
+  const frame = page.locator(".grid-map-frame");
+  await expect(frame).toBeVisible();
+  const top = (await frame.boundingBox())!.y;
+  // At least a third of the first screen shows the map, above the phone's fixed menu.
+  expect(top).toBeLessThan(page.viewportSize()!.height * 0.62);
+});

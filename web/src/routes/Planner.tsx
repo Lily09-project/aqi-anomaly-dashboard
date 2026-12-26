@@ -4,16 +4,19 @@ import { Chapter, PageHead } from "../components/Chapter";
 import { PAGE_ICON } from "../components/pageIcons";
 import { ChartFrame, Legend, MultiLine, type LegendItem, type Series } from "../components/charts";
 import { DataTime, StaleNotice } from "../components/Freshness";
+import { SaveImage } from "../components/SaveImage";
 import { ScrollRegion } from "../components/ScrollRegion";
-import { EmptyState, Gate } from "../components/States";
+import { EmptyState, Gate, Loading } from "../components/States";
 import { calendarFile } from "../lib/calendar";
 import { downloadText, toCsv } from "../lib/csv";
 import { formatHour, formatNumber, formatSpan, taiwanLocalIso, taiwanLocalTimestampMs } from "../lib/format";
 import { forecastStatus } from "../lib/forecastStatus";
 import { futureForecast } from "../lib/air";
+import { useMyCounty } from "../lib/myCounty";
+import { countyPlaces, olderReading, sameCell, stationPlaces, type Place } from "../lib/places";
 import type { Route } from "../lib/router";
 import { rankWindows, sharedHours, sharedWindows, windowEnd, windowRuns, type SharedWindow } from "../lib/sharedWindows";
-import type { Overview, Provenance } from "../lib/types";
+import type { Overview, Provenance, QuantileHour } from "../lib/types";
 import "./Planner.css";
 
 type PlannerRoute = Extract<Route, { name: "planner" }>;
@@ -22,6 +25,8 @@ type PlannerRoute = Extract<Route, { name: "planner" }>;
 const SHOWN_WINDOWS = 6;
 
 const show = (value: number) => formatNumber(value, 1);
+const reading = (place: Place, hour: QuantileHour) => (place.range ? `${show(hour.p50)}（${show(hour.p10)}–${show(hour.p90)}）` : show(hour.p50));
+const heading = (place: Place) => (place.range ? "P50（P10–P90）" : "預報");
 /** "11/20 15:00–17:00": the end is the moment the window is over. */
 const spanOf = (window: SharedWindow) => formatSpan(taiwanLocalIso(window.rows[0]!.time), taiwanLocalIso(windowEnd(window)));
 
@@ -58,21 +63,38 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
   const now = useNow();
   const [ranked, setRanked] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  const a = data.stations.find((station) => station.station === route.a) ?? data.stations[0];
-  const b = data.stations.find((station) => station.station === route.b) ?? data.stations.find((station) => station !== a) ?? a;
+  // On a phone the optional time limits start closed, so the answer is not pushed off the screen.
+  const [rangeOpen] = useState(() => Boolean(route.from || route.until) || (window.matchMedia?.("(min-width: 641px)").matches ?? true));
+  const map = useDataset("map.json");
+  const myCounty = useMyCounty();
+  const stations = stationPlaces(data, provenance);
+  const counties = map.status === "ready" ? countyPlaces(map.data) : [];
+  const places = [...stations, ...counties];
+  const find = (name: string | null | undefined) => places.find((place) => place.name === name);
+  // The grid file only matters to a county, so the four locations never wait for it.
+  const wanted = [route.a ?? myCounty, route.b].filter((name): name is string => Boolean(name));
+  if (map.status === "loading" && wanted.some((name) => !find(name))) return <Loading label="縣市預報載入中" />;
+  const a = find(route.a) ?? (route.a ? undefined : find(myCounty)) ?? stations[0];
+  // A county starts against another county elsewhere, not against the four locations' own model of the same place.
+  const b = find(route.b) ?? (a && counties.includes(a) ? counties.find((place) => place.cell !== a.cell) : undefined) ?? places.find((place) => place !== a) ?? a;
   if (!a || !b) return <EmptyState title="沒有可比較的地點" />;
+  const missing = [route.a, route.b].filter((name): name is string => Boolean(name) && !find(name));
+  // The grid gives one value an hour, so a comparison with a county has no upper bound to test.
+  const range = a.range && b.range;
+  const conservative = range && route.conservative === true;
+  const latest = olderReading(a, b);
   const hours = route.hours ?? 2;
   const threshold = route.threshold ?? data.planner_thresholds.sensitive;
-  const rule = route.conservative ? "區間上界（P90）也不超過門檻" : "點預測（P50）不超過門檻";
+  const rule = !range ? "預報不超過門檻" : conservative ? "區間上界（P90）也不超過門檻" : "點預測（P50）不超過門檻";
   // Control changes rewrite the current entry, so Back leaves the page instead of undoing one select at a time.
   const update = (patch: Partial<PlannerRoute>) =>
-    navigate({ ...route, a: a.station, b: b.station, hours, threshold, ...patch }, { replace: true });
+    navigate({ ...route, a: a.name, b: b.name, hours, threshold, ...patch }, { replace: true });
   // Picking the other side's location swaps the two, so A and B never end up the same.
-  const pickA = (value: string) => update({ a: value, b: value === b.station ? a.station : b.station });
-  const pickB = (value: string) => update({ b: value, a: value === a.station ? b.station : a.station });
-  const same = a.station === b.station;
+  const pickA = (value: string) => update({ a: value, b: value === b.name ? a.name : b.name });
+  const pickB = (value: string) => update({ b: value, a: value === a.name ? b.name : a.name });
+  const same = a.name === b.name;
   const available = Math.max(futureForecast(a.forecast, now).length, futureForecast(b.forecast, now).length);
-  const status = forecastStatus(data.latest, now, provenance.is_model_estimate === true, available, hours);
+  const status = forecastStatus(latest, now, a.live || b.live, available, hours);
   const usable = status.state !== "expired" && !same;
   const from = route.from ? taiwanLocalTimestampMs(route.from) : null;
   const until = route.until ? taiwanLocalTimestampMs(route.until) : null;
@@ -83,14 +105,20 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
   const timeline = usable && !reversed ? sharedHours(a.forecast, b.forecast, startAt).filter(row => withinRange(row.time + 3_600_000)) : [];
   const candidates = usable && !reversed
     ? sharedWindows(a.forecast, b.forecast, hours, Number.MAX_VALUE, startAt).filter(window => withinRange(windowEnd(window))) : [];
-  const windows = candidates.filter(window => (route.conservative ? window.upper : window.highest) <= threshold);
+  const windows = candidates.filter(window => (conservative ? window.upper : window.highest) <= threshold);
   const first = windows[0];
   const hasForecast = candidates.length > 0;
   const runs = windowRuns(timeline, windows);
   const coveredHours = runs.reduce((sum, [start, end]) => sum + end - start + 1, 0);
-  const ordered = ranked ? rankWindows(windows, route.conservative) : windows;
+  const ordered = ranked ? rankWindows(windows, conservative) : windows;
   const listed = showAll ? ordered : ordered.slice(0, SHOWN_WINDOWS);
-  const options = data.stations.map(({ station }) => <option key={station}>{station}</option>);
+  const names = (list: Place[]) => list.map(({ name }) => <option key={name}>{name}</option>);
+  const options = (
+    <>
+      {counties.length > 0 && <optgroup label={`${counties.length} 個縣市`}>{names(counties)}</optgroup>}
+      <optgroup label={`${stations.length} 個地點（附預測區間）`}>{names(stations)}</optgroup>
+    </>
+  );
 
   const download = () => {
     const columns = ["start_utc", "end_utc", "location_a", "location_b", "threshold", "rule", "highest_p50", "highest_p90", "data_time_taipei", "source"];
@@ -98,26 +126,26 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
       start_utc: new Date(window.rows[0]!.time).toISOString(),
       // Exclusive end: the moment the window is over, as shown on the page.
       end_utc: new Date(windowEnd(window)).toISOString(),
-      location_a: a.station, location_b: b.station, threshold,
-      rule: route.conservative ? "p90" : "p50", highest_p50: window.highest, highest_p90: window.upper,
-      data_time_taipei: data.latest, source: provenance.data_source,
+      location_a: a.name, location_b: b.name, threshold,
+      rule: conservative ? "p90" : range ? "p50" : "point", highest_p50: window.highest, highest_p90: range ? window.upper : null,
+      data_time_taipei: latest, source: range ? provenance.data_source : [a, b].map((place) => (place.range ? provenance.data_source : place.source)).filter((text, i, all) => all.indexOf(text) === i).join("；"),
     }));
     downloadText("aqi-shared-windows.csv", toCsv(columns, rows), "text/csv;charset=utf-8");
   };
 
   const downloadCalendar = (window: SharedWindow) => downloadText("aqi-window.ics", calendarFile({
     // Sorted: swapping A and B is still the same outing.
-    key: [a.station, b.station].sort().join("+"),
+    key: [a.name, b.name].sort().join("+"),
     start: window.rows[0]!.time, end: windowEnd(window), stamp: now,
-    title: `外出時段：${a.station}、${b.station}`,
-    description: `${rule}（AQI ${threshold}）。最高 P50 ${show(window.highest)}，最高 P90 ${show(window.upper)}。\n資料時間 ${data.latest}。預報會更新，出門前請再確認。`,
+    title: `外出時段：${a.name}、${b.name}`,
+    description: `${rule}（AQI ${threshold}）。${range ? `最高 P50 ${show(window.highest)}，最高 P90 ${show(window.upper)}` : `兩地最高 ${show(window.highest)}`}。\n資料時間 ${latest}。預報會更新，出門前請再確認。`,
   }), "text/calendar;charset=utf-8");
 
   const series: Series[] = [
-    { key: "a50", label: `${a.station}（A）點預測 P50`, values: timeline.map((row) => row.a.p50), tone: 1 },
-    { key: "b50", label: `${b.station}（B）點預測 P50`, values: timeline.map((row) => row.b.p50), tone: 2 },
-    { key: "a90", label: `A 區間上界 P90`, values: timeline.map((row) => row.a.p90), tone: 3, thin: true },
-    { key: "b90", label: `B 區間上界 P90`, values: timeline.map((row) => row.b.p90), tone: 4, thin: true },
+    { key: "a50", label: `${a.name}（A）${a.range ? "點預測 P50" : "預報"}`, values: timeline.map((row) => row.a.p50), tone: 1 },
+    { key: "b50", label: `${b.name}（B）${b.range ? "點預測 P50" : "預報"}`, values: timeline.map((row) => row.b.p50), tone: 2 },
+    ...(a.range ? [{ key: "a90", label: `A 區間上界 P90`, values: timeline.map((row) => row.a.p90), tone: 3 as const, thin: true }] : []),
+    ...(b.range ? [{ key: "b90", label: `B 區間上界 P90`, values: timeline.map((row) => row.b.p90), tone: 4 as const, thin: true }] : []),
   ];
   const legend: LegendItem[] = [
     ...series.map(({ key, label, tone, thin }) => ({ key, label, tone, thin })),
@@ -127,6 +155,17 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
   // Start the axis a little below the lowest median so close lines stay apart; never below 0.
   const lowest = Math.min(...timeline.flatMap((row) => [row.a.p50, row.b.p50]), threshold);
   const yFloor = Math.max(0, Math.floor((lowest - 15) / 10) * 10);
+  const chart = (height: number) => (
+    <MultiLine
+      series={series}
+      labels={timeline.map(({ time }) => formatHour(taiwanLocalIso(time)))}
+      windows={runs}
+      reference={{ value: threshold, label: `門檻 ${threshold}` }}
+      yMin={yFloor}
+      height={height}
+      format={(v) => String(v)}
+    />
+  );
   const covered = new Set(windows.flatMap((window) => window.rows.map((row) => row.time)));
 
   return (
@@ -134,11 +173,11 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
       <section className="card planner-form" aria-label="時段條件">
         <label className="field">
           <span className="label">地點 A</span>
-          <select className="input" value={a.station} onChange={(e) => pickA(e.target.value)}>{options}</select>
+          <select className="input" value={a.name} onChange={(e) => pickA(e.target.value)}>{options}</select>
         </label>
         <label className="field">
           <span className="label">地點 B</span>
-          <select className="input" value={b.station} onChange={(e) => pickB(e.target.value)}>{options}</select>
+          <select className="input" value={b.name} onChange={(e) => pickB(e.target.value)}>{options}</select>
         </label>
         <label className="field">
           <span className="label">連續時數</span>
@@ -152,21 +191,25 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
             {[...new Set([threshold, 50, 75, 100, 150, data.planner_thresholds.sensitive, data.planner_thresholds.general])].sort((x, y) => x - y).map((value) => <option key={value}>{value}</option>)}
           </select>
         </label>
-        <label className="field planner-rule">
-          <span className="label">判讀條件</span>
-          <select className="input" value={route.conservative ? "upper" : "point"} onChange={(e) => update({ conservative: e.target.value === "upper" })}>
-            <option value="point">點預測符合門檻</option>
-            <option value="upper">區間上界也符合門檻</option>
-          </select>
-        </label>
+        {range && (
+          <label className="field planner-rule">
+            <span className="label">判讀條件</span>
+            <select className="input" value={conservative ? "upper" : "point"} onChange={(e) => update({ conservative: e.target.value === "upper" })}>
+              <option value="point">點預測符合門檻</option>
+              <option value="upper">區間上界也符合門檻</option>
+            </select>
+          </label>
+        )}
         <p className="muted small planner-meta">
-          <DataTime latest={data.latest} nowMs={now} /> · 台北時間{provenance.is_model_estimate && " · CAMS 模型網格估算"}
+          <DataTime latest={latest} nowMs={now} /> · 台北時間{(a.live || b.live) && " · CAMS 模型網格估算"}
           {!same && (status.state === "expired" ? " · 預報已過期" : ` · 剩餘 ${timeline.length} 個共同預報小時`)}
+          {!range && " · 縣市預報每小時只有一個數值，沒有預測區間"}
+          {!same && a.range !== b.range && "；兩地用的是不同模型，數值可能有落差"}
         </p>
       </section>
 
-      <fieldset className="card planner-range">
-        <legend>可活動的時間（台北時間）</legend>
+      <details className="card planner-range" open={rangeOpen}>
+        <summary>可活動的時間（選填，台北時間）</summary>
         <div className="planner-range-fields">
           <label className="field"><span className="label">最早開始</span>
             <DateTimeField value={route.from} onCommit={(value) => update({ from: value })} />
@@ -177,13 +220,15 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
           {rangeActive && <button className="btn" type="button" onClick={() => update({ from: undefined, until: undefined })}>清除時間限制</button>}
         </div>
         <p className="muted small">可只填一側。候選時段須完整落在指定範圍內。</p>
-      </fieldset>
+      </details>
 
-      {provenance.is_model_estimate && <StaleNotice latest={data.latest} nowMs={now} />}
+      {(a.live || b.live) && <StaleNotice latest={latest} nowMs={now} />}
+      {missing.length > 0 && <p className="notice" role="status">目前沒有「{missing.join("」、「")}」的預報，已改用{a.name}和{b.name}。</p>}
+      {sameCell(a, b) && <p className="notice" role="status" data-testid="same-cell">{a.name}和{b.name}在同一個模型網格裡，預報完全相同，只能當成同一地看。</p>}
 
       {same ? (
         <p className="notice" role="status" data-testid="same-location">
-          地點 A 與地點 B 都是「{a.station}」。請改選另一個地點，才能比較兩地的共同時段。
+          地點 A 與地點 B 都是「{a.name}」。請改選另一個地點，才能比較兩地的共同時段。
         </p>
       ) : status.state === "expired" ? (
         <EmptyState title="預報已過期，暫停提供共同時段"><p>下次資料更新後再查看兩地預報。</p></EmptyState>
@@ -203,34 +248,51 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
           }
           howTo={
             <p>
-              P50 為點預測。P90 為區間上界，判定較保守。預報有誤差。
+              {range ? "P50 為點預測。P90 為區間上界，判定較保守。預報有誤差。" : "縣市的數值是 CAMS 模型對整個網格的預報，不是當地測站實測。預報有誤差。"}
             </p>
           }
         >
           <dl className="planner-first-readings" aria-label="時段 AQI">
             <div>
-              <dt>最高點預測（P50）</dt>
+              <dt>{range ? "最高點預測（P50）" : "兩地最高預報"}</dt>
               <dd><strong>{show(first.highest)}</strong><span>符合門檻</span></dd>
             </div>
-            <div>
-              <dt>最高區間上界（P90）</dt>
-              <dd><strong>{show(first.upper)}</strong><span className={first.upper > threshold ? "planner-above" : undefined}>
-                {first.upper > threshold ? "上界超過門檻" : "上界符合門檻"}
-              </span></dd>
-            </div>
+            {range && (
+              <div>
+                <dt>最高區間上界（P90）</dt>
+                <dd><strong>{show(first.upper)}</strong><span className={first.upper > threshold ? "planner-above" : undefined}>
+                  {first.upper > threshold ? "上界超過門檻" : "上界符合門檻"}
+                </span></dd>
+              </div>
+            )}
           </dl>
-          <button className="btn planner-calendar" type="button" onClick={() => downloadCalendar(first)}>加入行事曆（.ics）</button>
+          <div className="planner-actions">
+            <button className="btn planner-calendar" type="button" onClick={() => downloadCalendar(first)}>加入行事曆（.ics）</button>
+            <SaveImage chart={<>{chart(240)}<Legend series={legend} /></>} card={{
+              file: "aqi-planner",
+              kicker: `兩地出門規劃 · ${a.name}和${b.name}`,
+              title: `最早 ${spanOf(first)} 兩地都符合門檻`,
+              figures: [
+                { label: range ? "兩地最高點預測（P50）" : "兩地最高預報 AQI", value: show(first.highest) },
+                ...(range ? [{ label: "兩地最高區間上界（P90）", value: show(first.upper) }] : []),
+                { label: rule, value: `AQI ${threshold}，連續 ${hours} 小時` },
+                { label: "資料時間（台北）", value: formatHour(latest) },
+              ],
+              chartTitle: "兩地逐時 AQI 預報",
+              note: `${a.live || b.live ? "CAMS 模型對整個網格的估算，不是測站實測。" : ""}預報會更新，出門前請再確認。`,
+            }} />
+          </div>
           <details className="card planner-hours">
             <summary>查看最早時段的逐時預測</summary>
             <ScrollRegion label="最早時段的逐時預測">
               <table>
-                <caption>逐時 AQI 點預測（P50）與 80% 預測區間（P10–P90），台北時間</caption>
-                <thead><tr><th scope="col">時間</th><th scope="col">{a.station}（A）</th><th scope="col">{b.station}（B）</th></tr></thead>
+                <caption>{a.range || b.range ? "逐時 AQI 點預測（P50）與 80% 預測區間（P10–P90），台北時間" : "逐時 AQI 預報，台北時間"}</caption>
+                <thead><tr><th scope="col">時間</th><th scope="col">{a.name}（A）</th><th scope="col">{b.name}（B）</th></tr></thead>
                 <tbody>{first.rows.map(({ time, a: left, b: right }) => (
                   <tr key={time}>
                     <th scope="row">{formatHour(taiwanLocalIso(time))}</th>
-                    <td className="num">{show(left.p50)}（{show(left.p10)}–{show(left.p90)}）</td>
-                    <td className="num">{show(right.p50)}（{show(right.p10)}–{show(right.p90)}）</td>
+                    <td className="num">{reading(a, left)}</td>
+                    <td className="num">{reading(b, right)}</td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -264,16 +326,16 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
           }
         >
           <ChartFrame
-            title={`${a.station} 與 ${b.station} 的逐時 AQI 預報（P50 與 P90）`}
-            summary={`實線與虛線是兩地的點預測 P50，細線是區間上界 P90；紅色虛線是門檻 ${threshold}${runs.length ? `，綠色區塊是符合條件的時段，共 ${windows.length} 個` : "，沒有符合條件的時段"}。`}
+            title={`${a.name}與${b.name}的逐時 AQI 預報${range ? "（P50 與 P90）" : ""}`}
+            summary={`實線與虛線是兩地的${range ? "點預測 P50" : "預報"}${a.range || b.range ? "，細線是區間上界 P90" : ""}；紅色虛線是門檻 ${threshold}${runs.length ? `，綠色區塊是符合條件的時段，共 ${windows.length} 個` : "，沒有符合條件的時段"}。`}
             legend={<Legend series={legend} />}
             table={
               <table data-testid="planner-hourly-table">
                 <thead>
                   <tr>
                     <th scope="col">時間</th>
-                    <th scope="col">{a.station}（A）P50（P10–P90）</th>
-                    <th scope="col">{b.station}（B）P50（P10–P90）</th>
+                    <th scope="col">{a.name}（A）{heading(a)}</th>
+                    <th scope="col">{b.name}（B）{heading(b)}</th>
                     <th scope="col">在符合的時段內</th>
                   </tr>
                 </thead>
@@ -281,8 +343,8 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
                   {timeline.map(({ time, a: left, b: right }) => (
                     <tr key={time}>
                       <th scope="row">{formatHour(taiwanLocalIso(time))}</th>
-                      <td className="num">{show(left.p50)}（{show(left.p10)}–{show(left.p90)}）</td>
-                      <td className="num">{show(right.p50)}（{show(right.p10)}–{show(right.p90)}）</td>
+                      <td className="num">{reading(a, left)}</td>
+                      <td className="num">{reading(b, right)}</td>
                       <td>{covered.has(time) ? "是" : "—"}</td>
                     </tr>
                   ))}
@@ -290,15 +352,7 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
               </table>
             }
           >
-            <MultiLine
-              series={series}
-              labels={timeline.map(({ time }) => formatHour(taiwanLocalIso(time)))}
-              windows={runs}
-              reference={{ value: threshold, label: `門檻 ${threshold}` }}
-              yMin={yFloor}
-              height={260}
-              format={(v) => String(v)}
-            />
+            {chart(260)}
           </ChartFrame>
 
           {windows.length > 0 && (
@@ -306,10 +360,10 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
               <label className="field">時段與匯出順序
                 <select className="input" value={ranked ? "peak" : "time"} onChange={e => setRanked(e.target.value === "peak")}>
                   <option value="time">最早出發優先</option>
-                  <option value="peak">兩地最高 {route.conservative ? "P90" : "P50"} 由低到高</option>
+                  <option value="peak">兩地最高{range ? conservative ? " P90 " : " P50 " : "預報"}由低到高</option>
                 </select>
               </label>
-              {ranked && listed[0] && <p role="status">最低峰值時段為 {spanOf(listed[0])}，兩地最高 {route.conservative ? "P90" : "P50"} 為 {show(route.conservative ? listed[0].upper : listed[0].highest)}。同值時優先列出較早的時段。</p>}
+              {ranked && listed[0] && <p role="status">最低峰值時段為 {spanOf(listed[0])}，兩地最高{range ? conservative ? " P90 " : " P50 " : "預報"}為 {show(conservative ? listed[0].upper : listed[0].highest)}。同值時優先列出較早的時段。</p>}
               <div className="planner-windows-head">
                 <h3>符合條件的時段（{windows.length}）</h3>
                 <button className="btn" type="button" onClick={download}>下載共同時段 CSV</button>
@@ -319,9 +373,8 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
                   <thead>
                     <tr>
                       <th scope="col">時段</th>
-                      <th scope="col" className="num">最高 P50</th>
-                      <th scope="col" className="num">最高 P90</th>
-                      <th scope="col">區間上界</th>
+                      <th scope="col" className="num">{range ? "最高 P50" : "兩地最高預報"}</th>
+                      {range && <><th scope="col" className="num">最高 P90</th><th scope="col">區間上界</th></>}
                     </tr>
                   </thead>
                   <tbody>
@@ -329,12 +382,16 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
                       <tr key={window.rows[0]!.time}>
                         <th scope="row">{spanOf(window)}</th>
                         <td className="num">{show(window.highest)}</td>
-                        <td className="num">{show(window.upper)}</td>
-                        <td>
-                          {window.upper > threshold
-                            ? <span className="tag" data-tone="warn">超過門檻</span>
-                            : <span className="tag" data-tone="good">不超過門檻</span>}
-                        </td>
+                        {range && (
+                          <>
+                            <td className="num">{show(window.upper)}</td>
+                            <td>
+                              {window.upper > threshold
+                                ? <span className="tag" data-tone="warn">超過門檻</span>
+                                : <span className="tag" data-tone="good">不超過門檻</span>}
+                            </td>
+                          </>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -353,7 +410,7 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
       <details className="card">
         <summary>資料與判讀方式</summary>
         <p>一般條件檢查兩地每小時的點預測。較嚴格的條件也檢查預測區間上界，仍有預測誤差。時段寫成「開始–結束」，結束是該時段結束的時刻（例如 15:00–17:00 是 15 點與 16 點這兩個小時）；CSV 的 end_utc 也採同一規則。</p>
-        <p>{a.station} · {a.coordinate_source}<br />{b.station} · {b.coordinate_source}</p>
+        <p>{a.name} · {a.source}<br />{b.name} · {b.source}</p>
       </details>
     </div>
   );
@@ -366,7 +423,7 @@ export default function Planner({ route }: { route: PlannerRoute }) {
   return (
     <div className="page stack planner-page">
       <PageHead icon={PAGE_ICON.planner} kicker="出門規劃 · 兩地共同時段" title="兩地出門規劃">
-        <p className="lede">比較兩地預報，找出同時符合 AQI 門檻的活動時段。</p>
+        <p className="lede">22 縣市任選兩地，找出兩邊空氣都符合門檻的活動時段。</p>
       </PageHead>
       <Gate<[Overview, Provenance]> states={[data, provenance]}>
         {(overview, source) => <PlannerView data={overview} provenance={source} route={route} />}

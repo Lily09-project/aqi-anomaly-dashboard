@@ -39,13 +39,13 @@
 
 /* A returning visitor's row arrives with the map file; hold its space so the page does not jump. */
 .my-county.is-loading {
-  min-height: 252px;
+  min-height: 540px;
   align-content: start;
 }
 
 @media (max-width: 640px) {
   .my-county.is-loading {
-    min-height: 308px;
+    min-height: 880px;
   }
 }
 
@@ -97,3 +97,8 @@
     order: 1;
   }
 }
+
+/* Drawn only inside the saved picture. */
+.county-picture rect { fill: var(--cat, var(--line)); }
+.county-picture .county-picture-best { fill: var(--accent); }
+.county-picture text { fill: var(--muted); font-size: 12px; }
