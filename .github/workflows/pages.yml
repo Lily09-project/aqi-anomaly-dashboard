@@ -203,7 +203,7 @@ jobs:
                   for path, digest in deployed["files"].items():
                       assert ".." not in path, path
                       assert (
-                          path == "index.html"
+                          path in ("index.html", "theme.js")
                           or (path.startswith("assets/") and path.endswith((".js", ".css")))
                           or (path.startswith("data/") and path.endswith(".json"))
                       ), path

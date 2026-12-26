@@ -213,7 +213,7 @@ run_project.bat --validate
 | 單元測試 | `cd web && npm run coverage` | 128 項：路由、資料驗證、出門時段、預報對照、圖表版面、焦點管理等；覆蓋率門檻 85%（分支 75%） |
 | 型別與風格 | `npm run typecheck && npm run lint` | TypeScript 嚴格檢查、ESLint |
 | 體積預算 | `npm run build && npm run size` | 首屏 JS ≤ 200 KB gzip、首屏資料 ≤ 800 KB |
-| E2E | `npm run e2e`（需先 build） | 75 個情境 × 4 種裝置（桌面與手機各含系統深色設定、平板）＝ 300 項：使用流程、版面、效能、CSP、axe 無障礙 |
+| E2E | `npm run e2e`（需先 build） | 76 個情境 × 4 種裝置（桌面與手機各含系統深色設定、平板）＝ 304 項：使用流程、版面、效能、CSP、axe 無障礙 |
 
 測試項數為撰寫時的數字，會隨功能增減。
 

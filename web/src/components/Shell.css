@@ -57,6 +57,7 @@ html {
 .brand-text strong {
   font-size: 1rem;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .brand-text span {
@@ -361,7 +362,12 @@ html {
 
   .data-badge {
     display: flex;
+    padding-inline: var(--space-2);
     white-space: normal;
+  }
+
+  .data-badge .icon {
+    display: none;
   }
 
   main,
@@ -454,8 +460,28 @@ html {
     position: static;
   }
 
+  /* The site name stays on one line next to the longest badge, "CAMS 模型估算", from 360px up. */
   .site-header-inner {
     min-height: 56px;
+    column-gap: var(--space-2);
+  }
+
+  .brand {
+    gap: var(--space-2);
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .data-badge {
+    padding-inline: 6px;
+    font-size: 0.8125rem;
+  }
+
+  .data-badge .icon {
+    display: none;
   }
 
   .brand-text span {
