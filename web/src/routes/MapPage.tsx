@@ -126,12 +126,23 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
           </>
         }
       >
-        <p>每一格是 CAMS 全球模型的一個網格，邊長 {map.cell_degrees}°（約 40–45 公里），一格只有一個數值。這是模型估算，不是測站實測。</p>
+        <p>CAMS 模型估算，不是測站實測；一格約 40–45 公里。</p>
       </PageHead>
 
       {age !== null && age >= 24 && <p className="notice" data-testid="map-stale">這份地圖是{formatAge(age)}的快照，「目前」與預報時段都已過時。</p>}
 
-      <div className="map-controls card">
+      <Chapter
+        title="地圖" className="map-main"
+        takeaway={<><strong>{formatHour(time)}</strong>（{phase}）{ranked[0]?.value != null ? `，${layer.label} 最高的是${cellName(ranked[0].cell)}，${show(ranked[0].value)}${unit ? ` ${unit}` : ""}。` : "沒有可用數值。"}</>}
+        howTo={
+          <>
+            <p>每一格是 CAMS 全球模型的一個網格，邊長 {map.cell_degrees}°，一格只有一個數值。</p>
+            <p>點選網格可加入下方比較，最多 {MAX_MAP_CELLS} 格。放大後可拖曳，手機用兩指縮放，電腦可按 Ctrl 加滾輪。</p>
+            <p>格子裡沒有縣市政府所在地時，以最近的縣市與中心座標命名，不代表整格都屬於該縣市。臺南市與高雄市的市政府位在同一格，數值必然相同。</p>
+            <p>三角形代表此時有本站偵測到的 PM2.5 異常事件，只涵蓋有建模的 {overview.stations.length} 個地點。海岸線為簡化示意，網格位置是準確的。</p>
+          </>
+        }
+      >
         <fieldset className="map-layers">
           <legend className="label">圖層</legend>
           {LAYERS.map((item) => (
@@ -141,37 +152,6 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
             </label>
           ))}
         </fieldset>
-        <label className="field">
-          <span className="label">前往縣市</span>
-          <select className="input" value="" onChange={(e) => e.target.value && goTo(e.target.value)}>
-            <option value="">選擇縣市</option>
-            {counties.map(({ name, id }) => <option key={name} value={id}>{name}</option>)}
-          </select>
-        </label>
-        <button type="button" className="btn" onClick={locate}>使用我的位置</button>
-        <p className="small muted map-locate" role="status">{locating}</p>
-      </div>
-
-      <Chapter
-        title="地圖"
-        takeaway={<><strong>{formatHour(time)}</strong>（{phase}）{ranked[0]?.value != null ? `，${layer.label} 最高的是${cellName(ranked[0].cell)}，${show(ranked[0].value)}${unit ? ` ${unit}` : ""}。` : "沒有可用數值。"}</>}
-        howTo={
-          <>
-            <p>點選網格可加入下方比較，最多 {MAX_MAP_CELLS} 格。放大後可拖曳，手機用兩指縮放，電腦可按 Ctrl 加滾輪。</p>
-            <p>格子裡沒有縣市政府所在地時，以最近的縣市與中心座標命名，不代表整格都屬於該縣市。臺南市與高雄市的市政府位在同一格，數值必然相同。</p>
-            <p>三角形代表此時有本站偵測到的 PM2.5 異常事件，只涵蓋有建模的 {overview.stations.length} 個地點。海岸線為簡化示意，網格位置是準確的。</p>
-          </>
-        }
-      >
-        <div className="replay-controls" role="group" aria-label="時間控制">
-          <button type="button" className="btn btn-primary" onClick={() => { if (isPlaying) setPlaying(false); else { if (frame >= last) setFrame(0); setPlaying(true); } }}>{isPlaying ? "暫停" : "播放"}</button>
-          <button type="button" className="btn" disabled={frame === now && !isPlaying} onClick={() => { setPlaying(false); setFrame(now); }}>回到目前</button>
-          <label className="field replay-slider">
-            <span className="label">時間 <output data-testid="map-time">{formatHour(time)}（{phase}）</output></span>
-            <input type="range" min={0} max={last} value={frame} aria-label="地圖時間" aria-valuetext={`${formatHour(time)}，${phase}`}
-              onChange={(e) => { setPlaying(false); setFrame(Number(e.target.value)); }} />
-          </label>
-        </div>
         <div className="map-panels">
           <div className="card">
             <ChartFrame
@@ -203,6 +183,26 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
             >
               <GridMap degrees={map.cell_degrees} selected={chosenIds} onSelect={toggle} focus={focus}
                 cells={map.cells.map((cell) => { const value = cell.layers[layer.key][frame] ?? null; return { cell, tone: tone(value), value: show(value), event: hasEvent(cell) }; })} />
+              <div className="replay-controls" role="group" aria-label="時間控制">
+                <button type="button" className="btn btn-primary" onClick={() => { if (isPlaying) setPlaying(false); else { if (frame >= last) setFrame(0); setPlaying(true); } }}>{isPlaying ? "暫停" : "播放"}</button>
+                <button type="button" className="btn" disabled={frame === now && !isPlaying} onClick={() => { setPlaying(false); setFrame(now); }}>回到目前</button>
+                <label className="field replay-slider">
+                  <span className="label">時間 <output data-testid="map-time">{formatHour(time)}（{phase}）</output></span>
+                  <input type="range" min={0} max={last} value={frame} aria-label="地圖時間" aria-valuetext={`${formatHour(time)}，${phase}`}
+                    onChange={(e) => { setPlaying(false); setFrame(Number(e.target.value)); }} />
+                </label>
+              </div>
+              <div className="map-find">
+                <label className="field">
+                  <span className="label">前往縣市</span>
+                  <select className="input" value="" onChange={(e) => e.target.value && goTo(e.target.value)}>
+                    <option value="">選擇縣市</option>
+                    {counties.map(({ name, id }) => <option key={name} value={id}>{name}</option>)}
+                  </select>
+                </label>
+                <button type="button" className="btn" onClick={locate}>使用我的位置</button>
+                <p className="small muted map-locate" role="status">{locating}</p>
+              </div>
             </ChartFrame>
           </div>
           <div className="map-side">

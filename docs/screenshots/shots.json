@@ -50,6 +50,14 @@
       "route": "/map"
     },
     {
+      "file": "planner.png",
+      "route": "/planner?a=臺北市&b=臺中市&hours=3",
+      "viewport": {
+        "width": 1440,
+        "height": 1150
+      }
+    },
+    {
       "file": "accuracy.png",
       "route": "/accuracy"
     },

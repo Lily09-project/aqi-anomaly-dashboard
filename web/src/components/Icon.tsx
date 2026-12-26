@@ -4,6 +4,7 @@
  * from assistive technology. Inline SVG keeps them inside the strict CSP and costs no request.
  */
 const PATHS = {
+  image: <><path d="M4 4.5h16v15H4Z" /><path d="m4.5 17 5-5.5 4 4 2.5-2.5 3.5 3.5" /><circle cx="15.5" cy="8.8" r="1.2" /></>,
   gauge: <><path d="M3.3 19a10 10 0 1 1 17.4 0" /><path d="m12 14 4-4" /><circle cx="12" cy="14" r="1.5" /></>,
   wind: <><path d="M3 8h10a3 3 0 1 0-3-3" /><path d="M3 12h15a3 3 0 1 1-3 3" /><path d="M3 16h6" /></>,
   activity: <path d="M3 12h4l3-8 4 16 3-8h4" />,

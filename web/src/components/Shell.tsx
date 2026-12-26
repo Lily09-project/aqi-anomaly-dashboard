@@ -3,6 +3,7 @@ import { useDataset, useRoute } from "../app/hooks";
 import { formatDay } from "../lib/format";
 import { routeToHash, type Route } from "../lib/router";
 import { Icon } from "./Icon";
+import { InstallHint } from "./InstallHint";
 import { PAGE_ICON } from "./pageIcons";
 import { ThemeToggle } from "./ThemeToggle";
 import "./Shell.css";
@@ -160,6 +161,7 @@ export function Shell({ children }: { children: ReactNode }) {
               MIT 授權<span className="visually-hidden">（在新分頁開啟）</span>
             </a>
           </p>
+          <InstallHint />
         </div>
       </footer>
     </>

@@ -1,14 +1,15 @@
 import { useDataset } from "../app/hooks";
 import { categoryOf } from "../lib/air";
 import { cellId, countyCells, futureHours, nowFrame } from "../lib/airMap";
-import { formatClock, formatNumber, taiwanLocalTimestampMs, whenPhrase } from "../lib/format";
+import { formatClock, formatHour, formatNumber, taiwanLocalTimestampMs, whenPhrase } from "../lib/format";
 import { setMyCounty, useMyCounty } from "../lib/myCounty";
 import { bestOuting } from "../lib/outing";
 import { useOuting } from "../lib/outingPrefs";
 import { routeToHash } from "../lib/router";
 import type { AirMap, Category, Overview } from "../lib/types";
 import { AqiChip } from "./Aqi";
-import { Outing } from "./Outing";
+import { Outing, outingAnswer } from "./Outing";
+import { SaveImage } from "./SaveImage";
 import "./MyCounty.css";
 
 /** After this long the map's "now" says nothing about the present. */
@@ -17,6 +18,28 @@ const OLD_AFTER_HOURS = 24;
 const HOURS_AHEAD = 24;
 
 type Thresholds = Overview["planner_thresholds"];
+
+/** The next hours as bars, for the saved picture; the page itself shows them as a strip. */
+function HoursPicture({ hours, categories, best }: { hours: { t: string; value: number | null }[]; categories: Category[]; best: string[] }) {
+  const top = Math.max(100, ...hours.map((h) => h.value ?? 0));
+  const step = 440 / hours.length;
+  return (
+    <svg className="county-picture" data-share viewBox="0 0 440 170" width="440" height="170">
+      {hours.map((h, i) => {
+        const height = h.value === null ? 0 : (110 * h.value) / top;
+        const marked = best.includes(h.t);
+        return (
+          <g key={h.t}>
+            <rect data-category={categoryOf(h.value, categories)?.key ?? "none"} x={i * step + 1.5} y={130 - height} width={step - 3} height={height} />
+            {marked && <rect className="county-picture-best" x={i * step} y={134} width={step} height={5} />}
+            {marked && best[0] === h.t && <text x={Math.min(i * step, 370)} y={130 - height - 8}>建議時段</text>}
+            {i % 6 === 0 && <text x={i * step + 1.5} y={158}>{formatClock(h.t)}</text>}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
 function CountyRow({ map, county, categories, thresholds, nowMs }: { map: AirMap; county: string; categories: Category[]; thresholds: Thresholds; nowMs: number }) {
   const prefs = useOuting();
@@ -60,8 +83,22 @@ function CountyRow({ map, county, categories, thresholds, nowMs }: { map: AirMap
         <a className="btn" href={routeToHash({ name: "map", cells: [cellId(cell)] })}>在地圖上看</a>
       </div>
       {!old && <Outing result={outing} prefs={prefs} threshold={threshold} hoursLeft={hours.length} nowMs={nowMs} />}
+      {!old && last >= 0 && now !== null && (
+        <SaveImage chart={<HoursPicture hours={hours} categories={categories} best={outing.best?.hours ?? []} />} card={{
+          file: "aqi-today",
+          kicker: `${county} · ${formatHour(map.now!)} 的預報`,
+          title: outingAnswer(outing, prefs, threshold, hours.length, nowMs),
+          figures: [
+            { label: "現在 AQI", value: `${formatNumber(now)}${categoryOf(now, categories) ? `（${categoryOf(now, categories)!.label}）` : ""}` },
+            ...(peak ? [{ label: `未來 ${hours.length} 小時最高`, value: `約 ${formatNumber(peak.value)}，${whenPhrase(peak.t, nowMs)}` }] : []),
+          ],
+          chartTitle: `未來 ${hours.length} 小時逐時 AQI`,
+          note: "CAMS 模型對約 45 公里網格的預報，不是測站實測。預報會更新，出門前請再確認。",
+        }} />
+      )}
       <p className="muted small">
         CAMS 模型的估算與預報，一格約 45 公里{shared.length > 0 && `，和${shared.join("、")}同一格`}。與下方四個地點的本站預報是不同模型，數值可能不一致。
+        {!old && <> 要去別的地方？<a href={routeToHash({ name: "planner", a: county })}>和另一地找共同時段</a></>}
       </p>
     </>
   );
