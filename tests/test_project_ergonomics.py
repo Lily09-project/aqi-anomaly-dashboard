@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 
@@ -97,6 +98,10 @@ def test_pages_retries_a_stalled_open_meteo_fetch_and_checks_live_data_digests()
     # The deployment record covers the data files, and the live check accepts and requires them.
     assert '(root / "data").glob("*.json")' in workflow
     assert '"data/manifest.json" in deployed["files"]' in workflow
+    # A root file that is recorded but unknown to the live check fails every deployment after it has gone live.
+    recorded = re.findall(r'^\s+root / "([^"/]+)",$', workflow, re.MULTILINE)
+    accepted = re.search(r"path in \(([^)]*)\)", workflow)
+    assert accepted and sorted(recorded) == sorted(re.findall(r'"([^"]+)"', accepted.group(1)))
     # The PR check that fetches live data uses the same retry, so one Open-Meteo stall does not block a merge.
     quality = (ROOT / ".github" / "workflows" / "quality.yml").read_text(encoding="utf-8")
     assert "for attempt in 1 2 3; do" in quality
