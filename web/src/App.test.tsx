@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import page from "../index.html?raw";
 import App from "./App";
 import type { Loader } from "./lib/data";
@@ -91,6 +91,9 @@ afterEach(() => {
 });
 
 describe("home forecast outlook", () => {
+  // The home page loads these in separate files; the first import can outlast findBy's second on a busy machine.
+  beforeAll(() => Promise.all([import("./routes/HomeSections"), import("./components/charts")]));
+
   it("uses only forecast hours that have not started yet and tolerates unknown coordinates", async () => {
     // 03:30 Taiwan time: hours 00–03 have started, so the next six are 04–09.
     vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T03:30:00+08:00") });
