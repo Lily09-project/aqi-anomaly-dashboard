@@ -22,7 +22,10 @@ from src.utils import load_config, resolve_path, write_json
 
 CELL_DEGREES = 0.4
 PAST_HOURS = 48
-FUTURE_HOURS = 24
+# The request covers today and the next two days. The last hours are the first to be missing, so the grid may end
+# earlier, but never before a full day ahead.
+FORECAST_DAYS = 3
+MIN_FUTURE_HOURS = 24
 LAYERS = (("aqi", "us_aqi"), ("pm25", "pm2_5"), ("pm10", "pm10"), ("o3", "ozone"))
 FILE_NAME = "cams_map_grid.json"
 # Cells that overlap Taiwan's main island, then Penghu, Kinmen and Matsu.
@@ -48,10 +51,16 @@ def grid_path(config: dict[str, Any]) -> Path:
     return resolve_path(config, "data.raw_dir") / FILE_NAME
 
 
+def _last_hour(item: dict[str, Any]) -> pd.Timestamp:
+    """The last hour this cell has an AQI for."""
+    times, arrays = _hourly(item, ("us_aqi",))
+    return max(stamp for stamp, value in zip(times, arrays["us_aqi"]) if value is not None)
+
+
 def _series(item: dict[str, Any], start: pd.Timestamp, end: pd.Timestamp) -> tuple[list[pd.Timestamp], dict[str, list[float | None]]]:
     times, arrays = _hourly(item, tuple(field for _, field in LAYERS))
     keep = [i for i, stamp in enumerate(times) if start <= stamp <= end]
-    if len(keep) != PAST_HOURS + FUTURE_HOURS + 1 or any(times[b] - times[a] != API_STEP for a, b in zip(keep, keep[1:])):
+    if len(keep) != int((end - start) / API_STEP) + 1 or any(times[b] - times[a] != API_STEP for a, b in zip(keep, keep[1:])):
         raise ValueError("map series does not cover the requested hours")
     layers: dict[str, list[float | None]] = {}
     for name, field in LAYERS:
@@ -69,16 +78,21 @@ def fetch_map_grid(config: dict[str, Any] | None = None, *, client: Any = None, 
     # An older grid must never be published next to newer station data.
     target.unlink(missing_ok=True)
     current = pd.Timestamp(now or datetime.now(timezone.utc)).tz_convert(TAIPEI).floor("h")
-    start, end = current - pd.Timedelta(hours=PAST_HOURS), current + pd.Timedelta(hours=FUTURE_HOURS)
+    start = current - pd.Timedelta(hours=PAST_HOURS)
+    end = current.normalize() + pd.Timedelta(days=FORECAST_DAYS) - API_STEP
     try:
         payload = _get_json(client or requests, AIR_URL, {
             "latitude": ",".join(str(lat) for lat, _ in CELL_CENTRES),
             "longitude": ",".join(str(lon) for _, lon in CELL_CENTRES),
-            "hourly": ",".join(field for _, field in LAYERS), "past_days": 3, "forecast_days": 3,
+            "hourly": ",".join(field for _, field in LAYERS), "past_days": 3, "forecast_days": FORECAST_DAYS,
             "timezone": "Asia/Taipei", "cell_selection": "nearest", "domains": "cams_global",
         })
         if not isinstance(payload, list) or len(payload) != len(CELL_CENTRES):
             raise ValueError("unexpected map response")
+        # Every cell must end at the same hour, or the counties could not be ranked against each other.
+        end = min(end, *(_last_hour(item) for item in payload))
+        if end < current + pd.Timedelta(hours=MIN_FUTURE_HOURS):
+            raise ValueError("map forecast is shorter than a day")
         cells = []
         times: list[pd.Timestamp] = []
         for (lat, lon), item in zip(CELL_CENTRES, payload):

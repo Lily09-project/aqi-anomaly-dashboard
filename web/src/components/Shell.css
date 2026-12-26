@@ -801,3 +801,9 @@ html {
     transform: rotate(360deg);
   }
 }
+
+/* Announced but not shown (the home page while its forecast loads): nothing to animate. */
+.visually-hidden .state-loading::after,
+.visually-hidden .spinner {
+  animation: none;
+}

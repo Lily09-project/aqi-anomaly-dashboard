@@ -1,6 +1,6 @@
 import { expect, expectAccessible, openRoute, reloadWhenIdle, test } from "./fixtures";
 
-const ROUTES = ["/", "/station/前金測站", "/propagation", "/anomalies", "/map", "/map?layer=pm25", "/whatif", "/model", "/accuracy", "/planner", "/data"];
+const ROUTES = ["/", "/station/前金測站", "/propagation", "/anomalies", "/map", "/map?layer=pm25", "/whatif", "/model", "/accuracy", "/planner", "/days", "/data"];
 const DARK = "rgb(14, 26, 43)";
 const LIGHT = "rgb(246, 249, 252)";
 const background = (page: import("@playwright/test").Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);

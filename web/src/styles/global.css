@@ -254,6 +254,16 @@ th.num {
   display: block;
 }
 
+/* The app replaces the static overview with the same page: no entrance animation in between. */
+[data-boot="home"] .page {
+  animation: none;
+}
+
+/* The static page is drawn in the light palette; its button would name the wrong one. */
+[data-theme="dark"] .boot .theme-toggle {
+  visibility: hidden;
+}
+
 .boot[data-for="page"] {
   display: grid;
   gap: var(--space-5);
@@ -310,6 +320,19 @@ th.num {
 .page-answer p {
   margin: 0;
 }
+
+/* The method behind a page's answer: one tap away, so the first screen stays in plain words. */
+.head-method summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.head-method p { margin: 0; }
 
 .page-answer-label {
   color: var(--muted);

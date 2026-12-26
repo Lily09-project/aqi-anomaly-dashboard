@@ -13,13 +13,14 @@ const SOURCE_URL = "https://github.com/Lily09-project/aqi-anomaly-dashboard";
 interface NavItem { route: Route; label: string; short: string; match: Route["name"][] }
 
 /** Phones keep these four in the tab bar; the other pages open from "更多". */
-const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "map", "planner", "anomalies"]);
+const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "map", "days", "planner"]);
 
 /** Pages grouped by the question they answer; the icon helps a first-time reader choose. */
 const NAV: { group: string; items: NavItem[] }[] = [
   { group: "現在", items: [
     { route: { name: "home" }, label: "空品總覽", short: "總覽", match: ["home", "station"] },
     { route: { name: "map" }, label: "空品地圖", short: "地圖", match: ["map"] },
+    { route: { name: "days" }, label: "哪天適合出門", short: "哪天", match: ["days"] },
     { route: { name: "planner" }, label: "兩地規劃", short: "規劃", match: ["planner"] },
   ] },
   { group: "分析", items: [

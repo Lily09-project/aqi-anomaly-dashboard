@@ -165,9 +165,13 @@ function ModelView({ model }: { model: Model }) {
           </>
         }
       >
+        <p>下面的數字都來自模型沒看過的日子，等於真的考過一次試。</p>
+        <details className="head-method">
+          <summary>怎麼算的</summary>
         <p>
-          資料依時間切成訓練（至 {formatDay(model.split.train_end)}）、校準（至 {formatDay(model.split.calibration_end)}）與測試（至 {formatDay(model.split.test_end)}）三段，下面數字都來自模型沒看過的測試期。
+          資料依時間切成訓練（至 {formatDay(model.split.train_end)}）、校準（至 {formatDay(model.split.calibration_end)}）與測試（至 {formatDay(model.split.test_end)}）三段，只用測試期計分。
         </p>
+        </details>
         <p>
           <a href={routeToHash({ name: "accuracy" })}>看發布後的預報準不準 →</a>
         </p>

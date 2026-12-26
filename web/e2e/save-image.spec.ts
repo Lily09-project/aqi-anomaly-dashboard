@@ -4,7 +4,7 @@ import type { AirMap } from "../src/lib/types";
 import { expect, fetchJson, openRoute, test } from "./fixtures";
 
 /** Pages with a result worth keeping, and the file each one saves. */
-const PAGES: [route: string, file: string][] = [["/", "aqi-today.png"], ["/planner?a=臺北市&b=臺中市&threshold=500", "aqi-planner.png"]];
+const PAGES: [route: string, file: string][] = [["/", "aqi-today.png"], ["/planner?a=臺北市&b=臺中市&threshold=500", "aqi-planner.png"], ["/days", "aqi-days.png"]];
 
 for (const [route, file] of PAGES) {
   test(`the result on ${route} is saved as a picture`, async ({ page }) => {

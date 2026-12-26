@@ -22,6 +22,8 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
   const nowMs = useNow();
   const now = nowFrame(map);
   const last = map.times.length - 1;
+  /** A day ahead, or the end when the grid stops earlier. */
+  const tomorrow = Math.min(now + 24, last);
   const urlFrame = route.time ? map.times.indexOf(route.time) : now;
   const start = urlFrame < 0 ? now : urlFrame;
   const [frame, setFrame] = useState(start);
@@ -73,7 +75,7 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
 
   const ranked = rankCells(map.cells, layer.key, frame);
   const nowTop = rankCells(map.cells, "aqi", now)[0];
-  const later = map.cells.map((cell) => ({ cell, delta: change(cell, "aqi", now, last) })).filter((r): r is { cell: MapCell; delta: number } => r.delta !== null)
+  const later = map.cells.map((cell) => ({ cell, delta: change(cell, "aqi", now, tomorrow) })).filter((r): r is { cell: MapCell; delta: number } => r.delta !== null)
     .sort((a, b) => b.delta - a.delta)[0];
   const remote = map.cells.filter((cell) => !inFrame(cell));
   const counties = countyCells(map).map(({ name, cell }) => ({ name, id: cellId(cell) }));
@@ -239,7 +241,7 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
         takeaway={<>{chosen.map(cellName).join("；")}。直線是地圖目前的時間，色帶是 CAMS 預報時段。</>}
         howTo={<p>這裡的未來數值是 CAMS 模型自己的預報，和「空品總覽」由本站模型算出的預報不同，兩者可能不一致。</p>}>
         <div className="card">
-          <ChartFrame title={`${layer.label}${unit ? `（${unit}）` : ""}，過去 48 小時與未來 24 小時`} summary={chosen.map((cell) => `${cellName(cell)} 此時 ${show(cell.layers[layer.key][frame] ?? null)}`).join("、")}
+          <ChartFrame title={`${layer.label}${unit ? `（${unit}）` : ""}，過去 ${now} 小時與未來 ${last - now} 小時`} summary={chosen.map((cell) => `${cellName(cell)} 此時 ${show(cell.layers[layer.key][frame] ?? null)}`).join("、")}
             legend={<Legend series={[...series, { key: "span", label: "CAMS 預報時段", mark: "span" }]} />}
             table={
               <table data-testid="map-compare-table">
@@ -253,7 +255,7 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
             <table>
               <thead><tr><th scope="col">網格</th>{LAYERS.map((item) => <th scope="col" key={item.key}>{item.label}</th>)}<th scope="col">24 小時後 AQI 變化</th><th scope="col">移除</th></tr></thead>
               <tbody>{chosen.map((cell) => {
-                const delta = change(cell, "aqi", now, last);
+                const delta = change(cell, "aqi", now, tomorrow);
                 return (
                   <tr key={cellId(cell)}>
                     <th scope="row">{cellName(cell)}</th>

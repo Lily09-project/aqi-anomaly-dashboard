@@ -336,9 +336,11 @@ function AnomaliesView({ data, provenance, id, station: requestedStation, kind }
           )
         }
       >
-        <p>
-          每個地點、每個時段的「正常範圍」不同：PM2.5 的穩健 z 分數超過 {data.threshold} 就標記為異常；高峰前後 {data.regional_window_hours} 小時內若有至少 {REGIONAL_MIN_OTHER_STATIONS} 個其他地點也異常，標為區域事件，否則為局部事件。
-        </p>
+        <p>PM2.5 比同一地點、同一時段的平常高出很多，就算一次異常。幾個地點同時出現是「區域事件」，只有一地是「局部事件」。</p>
+        <details className="head-method">
+          <summary>怎麼算的</summary>
+          <p>每個地點、每個時段的「正常範圍」不同：PM2.5 的穩健 z 分數（離中位數多遠，以 MAD 為單位）超過 {data.threshold} 就標記為異常；高峰前後 {data.regional_window_hours} 小時內若有至少 {REGIONAL_MIN_OTHER_STATIONS} 個其他地點也異常，標為區域事件，否則為局部事件。</p>
+        </details>
       </PageHead>
 
       {v && (

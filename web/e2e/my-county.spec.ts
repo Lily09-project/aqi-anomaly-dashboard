@@ -22,7 +22,8 @@ test("a chosen county shows its own map figures, is remembered, and can be remov
 
   const answer = section.getByTestId("county-answer");
   await expect(answer).toContainText(`${county}現在 AQI ${Math.round(cell.layers.aqi[now]!)}`);
-  const future = cell.layers.aqi.slice(now + 1);
+  // The grid runs further, but this section only speaks about the next day.
+  const future = cell.layers.aqi.slice(now + 1, now + 25);
   await expect(section.locator(".strip .cell")).toHaveCount(future.length);
   const peak = Math.max(...future.filter((v): v is number => v !== null));
   if (peak > cell.layers.aqi[now]!) await expect(answer).toContainText(`約 ${Math.round(peak)}`);

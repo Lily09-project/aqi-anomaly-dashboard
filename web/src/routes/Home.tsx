@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { useDataset, useDocumentTitle, useNow } from "../app/hooks";
+import { part } from "../app/part";
 import { AqiChip } from "../components/Aqi";
 import { DataTime, StaleNotice } from "../components/Freshness";
 import { Icon } from "../components/Icon";
@@ -13,10 +14,8 @@ import "../components/charts.css";
 import "./Home.css";
 
 // The chart library and the sections below the fold load after the answer, not before it.
-const loadCharts = () => import("../components/charts");
-const loadSections = () => import("./HomeSections");
-const ForecastBand = lazy(() => loadCharts().then((m) => ({ default: m.ForecastBand })));
-const HomeSections = lazy(loadSections);
+const { Part: ForecastBand, preload: loadCharts } = part(() => import("../components/charts").then((m) => m.ForecastBand));
+const { Part: HomeSections, preload: loadSections } = part(() => import("./HomeSections").then((m) => m.default));
 
 /** The page's question. index.html paints the same words before any script runs (App.test.tsx keeps them equal). */
 export const HOME_TITLE = "台灣的空氣，哪裡最需要注意？";
@@ -82,6 +81,10 @@ function Answer({ overview, provenance, nowMs, reading }: { overview: Overview; 
             <a className="btn btn-primary" href={routeToHash({ name: "station", station: focusStation.station })}>
               {status.state === "expired" ? `查看${shortName(focusStation.station)}快照` : `查看${shortName(focusStation.station)}預報`}
             </a>
+            <a className="btn" href={routeToHash({ name: "days" })}>
+              <Icon name="calendar" size={16} />
+              哪天適合出門
+            </a>
             <a className="btn" href={routeToHash({ name: "planner" })}>
               <Icon name="route" size={16} />
               比較兩地時段
@@ -100,15 +103,13 @@ function Answer({ overview, provenance, nowMs, reading }: { overview: Overview; 
           role="img"
           aria-label={`${focusStation.station} 過去 ${focusHistory.length} 小時與預報，峰值 ${formatNumber(worstOutlook.peak.p50)}（${formatHour(worstOutlook.peak.t)}）；陰影為 P10–P90 區間。逐時數值見下方逐時預報板。`}
         >
-          <Suspense fallback={null}>
-            <ForecastBand
-              height={300}
-              history={focusHistory.map((h) => ({ label: formatHour(h.t), value: h.aqi }))}
-              forecast={focusForecast.map((f) => ({ label: formatHour(f.t), p10: f.p10, p50: f.p50, p90: f.p90 }))}
-              threshold={threshold}
-              peak={focusForecast.findIndex((f) => f.t === worstOutlook.peak?.t)}
-            />
-          </Suspense>
+          <ForecastBand
+            height={300}
+            history={focusHistory.map((h) => ({ label: formatHour(h.t), value: h.aqi }))}
+            forecast={focusForecast.map((f) => ({ label: formatHour(f.t), p10: f.p10, p50: f.p50, p90: f.p90 }))}
+            threshold={threshold}
+            peak={focusForecast.findIndex((f) => f.t === worstOutlook.peak?.t)}
+          />
         </div>
       )}
     </>
@@ -118,8 +119,8 @@ function Answer({ overview, provenance, nowMs, reading }: { overview: Overview; 
 export default function Home() {
   useDocumentTitle("");
   const nowMs = useNow();
-  useEffect(() => {
-    // Start both now; React.lazy would only ask for them once the data is in. A failure surfaces when they render.
+  useLayoutEffect(() => {
+    // Ask for both now, even when the data is not in yet. A failure surfaces when they render.
     for (const load of [loadCharts, loadSections]) load().catch(() => undefined);
   }, []);
   const overview = useDataset("overview.json");
@@ -146,14 +147,12 @@ export default function Home() {
         {!answered && !failed && <div className="visually-hidden"><Loading label="空品資料載入中" /></div>}
         {answered && (
           <div className="home-rest">
-            <Suspense fallback={<Loading />}>
-              {propagation.status === "ready" ? (
-                <>
-                  {p.is_model_estimate === true && <StaleNotice latest={o.latest} nowMs={nowMs} />}
-                  <HomeSections overview={o} propagation={propagation.data} provenance={p} nowMs={nowMs} reading={reading} />
-                </>
-              ) : <Loading />}
-            </Suspense>
+            {propagation.status === "ready" ? (
+              <>
+                {p.is_model_estimate === true && <StaleNotice latest={o.latest} nowMs={nowMs} />}
+                <HomeSections overview={o} propagation={propagation.data} provenance={p} nowMs={nowMs} reading={reading} fallback={<Loading />} />
+              </>
+            ) : <Loading />}
           </div>
         )}
       </div>

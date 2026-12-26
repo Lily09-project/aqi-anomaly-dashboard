@@ -45,16 +45,33 @@ def raw_dir(monkeypatch, tmp_path: Path) -> Path:
     return tmp_path
 
 
-def test_grid_keeps_48_past_and_24_future_hours_around_now(raw_dir: Path) -> None:
+def test_grid_runs_from_48_hours_ago_to_the_end_of_the_day_after_tomorrow(raw_dir: Path) -> None:
     client = Client(_payload())
     path = grid.fetch_map_grid(CONFIG, client=client, now=NOW)
     data = json.loads(path.read_text(encoding="utf-8"))
     assert data["now"] == "2026-10-20T14:00"
-    assert (data["times"][0], data["times"][-1], len(data["times"])) == ("2026-10-18T14:00", "2026-10-21T14:00", 73)
+    assert (data["times"][0], data["times"][-1], len(data["times"])) == ("2026-10-18T14:00", "2026-10-22T23:00", 106)
     # Hour 38 of the fixture is 2026-10-18T14:00, so values stay attached to their own hour.
     assert data["cells"][3]["layers"]["pm25"][:2] == [38.0, 39.0]
     assert [c["layers"]["aqi"][0] for c in data["cells"]] == list(range(len(grid.CELL_CENTRES)))
     assert client.params["domains"] == "cams_global"
+
+
+def test_grid_ends_where_the_first_cell_runs_out_but_never_before_a_full_day(raw_dir: Path) -> None:
+    def missing_after(hour: str) -> list[dict]:
+        payload = _payload()
+        series = payload[5]["hourly"]
+        first = series["time"].index(hour) + 1
+        for field in ("us_aqi", "pm2_5", "pm10", "ozone"):
+            series[field][first:] = [None] * (144 - first)
+        return payload
+
+    path = grid.fetch_map_grid(CONFIG, client=Client(missing_after("2026-10-21T18:00")), now=NOW)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["times"][-1] == "2026-10-21T18:00"
+    assert all(len(cell["layers"]["aqi"]) == len(data["times"]) for cell in data["cells"])
+    # 23 hours ahead is not enough for anything the site promises.
+    assert grid.fetch_map_grid(CONFIG, client=Client(missing_after("2026-10-21T13:00")), now=NOW) is None
 
 
 @pytest.mark.parametrize("damage", [
