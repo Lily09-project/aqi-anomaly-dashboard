@@ -58,6 +58,15 @@
       }
     },
     {
+      "file": "days.png",
+      "route": "/days?county=臺中市",
+      "viewport": {
+        "width": 1440,
+        "height": 1150
+      },
+      "waitFor": "[data-testid='day-card']"
+    },
+    {
       "file": "accuracy.png",
       "route": "/accuracy"
     },
