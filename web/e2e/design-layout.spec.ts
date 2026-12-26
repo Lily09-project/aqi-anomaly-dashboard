@@ -35,3 +35,18 @@ test("redesigned pages reflow with 200 percent text and retain reachable navigat
     await page.locator("style").last().evaluate(node => node.remove());
   }
 });
+
+test("the site name and the longest data badge each fit on one line", async ({ page }) => {
+  await openRoute(page, "/");
+  // The sample build shows a shorter badge than the public site.
+  await page.getByTestId("data-badge").evaluate((badge) => { badge.lastChild!.textContent = "CAMS 模型估算"; });
+  for (const width of [360, 375, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const lines = await page.evaluate(() => [".site-header .brand-text strong", ".data-badge"].map((selector) => {
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector(selector)!.lastChild!);
+      return new Set(Array.from(range.getClientRects(), (rect) => Math.round(rect.top))).size;
+    }));
+    expect(lines, `${width}px`).toEqual([1, 1]);
+  }
+});
