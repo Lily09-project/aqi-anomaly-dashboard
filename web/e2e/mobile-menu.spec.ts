@@ -11,7 +11,7 @@ test("the phone menu opens the other pages and closes like a menu", async ({ pag
 
   // Esc closes it and gives focus back to the toggle.
   await openNavigation(page);
-  await expect(nav.getByRole("link")).toHaveCount(9);
+  await expect(nav.getByRole("link")).toHaveCount(10);
   await expectAccessible(page);
   await model.focus();
   await page.keyboard.press("Escape");
@@ -43,6 +43,6 @@ test("wider screens list every page without the menu", async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 900 });
   await openRoute(page, "/");
   const nav = page.getByRole("navigation", { name: "主要頁面" });
-  await expect(nav.getByRole("link")).toHaveCount(9);
+  await expect(nav.getByRole("link")).toHaveCount(10);
   await expect(nav.locator(".nav-more")).toBeHidden();
 });

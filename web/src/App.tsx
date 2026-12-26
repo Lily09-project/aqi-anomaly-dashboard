@@ -12,6 +12,7 @@ const Station = lazy(() => import("./routes/Station"));
 const PropagationPage = lazy(() => import("./routes/Propagation"));
 const AnomaliesPage = lazy(() => import("./routes/Anomalies"));
 const MapPage = lazy(() => import("./routes/MapPage"));
+const DaysPage = lazy(() => import("./routes/Days"));
 const WhatIfPage = lazy(() => import("./routes/WhatIf"));
 const ModelPage = lazy(() => import("./routes/Model"));
 const AccuracyPage = lazy(() => import("./routes/Accuracy"));
@@ -71,6 +72,8 @@ function Routes({ route }: { route: Route }) {
       return <AnomaliesPage id={route.id} station={route.station} kind={route.kind} />;
     case "map":
       return <MapPage route={route} />;
+    case "days":
+      return <DaysPage route={route} />;
     case "whatif":
       return <WhatIfPage />;
     case "model":
@@ -86,7 +89,7 @@ function Routes({ route }: { route: Route }) {
 
 export default function App({ loader }: { loader?: Loader }) {
   const value = useMemo(() => loader ?? createLoader(import.meta.env.BASE_URL), [loader]);
-  const deploymentChanged = useSyncExternalStore(value.subscribe, value.hasDeploymentChanged);
+  const deploymentChanged = useSyncExternalStore(value.subscribe, value.hasDeploymentChanged, value.hasDeploymentChanged);
   const [route] = useRoute();
   const key = routeKey(route);
   const previousKey = useRef(key);

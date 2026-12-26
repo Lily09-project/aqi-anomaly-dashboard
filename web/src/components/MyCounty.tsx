@@ -98,7 +98,7 @@ function CountyRow({ map, county, categories, thresholds, nowMs }: { map: AirMap
       )}
       <p className="muted small">
         CAMS 模型的估算與預報，一格約 45 公里{shared.length > 0 && `，和${shared.join("、")}同一格`}。與下方四個地點的本站預報是不同模型，數值可能不一致。
-        {!old && <> 要去別的地方？<a href={routeToHash({ name: "planner", a: county })}>和另一地找共同時段</a></>}
+        {!old && <> <a href={routeToHash({ name: "days", county })}>看三天裡哪天最好</a>，或<a href={routeToHash({ name: "planner", a: county })}>和另一地找共同時段</a>。</>}
       </p>
     </>
   );
@@ -124,6 +124,7 @@ export function MyCounty({ categories, thresholds, nowMs }: { categories: Catego
           </select>
         </label>
       </div>
+      {(map.status === "ready" ? !county : !saved) && <p className="muted small">還沒決定去哪？<a href={routeToHash({ name: "days" })}>看 22 縣市哪裡空氣最好</a></p>}
       {map.status === "ready" && county && <CountyRow map={map.data} county={county} categories={categories} thresholds={thresholds} nowMs={nowMs} />}
     </section>
   );

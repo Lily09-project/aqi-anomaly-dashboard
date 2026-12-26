@@ -46,8 +46,8 @@
     <!-- Static first paint: shown as soon as the stylesheet arrives and replaced when React mounts (createRoot clears
          #root), so a slow phone sees the brand and a loading state instead of a blank page while the script downloads. -->
     <div id="root">
-      <!-- The overview's own heading, so a slow phone can start reading it at once; same words and position as Home.tsx. -->
-      <div class="boot" data-for="home">
+      <!-- scripts/prerender.mjs replaces what is between the two marks with the whole overview, menu included. -->
+      <!--home--><div class="boot" data-for="home">
         <div class="site-header"><div class="site-header-inner">
           <span class="brand">
             <span class="brand-mark" aria-hidden="true"></span>
@@ -59,7 +59,7 @@
           <h1>台灣的空氣，哪裡最需要注意？</h1>
           <p class="hero-meta">空品資料載入中…</p>
         </div></div></div></div></main>
-      </div>
+      </div><!--/home-->
       <div class="boot" data-for="page" role="status" aria-live="polite">
         <span class="brand">
           <span class="brand-mark" aria-hidden="true"></span>

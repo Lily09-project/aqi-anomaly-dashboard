@@ -69,6 +69,7 @@ function fakeLoader(files: Partial<DataFiles>): Loader {
   return {
     load: (name) => (name in files ? Promise.resolve(files[name]!) : Promise.reject(new Error(`missing ${name}`))),
     manifest: () => Promise.resolve({ schema_version: "2.0", files: Object.fromEntries(Object.keys(files).map((name) => [name, "hash"])) }),
+    peek: () => undefined,
     verifiedFiles: () => [],
     subscribe: () => () => undefined,
     hasDeploymentChanged: () => false,

@@ -258,7 +258,11 @@ function PropagationView({ overview, propagation, frame }: { overview: Overview;
           </>
         }
       >
-        <p>比較扣除時段基準後的 PM2.5 變化順序。模型原始資料每 3 小時一次，中間時點為插值；相關不代表污染路徑或預警。</p>
+        <p>比較各地 PM2.5 上升下降的先後。先後不等於污染從那裡飄過來，也不能當預警。</p>
+        <details className="head-method">
+          <summary>怎麼算的</summary>
+          <p>先扣除各時段的基準，再比較兩地 PM2.5 變化的時間差。模型原始資料每 3 小時一次，中間時點為插值。</p>
+        </details>
       </PageHead>
 
       <section className="kpis" aria-label="摘要">

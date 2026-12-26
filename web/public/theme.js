@@ -14,6 +14,15 @@
   } catch (error) {
     // Storage is blocked: keep the default light theme.
   }
+  // The last button tapped before the app is here is handed to it (src/lib/takeover.ts).
+  addEventListener("click", function (event) {
+    if (!event.target.closest) return;
+    root.earlyTap = event.target.closest("button");
+    // An address with "#main" would be read as a page of that name; the app does the same as this once it is here.
+    if (!event.target.closest(".skip-link")) return;
+    event.preventDefault();
+    document.getElementById("main").focus();
+  }, true);
   // The overview's own data files start downloading next to the script instead of after it.
   if (home) {
     ["overview", "propagation"].forEach(function (name) {

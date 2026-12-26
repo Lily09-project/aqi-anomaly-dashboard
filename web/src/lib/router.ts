@@ -10,6 +10,7 @@ export type Route =
   | { name: "propagation"; frame?: number }
   | { name: "anomalies"; id?: string; station?: string; kind?: "local" | "regional" }
   | { name: "map"; layer?: MapLayer; time?: string; cells?: string[] }
+  | { name: "days"; county?: string; day?: string }
   | { name: "whatif" }
   | { name: "model" }
   | { name: "accuracy" }
@@ -91,6 +92,10 @@ export function parseRoute(hash: string): Route {
         cells: cells.length ? cells : undefined,
       };
     }
+    case "days": {
+      const day = params.get("day");
+      return { name: "days", county: params.get("county")?.slice(0, 80), day: day && localDateTime(`${day}T00:00`) ? day : undefined };
+    }
     case "whatif":
       return { name: "whatif" };
     case "model":
@@ -119,6 +124,8 @@ export function routeDatasets(route: Route): ("overview.json" | "propagation.jso
       return ["anomalies.json"];
     case "map":
       return ["map.json", "overview.json", "anomalies.json"];
+    case "days":
+      return ["map.json", "overview.json"];
     case "whatif":
       return ["whatif.json", "overview.json"];
     case "model":
@@ -153,6 +160,8 @@ export function routeToHash(route: Route): string {
       return `#/anomalies${query({ id: route.id, station: route.station, kind: route.kind })}`;
     case "map":
       return `#/map${query({ layer: route.layer, time: route.time, cells: route.cells?.join("_") })}`;
+    case "days":
+      return `#/days${query({ county: route.county, day: route.day })}`;
     case "whatif":
       return "#/whatif";
     case "model":

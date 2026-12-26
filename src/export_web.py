@@ -22,7 +22,7 @@ import pandas as pd
 from src.analytics import aqi_scale, attribution, drift, evaluation, forecast, planner, propagation, whatif
 from src.analytics.panel import build_panels
 from src.display_names import to_chinese_location_name
-from src.fetch_map_grid import CELL_CENTRES, CELL_DEGREES, FUTURE_HOURS, LAYERS, PAST_HOURS, cell_of, grid_path
+from src.fetch_map_grid import CELL_CENTRES, CELL_DEGREES, LAYERS, PAST_HOURS, cell_of, grid_path
 from src.station_registry import get_station_location, load_station_registry
 from src.utils import load_config, project_path, resolve_path
 
@@ -158,9 +158,13 @@ def _nearest_county(latitude: float, longitude: float) -> str:
     return min(sorted(seats), key=lambda c: (seats[c]["latitude"] - latitude) ** 2 + ((seats[c]["longitude"] - longitude) * scale) ** 2)
 
 
+# The synthetic panels end at 23:00, so the fixture's "now" is 14:00 two days earlier: the rest of today and two full days.
+SAMPLE_FUTURE_HOURS = 57
+
+
 def _sample_grid(panels: dict[str, pd.DataFrame], meta: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """Fixture grid: every cell copies its nearest synthetic station, so the map can be tested offline."""
-    window = {name: panels[name].iloc[-(PAST_HOURS + FUTURE_HOURS + 1):] for name, _ in LAYERS}
+    window = {name: panels[name].iloc[-(PAST_HOURS + SAMPLE_FUTURE_HOURS + 1):] for name, _ in LAYERS}
     index = window["aqi"].index
     cells = []
     for lat, lon in CELL_CENTRES:

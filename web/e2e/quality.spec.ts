@@ -14,6 +14,7 @@ const ROUTES = [
   "/model",
   "/accuracy",
   "/planner",
+  "/days",
   "/data",
 ];
 const FIXED_BACKGROUND = "rgb(246, 249, 252)";
@@ -102,7 +103,8 @@ test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {
       await openRoute(page, route);
       const figures = page.locator("figure.chart-frame");
       // /accuracy draws charts only from the archive that production deployments add; accuracy.spec.ts supplies one.
-      if (route === "/data" || route === "/planner" || route === "/accuracy") continue;
+      // /days draws none from a snapshot this old; days.spec.ts sets the clock and checks its chart and table.
+      if (route === "/data" || route === "/planner" || route === "/accuracy" || route === "/days") continue;
       // Some pages render their h1 before the data gate resolves; wait for the charts, not just the heading.
       // The overview keeps its hourly board in a closed disclosure, so look for a chart that is on screen.
       await expect(figures.filter({ visible: true }).first()).toBeVisible();
