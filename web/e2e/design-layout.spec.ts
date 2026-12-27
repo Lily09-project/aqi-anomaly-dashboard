@@ -10,6 +10,7 @@ const ROUTES = [
   "/accuracy",
   "/planner",
   "/days",
+  "/commute",
   "/data",
 ];
 test("redesigned pages reflow with 200 percent text and retain reachable navigation", async ({ page }, testInfo) => {

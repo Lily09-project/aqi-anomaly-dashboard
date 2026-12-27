@@ -9,6 +9,7 @@ export const PAGE_ICON: Record<Route["name"], IconName> = {
   anomalies: "activity",
   map: "map",
   days: "calendar",
+  commute: "commute",
   whatif: "sliders",
   model: "shield",
   accuracy: "target",

@@ -24,6 +24,9 @@
       "path": "/days"
     },
     {
+      "path": "/commute"
+    },
+    {
       "path": "/whatif"
     },
     {

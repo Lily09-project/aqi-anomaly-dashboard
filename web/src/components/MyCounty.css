@@ -39,39 +39,39 @@
 
 /* A returning visitor's row arrives with the map file; hold its space so the page does not jump. */
 .my-county.is-loading {
-  min-height: 540px;
+  min-height: 582px;
   align-content: start;
 }
 
 .my-county.is-loading[data-places="2"] {
-  min-height: 705px;
+  min-height: 768px;
 }
 
 .my-county.is-loading[data-places="3"] {
-  min-height: 777px;
+  min-height: 859px;
 }
 
 @media (max-width: 900px) {
   .my-county.is-loading[data-places="2"] {
-    min-height: 850px;
+    min-height: 932px;
   }
 
   .my-county.is-loading[data-places="3"] {
-    min-height: 985px;
+    min-height: 1088px;
   }
 }
 
 @media (max-width: 640px) {
   .my-county.is-loading {
-    min-height: 920px;
+    min-height: 990px;
   }
 
   .my-county.is-loading[data-places="2"] {
-    min-height: 1240px;
+    min-height: 1337px;
   }
 
   .my-county.is-loading[data-places="3"] {
-    min-height: 1375px;
+    min-height: 1494px;
   }
 }
 
@@ -150,6 +150,25 @@
   display: flex;
   gap: var(--space-2);
   align-items: baseline;
+}
+
+.place-figure {
+  flex-wrap: wrap;
+}
+
+.place-figure small {
+  flex-basis: 100%;
+}
+
+.place-figure .aqi-chip small {
+  flex-basis: auto;
+}
+
+/* Two lines on a phone once the next trip is known, which is when the map file arrives. */
+@media (max-width: 640px) {
+  .commute-line[data-set] {
+    min-height: 3.4em;
+  }
 }
 
 .place-figure strong {
