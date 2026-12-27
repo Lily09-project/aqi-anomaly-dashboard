@@ -116,8 +116,8 @@ export function GridMap({ cells, degrees, selected, onSelect, focus }: {
   return (
     <div className="grid-map">
       <div className="grid-map-tools" role="group" aria-label="地圖縮放">
-        <button type="button" className="btn" onClick={() => zoom(1.5)} disabled={view.k >= MAX_ZOOM} aria-label="放大地圖">＋</button>
-        <button type="button" className="btn" onClick={() => zoom(1 / 1.5)} disabled={view.k <= 1} aria-label="縮小地圖">－</button>
+        <button type="button" className="btn" onClick={() => zoom(1.5)} disabled={view.k >= MAX_ZOOM} aria-label="放大地圖"><span aria-hidden="true">＋</span></button>
+        <button type="button" className="btn" onClick={() => zoom(1 / 1.5)} disabled={view.k <= 1} aria-label="縮小地圖"><span aria-hidden="true">－</span></button>
         <button type="button" className="btn" onClick={() => setView(HOME_VIEW)} disabled={view.k === 1}>重設</button>
         <output className="muted small" data-testid="map-zoom">{view.k.toFixed(1)} 倍</output>
       </div>

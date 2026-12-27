@@ -60,6 +60,16 @@ test("zoom, pan, county shortcut and reset", async ({ page }) => {
   await expect(page.locator('.grid-cell[aria-pressed="true"][aria-label^="花蓮縣"]')).toBeInViewport();
 });
 
+test("zoom controls stay above the map on narrow phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openRoute(page, "/map");
+  const tools = (await page.getByRole("group", { name: "地圖縮放" }).boundingBox())!;
+  const surface = (await page.locator(".grid-map-frame").boundingBox())!;
+  expect(tools.y + tools.height).toBeLessThanOrEqual(surface.y);
+  await page.getByRole("button", { name: "放大地圖" }).click();
+  await expect(page.getByTestId("map-zoom")).toHaveText("1.5 倍");
+});
+
 test("playback advances, pauses and stops when leaving the page", async ({ page }) => {
   await openRoute(page, "/map");
   const slider = page.getByRole("slider", { name: "地圖時間" });
