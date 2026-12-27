@@ -105,3 +105,37 @@ test.describe("正式公開空品模型資料", () => {
     await expectAccessible(page);
   });
 });
+
+test("正式公開地圖資料符合契約，無格點時呈現可用的替代入口", async ({ page }) => {
+  const map = await fetchJson<import("../src/lib/types").AirMap>(page, "map.json");
+  const provenance = await fetchJson<Provenance>(page, "provenance.json");
+  expect(map.units).toMatchObject({ aqi: "", pm25: "μg/m³", pm10: "μg/m³", o3: provenance.ozone_unit });
+  if (map.status === "unavailable") {
+    expect(map).toMatchObject({ now: null, times: [], cells: [] });
+    await openRoute(page, "/map");
+    await expect(page.getByRole("link", { name: "空品總覽", exact: true })).toBeVisible();
+    return;
+  }
+  expect(map.status).toBe("ok");
+  expect(map.cell_degrees).toBe(0.4);
+  expect(map.now).not.toBeNull();
+  expect(map.times).toContain(map.now!);
+  expect(map.times.length).toBeGreaterThan(24);
+  expect(map.cells.length).toBeGreaterThan(0);
+  const times = map.times.map(forecastInstant);
+  expect(times.every(Number.isFinite)).toBe(true);
+  for (let i = 1; i < times.length; i++) expect(times[i]! - times[i - 1]!).toBe(3_600_000);
+  expect(new Set(map.cells.map(cell => `${cell.latitude},${cell.longitude}`)).size).toBe(map.cells.length);
+  for (const cell of map.cells) {
+    expect(cell.latitude).toBeGreaterThan(20);
+    expect(cell.latitude).toBeLessThan(27);
+    expect(cell.longitude).toBeGreaterThan(117);
+    expect(cell.longitude).toBeLessThan(124);
+    expect(typeof cell.near).toBe("string");
+    expect(Array.isArray(cell.counties)).toBe(true);
+    for (const key of ["aqi", "pm25", "pm10", "o3"] as const) {
+      expect(cell.layers[key]).toHaveLength(times.length);
+      expect(cell.layers[key].every(value => value === null || Number.isFinite(value) && value >= 0)).toBe(true);
+    }
+  }
+});

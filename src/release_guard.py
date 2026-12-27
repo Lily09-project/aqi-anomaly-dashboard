@@ -14,7 +14,7 @@ REQUIRED_PUBLIC_PATHS = (
     "config.yaml",
     "config/stations.yaml",
     "docs/ACCEPTANCE.md",
-    "docs/data-contract.md",
+    "docs/DATA_CONTRACT.md",
     "docs/deployment.md",
     "docs/operations-checklist.md",
     "requirements.txt",

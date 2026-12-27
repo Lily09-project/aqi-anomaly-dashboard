@@ -108,3 +108,20 @@ test("the earliest window downloads as a calendar event with the times shown", a
   expect(end! - start!).toBe(2 * 3_600_000);
   expect(shown).toContain(new Date(start! + 8 * 3_600_000).toISOString().slice(11, 16));
 });
+
+test("a third place uses the same forecast range and survives a reload", async ({ page }) => {
+  const data = await fetchJson<Overview>(page, "overview.json");
+  const [a, b, c] = data.stations;
+  expect(c).toBeDefined();
+  const latest = /(?:Z|[+-]\d{2}:\d{2})$/.test(data.latest) ? data.latest : data.latest + "+08:00";
+  await page.clock.setFixedTime(new Date(latest));
+  const params = new URLSearchParams({ a: a!.station, b: b!.station, threshold: "500", hours: "1" });
+  await openRoute(page, "/planner?" + params);
+  await page.getByText("加選第三個地點").click();
+  const select = page.getByLabel("地點 C");
+  await select.selectOption(c!.station);
+  await expect(page.getByTestId("three-place-windows")).toBeVisible();
+  await page.reload();
+  await expect(select).toHaveValue(c!.station);
+  await expect(page.getByTestId("three-place-windows").locator("tbody tr").first()).toBeVisible();
+});

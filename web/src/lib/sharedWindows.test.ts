@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest";
-import { rankWindows, sharedHours, sharedWindows, windowEnd, windowRuns } from "./sharedWindows";
+import { includeLocation, rankWindows, sharedHours, sharedWindows, windowEnd, windowRuns } from "./sharedWindows";
 
 const hour = (t: string, p50 = 35) => ({ h: 1, t, p10: 10, p50, p90: 65 });
 const a = [hour("2026-11-14T23:00:00+08:00"), hour("2026-11-15T00:00:00+08:00"), hour("2026-11-15T02:00:00+08:00")];
@@ -78,4 +78,12 @@ it("agrees with a brute-force search on 300 random forecasts with gaps and bad r
     found += expected.length;
   }
   expect(found).toBeGreaterThan(100);
+});
+
+it("requires the entire third forecast window and filters by its own upper bound", () => {
+  const pair = sharedWindows(a, a, 2, 65, now);
+  expect(includeLocation(pair, a.slice(0, 1), 65, now, false)).toEqual([]);
+  expect(includeLocation(pair, a, 40, now, false)[0]?.peak).toBe(35);
+  expect(includeLocation(pair, a, 40, now, true)).toEqual([]);
+  expect(includeLocation(pair, a, 65, now, true)[0]?.peak).toBe(65);
 });

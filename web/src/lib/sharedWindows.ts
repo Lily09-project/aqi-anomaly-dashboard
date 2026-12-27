@@ -83,3 +83,14 @@ export function rankWindows(windows: readonly SharedWindow[], conservative = fal
   const score = (w: SharedWindow) => conservative ? w.upper : w.highest;
   return [...windows].sort((a, b) => score(a) - score(b) || a.rows[0]!.time - b.rows[0]!.time);
 }
+
+/** Retain only windows with every required hour at the extra location. */
+export function includeLocation(windows: readonly SharedWindow[], forecast: readonly QuantileHour[], threshold: number, now: number, conservative: boolean) {
+  const extra = byHour(forecast, now);
+  return windows.flatMap(window => {
+    const hours = window.rows.map(row => extra.get(row.time));
+    if (hours.some(hour => !hour)) return [];
+    const peak = Math.max(...hours.map(hour => conservative ? hour!.p90 : hour!.p50));
+    return peak <= threshold ? [{ window, peak }] : [];
+  });
+}

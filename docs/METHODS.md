@@ -14,7 +14,7 @@
 
 測試 fixture 的 AQI 由 `aqi_scale.py` 以污染物分段換算，臭氧輸入為 ppb，並以逐時濃度簡化官方移動平均。這條測試資料路徑與 CAMS 正式 AQI 的標準和單位不同，不能混用。
 
-來源驗證、時間範圍、輸入 SHA-256、模型格點與使用條款見[資料契約](data-contract.md)。正式資料須通過至少 30 天歷史、四個獨立格點、時間對齊與 freshness 等檢查。Open-Meteo 免費 API 限非商業用途；來源歸屬 Open-Meteo 與 CAMS，詳見[官方使用條款](https://open-meteo.com/en/terms)。
+來源驗證、時間範圍、輸入 SHA-256、模型格點與使用條款見[資料契約](DATA_CONTRACT.md)。正式資料須通過至少 30 天歷史、四個獨立格點、時間對齊與 freshness 等檢查。Open-Meteo 免費 API 限非商業用途；來源歸屬 Open-Meteo 與 CAMS，詳見[官方使用條款](https://open-meteo.com/en/terms)。
 
 ## 前處理與時間邊界
 

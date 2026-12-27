@@ -17,6 +17,7 @@ import type { AirMap, Anomalies, MapCell, Overview } from "../lib/types";
 import "./MapPage.css";
 
 type MapRoute = Extract<Route, { name: "map" }>;
+const PLAY_DELAYS = [1200, 600, 300] as const;
 
 function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: Overview; anomalies: Anomalies; route: MapRoute }) {
   const [, navigate] = useRoute();
@@ -30,6 +31,7 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
   const [frame, setFrame] = useState(start);
   const [synced, setSynced] = useState(start);
   const [playing, setPlaying] = useState(false);
+  const [delay, setDelay] = useState<number>(600);
   const [focus, setFocus] = useState<{ id: string; at: number } | null>(null);
   const [locating, setLocating] = useState("");
   if (start !== synced) {
@@ -47,9 +49,9 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
 
   useEffect(() => {
     if (!isPlaying) return;
-    const id = window.setInterval(() => setFrame((f) => Math.min(f + 1, last)), 600);
+    const id = window.setInterval(() => setFrame((f) => Math.min(f + 1, last)), delay);
     return () => window.clearInterval(id);
-  }, [isPlaying, last]);
+  }, [isPlaying, last, delay]);
 
   const update = (patch: Partial<MapRoute>) =>
     navigate({ name: "map", layer: route.layer, cells: route.cells, time: frame === now ? undefined : map.times[frame], ...patch }, { replace: true });
@@ -190,6 +192,11 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
               <div className="replay-controls" role="group" aria-label="時間控制">
                 <button type="button" className="btn btn-primary" onClick={() => { if (isPlaying) setPlaying(false); else { if (frame >= last) setFrame(0); setPlaying(true); } }}>{isPlaying ? "暫停" : "播放"}</button>
                 <button type="button" className="btn" disabled={frame === now && !isPlaying} onClick={() => { setPlaying(false); setFrame(now); }}>回到目前</button>
+                <label className="field">播放速度
+                  <select className="input" value={delay} onChange={(event) => setDelay(Number(event.target.value))}>
+                    {PLAY_DELAYS.map((ms) => <option value={ms} key={ms}>{600 / ms}×</option>)}
+                  </select>
+                </label>
                 <label className="field replay-slider">
                   <span className="label">時間 <output data-testid="map-time">{formatHour(time)}（{phase}）</output></span>
                   <input type="range" min={0} max={last} value={frame} aria-label="地圖時間" aria-valuetext={`${formatHour(time)}，${phase}`}

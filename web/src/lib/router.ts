@@ -6,7 +6,7 @@ export type Sensitivity = "sensitive" | "general";
 export type Route =
   | { name: "home" }
   | { name: "station"; station: string; sensitivity?: Sensitivity; hours?: number }
-  | { name: "planner"; a?: string; b?: string; hours?: number; threshold?: number; conservative?: boolean; from?: string; until?: string }
+  | { name: "planner"; a?: string; b?: string; c?: string; hours?: number; threshold?: number; conservative?: boolean; from?: string; until?: string }
   | { name: "propagation"; frame?: number }
   | { name: "anomalies"; id?: string; station?: string; kind?: "local" | "regional" }
   | { name: "map"; layer?: MapLayer; time?: string; cells?: string[] }
@@ -67,6 +67,7 @@ export function parseRoute(hash: string): Route {
         until: localDateTime(params.get("until")),
         a: params.get("a")?.slice(0, 80),
         b: params.get("b")?.slice(0, 80),
+        ...(params.has("c") ? { c: params.get("c")?.slice(0, 80) } : {}),
         hours: hours !== undefined && hours >= 1 && hours <= MAX_HOURS ? hours : undefined,
         threshold: threshold !== undefined && threshold >= 1 && threshold <= 500 ? threshold : undefined,
       };
@@ -157,7 +158,7 @@ export function routeToHash(route: Route): string {
     case "station":
       return `#/station/${encodeURIComponent(route.station)}${query({ for: route.sensitivity, hours: route.hours })}`;
     case "planner":
-      return `#/planner${query({ a: route.a, b: route.b, hours: route.hours, threshold: route.threshold, rule: route.conservative ? "upper" : undefined, from: route.from, until: route.until })}`;
+      return `#/planner${query({ a: route.a, b: route.b, c: route.c, hours: route.hours, threshold: route.threshold, rule: route.conservative ? "upper" : undefined, from: route.from, until: route.until })}`;
     case "propagation":
       return `#/propagation${query({ frame: route.frame })}`;
     case "anomalies":

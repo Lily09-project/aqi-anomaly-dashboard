@@ -15,7 +15,7 @@ import { futureForecast } from "../lib/air";
 import { useMyCounty } from "../lib/myCounty";
 import { countyPlaces, olderReading, sameCell, stationPlaces, type Place } from "../lib/places";
 import type { Route } from "../lib/router";
-import { rankWindows, sharedHours, sharedWindows, windowEnd, windowRuns, type SharedWindow } from "../lib/sharedWindows";
+import { includeLocation, rankWindows, sharedHours, sharedWindows, windowEnd, windowRuns, type SharedWindow } from "../lib/sharedWindows";
 import type { Overview, Provenance, QuantileHour } from "../lib/types";
 import "./Planner.css";
 
@@ -72,7 +72,7 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
   const places = [...stations, ...counties];
   const find = (name: string | null | undefined) => places.find((place) => place.name === name);
   // The grid file only matters to a county, so the four locations never wait for it.
-  const wanted = [route.a ?? myCounty, route.b].filter((name): name is string => Boolean(name));
+  const wanted = [route.a ?? myCounty, route.b, route.c].filter((name): name is string => Boolean(name));
   if (map.status === "loading" && wanted.some((name) => !find(name))) return <Loading label="縣市預報載入中" />;
   const a = find(route.a) ?? (route.a ? undefined : find(myCounty)) ?? stations[0];
   // A county starts against another county elsewhere, not against the four locations' own model of the same place.
@@ -113,6 +113,13 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
   const ordered = ranked ? rankWindows(windows, conservative) : windows;
   const listed = showAll ? ordered : ordered.slice(0, SHOWN_WINDOWS);
   const names = (list: Place[]) => list.map(({ name }) => <option key={name}>{name}</option>);
+  const additional = places.filter(place => place !== a && place !== b && !sameCell(a, place) && !sameCell(b, place));
+  const c = additional.find(place => place.name === route.c);
+  const useUpper = conservative && c?.range === true;
+  const extraStatus = c ? forecastStatus(c.latest, now, c.live, futureForecast(c.forecast, now).length, hours) : null;
+  const extraWindows = c && extraStatus?.state !== "expired"
+    ? includeLocation(c.range ? windows : candidates.filter(window => window.highest <= threshold), c.forecast, threshold, startAt, useUpper)
+    : [];
   const options = (
     <>
       {counties.length > 0 && <optgroup label={`${counties.length} 個縣市`}>{names(counties)}</optgroup>}
@@ -406,6 +413,33 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
           )}
         </Chapter>
       )}
+
+      <details className="card" open={Boolean(route.c) || undefined}>
+        <summary>加選第三個地點</summary>
+        <p className="small muted">沿用上方的時間、時數和 AQI 門檻，另外計算三地同時符合的時段。</p>
+        <label className="field">地點 C
+          <select className="input" value={c?.name ?? ""} onChange={event => update({ c: event.target.value || undefined })}>
+            <option value="">請選地點</option>{names(additional)}
+          </select>
+        </label>
+        {route.c && !c && <p role="status">第三個地點已重複或目前無法使用。</p>}
+        {c && (
+          <>
+            <p className="small muted">{c.name} · {c.source}。{useUpper ? "三地均以 P90 上界判讀。" : "三地均以點預報判讀。"}</p>
+            {extraWindows.length ? (
+              <ScrollRegion label="三地共同時段">
+                <table data-testid="three-place-windows">
+                  <thead><tr><th scope="col">台北時間</th><th scope="col">三地最高 {useUpper ? "P90" : "點預報"}</th></tr></thead>
+                  <tbody>{extraWindows.slice(0, SHOWN_WINDOWS).map(({ window, peak }) => (
+                    <tr key={window.rows[0]!.time}><th scope="row">{spanOf(window)}</th>
+                      <td>{show(Math.max(peak, useUpper ? window.upper : window.highest))}</td></tr>
+                  ))}</tbody>
+                </table>
+              </ScrollRegion>
+            ) : <p role="status">目前沒有符合條件的三地共同時段，請確認預報仍有效並有重疊時段。</p>}
+          </>
+        )}
+      </details>
 
       <details className="card">
         <summary>資料與判讀方式</summary>
