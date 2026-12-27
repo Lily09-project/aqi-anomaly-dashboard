@@ -74,3 +74,6 @@
 .leg[data-past] .leg-figure strong {
   color: var(--muted);
 }
+
+.commute-plans summary { cursor: pointer; padding-block: .5rem; font-weight: 700; }
+.commute-plans .row { flex-wrap: wrap; align-items: end; margin-block: .5rem; overflow-wrap: anywhere; }

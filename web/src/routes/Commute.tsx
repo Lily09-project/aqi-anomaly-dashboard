@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useDataset, useDocumentTitle, useNow } from "../app/hooks";
 import { AqiChip } from "../components/Aqi";
 import { Chapter, PageHead } from "../components/Chapter";
 import { PAGE_ICON } from "../components/pageIcons";
 import { EmptyState, Gate } from "../components/States";
 import { countyCells } from "../lib/airMap";
-import { aheadOf, commuteDays, commuteHeadline, DEFAULT_HOURS, legName, setCommute, useCommute, WORTH_MOVING, type Commute as Trip, type CommuteDay, type Leg } from "../lib/commute";
+import { aheadOf, commuteDays, commuteHeadline, DEFAULT_HOURS, legName, parseCommute, setCommute, useCommute, WORTH_MOVING, type Commute as Trip, type CommuteDay, type Leg } from "../lib/commute";
 import { dateText, dayName } from "../lib/days";
 import { formatAge, formatClock, formatNumber, hoursSince } from "../lib/format";
 import { useMyCounty } from "../lib/myCounty";
@@ -42,6 +42,86 @@ function DayCard({ day, categories, nowMs }: { day: CommuteDay; categories: Cate
       })}
       </div>
     </li>
+  );
+}
+
+const PLANS_KEY = "taiwan-air-lab:commute-plans";
+const PLAN_LIMIT = 6;
+interface NamedTrip { name: string; trip: Trip }
+
+function readPlans(): NamedTrip[] {
+  try {
+    const raw = localStorage.getItem(PLANS_KEY);
+    if (!raw || raw.length > 4096) return [];
+    const value: unknown = JSON.parse(raw);
+    if (!Array.isArray(value)) return [];
+    const names = new Set<string>();
+    return value.flatMap((item: Partial<NamedTrip> | null) => {
+      if (typeof item?.name !== "string" || !item.name.trim() || item.name.length > 32 || names.has(item.name)) return [];
+      const trip = parseCommute(JSON.stringify(item.trip));
+      if (!trip) return [];
+      names.add(item.name);
+      return [{ name: item.name, trip }];
+    }).slice(0, PLAN_LIMIT);
+  } catch {
+    return [];
+  }
+}
+
+function CommutePlans({ current, onLoad }: { current: Trip | null; onLoad: (trip: Trip) => void }) {
+  const [plans, setPlans] = useState(readPlans);
+  const [draft, setDraft] = useState("");
+  const [message, setMessage] = useState("");
+
+  function store(next: NamedTrip[], success: string): boolean {
+    try {
+      localStorage.setItem(PLANS_KEY, JSON.stringify(next));
+    } catch {
+      setMessage("瀏覽器無法保存行程。");
+      return false;
+    }
+    setPlans(next);
+    setMessage(success);
+    return true;
+  }
+
+  function save(event: FormEvent) {
+    event.preventDefault();
+    if (!current) return;
+    const name = draft.normalize("NFKC").trim();
+    if (!name || name.length > 32) return setMessage("請輸入 1 到 32 個字的行程名稱。");
+    const latest = readPlans();
+    if (latest.some(plan => plan.name === name)) return setMessage("已有同名行程。");
+    if (latest.length >= PLAN_LIMIT) return setMessage("最多可保存六組行程。");
+    if (store([...latest, { name, trip: current }], "已保存「" + name + "」。")) setDraft("");
+  }
+
+  return (
+    <details className="card commute-plans">
+      <summary>保存的通勤行程 · {plans.length}／{PLAN_LIMIT}</summary>
+      <p className="small muted">保存目前的縣市與出發時間。載入時會改成這組設定，並用最新快照重新估算。</p>
+      <form className="row" onSubmit={save}>
+        <label className="field">行程名稱<input className="input" maxLength={32} value={draft}
+          onChange={event => setDraft(event.target.value)} /></label>
+        <button type="submit" className="btn" disabled={!current}>保存行程</button>
+      </form>
+      {!current && <p className="small muted">先選擇住處和目的地即可保存。</p>}
+      {plans.length > 0 && <ul>{plans.map(plan => (
+        <li key={plan.name}>
+          <div className="row">
+            <strong>{plan.name}</strong>
+            <button className="btn" type="button" onClick={() => {
+              onLoad(plan.trip);
+              setMessage("已載入「" + plan.name + "」。");
+            }}>載入 {plan.name}</button>
+            <button className="btn" type="button" onClick={() => {
+              store(readPlans().filter(item => item.name !== plan.name), "已移除「" + plan.name + "」。");
+            }}>移除 {plan.name}</button>
+          </div>
+        </li>
+      ))}</ul>}
+      {message && <p role="status">{message}</p>}
+    </details>
   );
 }
 
@@ -95,6 +175,7 @@ function CommuteView({ map, overview }: { map: AirMap; overview: Overview }) {
         </label>
         {saved && <button type="button" className="btn" onClick={() => { setCommute(null); setDraft({ home: "", work: "" }); }}>清除設定</button>}
       </section>
+      <CommutePlans current={set ? value : null} onLoad={change} />
       {set && !old && (
         <Chapter
           title="每一趟的空氣"

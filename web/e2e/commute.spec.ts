@@ -93,3 +93,36 @@ test("every place that says how today compares with yesterday counts it from the
   await reloadWhenIdle(page);
   await expect(page.getByTestId("county-yesterday")).toContainText(Math.abs(d) < 5 ? "差不多" : `${d < 0 ? "好，少" : "差，多"} ${Math.abs(d)}`);
 });
+
+test("restores two named commute plans with separate hours and keeps them out of the URL", async ({ page }) => {
+  const map = await fetchJson<AirMap>(page, "map.json");
+  await page.clock.setFixedTime(clock(map.now!));
+  const locations = map.cells.filter(cell => cell.counties.length).slice(0, 3).map(cell => cell.counties[0]!);
+  await openRoute(page, "/commute");
+  const home = page.getByLabel("住在"), work = page.getByLabel("要去"), out = page.getByLabel("幾點出門");
+  await home.selectOption(locations[0]!);
+  await work.selectOption(locations[1]!);
+  await out.selectOption("7");
+  const open = () => page.getByText(/^保存的通勤行程/).click();
+  await open();
+  const save = async (label: string) => {
+    await page.getByLabel("行程名稱").fill(label);
+    await page.getByRole("button", { name: "保存行程" }).click();
+  };
+  await save("平日");
+  await work.selectOption(locations[2]!);
+  await out.selectOption("10");
+  await save("週末");
+  await reloadWhenIdle(page);
+  await open();
+  await page.getByRole("button", { name: "載入 平日" }).click();
+  await expect(work).toHaveValue(locations[1]!);
+  await expect(out).toHaveValue("7");
+  await page.getByRole("button", { name: "載入 週末" }).click();
+  await expect(work).toHaveValue(locations[2]!);
+  await expect(out).toHaveValue("10");
+  await expect(page).toHaveURL(/#\/commute$/);
+  await page.getByRole("button", { name: "移除 平日" }).click();
+  await expect(page.getByRole("button", { name: "載入 平日" })).toHaveCount(0);
+  await expect(work).toHaveValue(locations[2]!);
+});
