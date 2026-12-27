@@ -1,0 +1,76 @@
+.commute-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: end;
+}
+
+.commute-form .field {
+  flex: 1 1 8.5rem;
+  max-width: 13rem;
+}
+
+.commute-days {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.commute-day {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--ink);
+}
+
+.commute-day :is(h3, h4, p) {
+  margin: 0;
+}
+
+.leg {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+/* Out and back side by side, also on a phone; one under the other only when the text is enlarged. */
+.commute-legs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--space-4);
+}
+
+.leg h4 {
+  font-size: 1rem;
+}
+
+.leg h4 span {
+  font-family: var(--font-num);
+}
+
+.leg-figure {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.leg-figure strong {
+  font: 300 2.75rem/1.1 var(--font-figure);
+}
+
+.leg-note {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.leg-note strong {
+  color: var(--ink);
+}
+
+/* A trip that is over stays for comparison, but steps back. */
+.leg[data-past] .leg-figure strong {
+  color: var(--muted);
+}

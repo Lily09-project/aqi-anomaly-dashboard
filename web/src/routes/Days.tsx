@@ -12,7 +12,8 @@ import { DAY_END, DAY_START } from "../lib/outing";
 import { formatAge, formatClock, formatHour, formatNumber, hoursSince } from "../lib/format";
 import { setMyCounty, useMyPlaces } from "../lib/myCounty";
 import { routeToHash, type Route } from "../lib/router";
-import type { AirMap, Category, Overview } from "../lib/types";
+import { countsText, vsYesterday, yesterdayCounts } from "../lib/yesterday";
+import type { AirMap, Category, MapCell, Overview } from "../lib/types";
 import "../components/MyCounty.css";
 import "./Days.css";
 
@@ -81,21 +82,30 @@ function DayCard({ day, best, categories, nowMs }: { day: DayOutlook; best: bool
   );
 }
 
-function Ranking({ rows, county, when, categories, onPick }: { rows: RankedCell[]; county: string; when: string; categories: Category[]; onPick: (county: string) => void }) {
+/** "少 12" or "多 8"; the sentence above the list says what it is compared with. */
+function Yesterday({ map, cell }: { map: AirMap; cell: MapCell }) {
+  const result = vsYesterday(map, cell);
+  if (!result) return null;
+  return <small className="days-rank-yesterday" data-verdict={result.verdict}><span className="visually-hidden">比昨天這時候</span>{result.diff === 0 ? "一樣" : `${result.diff < 0 ? "少" : "多"} ${formatNumber(Math.abs(result.diff))}`}</small>;
+}
+
+function Ranking({ rows, county, when, map, categories, onPick }: { rows: RankedCell[]; county: string; when: string; /** Given only for "now", which has a yesterday to compare with. */ map: AirMap | null; categories: Category[]; onPick: (county: string) => void }) {
   const top = Math.max(100, ...rows.map((r) => r.value));
   const first = rows[0], last = rows.at(-1), mine = rows.find((r) => r.cell.counties.includes(county));
+  const against = map && countsText(yesterdayCounts(map));
   return (
     <>
       <p className="days-rank-answer" aria-live="polite" data-testid="rank-answer">
         {first && last ? <>{when}空氣最好的是{first.cell.counties.join("、")}，約 {formatNumber(first.value)}；最高的是{last.cell.counties.join("、")}，約 {formatNumber(last.value)}。{mine && `${county}從好到差排第 ${mine.place}。`}</> : "這個時間沒有可用的數值。"}
       </p>
+      {against && <p className="days-rank-against" data-testid="rank-yesterday">{against}右邊的小字是和昨天的差距。</p>}
       <ol className="days-rank" data-testid="county-rank">
         {rows.map(({ cell, value, place }) => (
           <li key={cellId(cell)} data-mine={cell.counties.includes(county) || undefined}>
             <span className="days-rank-place">{place}</span>
             <span className="days-rank-names">{cell.counties.map((name) => <button key={name} type="button" aria-pressed={name === county} aria-label={`看${name}的三天預報`} onClick={() => onPick(name)}>{name}</button>)}</span>
             <span className="days-rank-bar" aria-hidden="true"><i data-category={categoryOf(value, categories)?.key ?? "none"} style={{ width: `${(value / top) * 100}%` }} /></span>
-            <AqiChip value={value} categories={categories} />
+            <span className="days-rank-value"><AqiChip value={value} categories={categories} />{map && <Yesterday map={map} cell={cell} />}</span>
           </li>
         ))}
       </ol>
@@ -194,7 +204,7 @@ function DaysView({ map, overview, route }: { map: AirMap; overview: Overview; r
             <label key={label}><input type="radio" name="days-when" checked={chosen?.date === key} onChange={() => navigate({ ...route, day: key }, { replace: true })} /><span>{label}</span></label>
           ))}
         </fieldset>
-        <Ranking rows={rows} county={county} when={when} categories={categories} onPick={(name) => { pick(name); window.scrollTo({ top: 0 }); }} />
+        <Ranking rows={rows} county={county} when={when} map={chosen || old ? null : map} categories={categories} onPick={(name) => { pick(name); window.scrollTo({ top: 0 }); }} />
       </Chapter>
     </div>
   );

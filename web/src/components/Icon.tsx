@@ -12,6 +12,7 @@ const PATHS = {
   calendar: <><path d="M4 6h16v14H4ZM4 10.5h16M8.5 3.5v4M15.5 3.5v4" /><path d="m9 15 2.2 2.2 4-4" /></>,
   sliders: <><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></>,
   shield: <><path d="M12 3 19 6v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6Z" /><path d="m9 12 2 2 4-4" /></>,
+  commute: <><rect x="5" y="3" width="14" height="14" rx="3" /><path d="M5 10.5h14M8.5 14h.01M15.5 14h.01M8.5 17 6.5 21M15.5 17l2 4" /></>,
   route: <><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16" /></>,
   database: <><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" /><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></>,
   peak: <><path d="m3 20 6-10 4 6 2.5-3.5L21 20Z" /><path d="M9 4v2M5.5 5.5 7 7M12.5 5.5 11 7" /></>,

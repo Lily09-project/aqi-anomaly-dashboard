@@ -13,6 +13,7 @@ const PropagationPage = lazy(() => import("./routes/Propagation"));
 const AnomaliesPage = lazy(() => import("./routes/Anomalies"));
 const MapPage = lazy(() => import("./routes/MapPage"));
 const DaysPage = lazy(() => import("./routes/Days"));
+const CommutePage = lazy(() => import("./routes/Commute"));
 const WhatIfPage = lazy(() => import("./routes/WhatIf"));
 const ModelPage = lazy(() => import("./routes/Model"));
 const AccuracyPage = lazy(() => import("./routes/Accuracy"));
@@ -74,6 +75,8 @@ function Routes({ route }: { route: Route }) {
       return <MapPage route={route} />;
     case "days":
       return <DaysPage route={route} />;
+    case "commute":
+      return <CommutePage />;
     case "whatif":
       return <WhatIfPage />;
     case "model":

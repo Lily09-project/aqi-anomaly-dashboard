@@ -12,6 +12,7 @@ import { cellId, cellName, change, concentrationSteps, countyCells, inFrame, LAY
 import { downloadText, toCsv } from "../lib/csv";
 import { formatAge, formatHour, formatNumber, formatSigned, hoursSince } from "../lib/format";
 import { MAX_MAP_CELLS, type Route } from "../lib/router";
+import { countsText, yesterdayCounts } from "../lib/yesterday";
 import type { AirMap, Anomalies, MapCell, Overview } from "../lib/types";
 import "./MapPage.css";
 
@@ -80,6 +81,7 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
   const remote = map.cells.filter((cell) => !inFrame(cell));
   const counties = countyCells(map).map(({ name, cell }) => ({ name, id: cellId(cell) }));
   const age = map.now ? hoursSince(map.now, nowMs) : null;
+  const against = age !== null && age < 24 ? countsText(yesterdayCounts(map)) : null;
 
   const toggle = (id: string) => {
     const next = chosenIds.includes(id) ? chosenIds.filter((c) => c !== id) : [...chosenIds, id].slice(-MAX_MAP_CELLS);
@@ -208,6 +210,7 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
             </ChartFrame>
           </div>
           <div className="map-side">
+            {against && <p className="card map-yesterday" data-testid="map-yesterday">{against}</p>}
             <section className="card" aria-labelledby="map-rank-title">
               <h3 id="map-rank-title">此時最高的 5 格</h3>
               <ol className="map-rank">

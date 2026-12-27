@@ -21,6 +21,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     { route: { name: "home" }, label: "空品總覽", short: "總覽", match: ["home", "station"] },
     { route: { name: "map" }, label: "空品地圖", short: "地圖", match: ["map"] },
     { route: { name: "days" }, label: "哪天適合出門", short: "哪天", match: ["days"] },
+    { route: { name: "commute" }, label: "我的通勤", short: "通勤", match: ["commute"] },
     { route: { name: "planner" }, label: "兩地規劃", short: "規劃", match: ["planner"] },
   ] },
   { group: "分析", items: [

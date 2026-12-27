@@ -2,14 +2,16 @@ import { useState } from "react";
 import { useDataset } from "../app/hooks";
 import { categoryOf } from "../lib/air";
 import { cellId, countyCells, futureHours, nowFrame } from "../lib/airMap";
-import { formatClock, formatHour, formatNumber, taiwanLocalTimestampMs, whenPhrase } from "../lib/format";
+import { formatClock, formatHour, formatNumber, hoursSince, taiwanLocalTimestampMs, whenPhrase } from "../lib/format";
 import { SAME_AQI } from "../lib/days";
 import { MAX_PLACES, setPlace, useMyPlaces } from "../lib/myCounty";
 import { bestOuting, outingTime } from "../lib/outing";
 import { useOuting, type OutingPrefs } from "../lib/outingPrefs";
 import { routeToHash } from "../lib/router";
+import { vsYesterday, yesterdayShort, yesterdayText } from "../lib/yesterday";
 import type { AirMap, Category, Overview } from "../lib/types";
 import { AqiChip } from "./Aqi";
+import { CommuteLine } from "./CommuteLine";
 import { Outing, outingAnswer } from "./Outing";
 import { SaveImage } from "./SaveImage";
 import "./MyCounty.css";
@@ -49,7 +51,7 @@ function countyAir(map: AirMap, county: string, threshold: number, prefs: Outing
   const capturedMs = map.now ? taiwanLocalTimestampMs(map.now) : null;
   const old = capturedMs === null || nowMs - capturedMs >= OLD_AFTER_HOURS * 3_600_000;
   const hours = old ? [] : futureHours(map, cell, nowMs).slice(0, HOURS_AHEAD);
-  return { county, cell, old, hours, now: cell.layers.aqi[nowFrame(map)] ?? null, outing: bestOuting(hours, prefs.hours, threshold, !prefs.allDay) };
+  return { county, cell, old, hours, now: cell.layers.aqi[nowFrame(map)] ?? null, yesterday: old ? null : vsYesterday(map, cell), outing: bestOuting(hours, prefs.hours, threshold, !prefs.allDay) };
 }
 type CountyAir = ReturnType<typeof countyAir>;
 
@@ -90,7 +92,7 @@ function Places({ airs, shown, categories, nowMs, onShow }: { airs: CountyAir[];
         {airs.map((air, i) => (
           <li key={air.county} data-testid="place">
             <button type="button" className="btn" aria-pressed={air.county === shown} onClick={() => onShow(air.county)}>{air.county}<span className="visually-hidden">，看細節</span></button>
-            <p className="place-figure"><strong>{formatNumber(air.now)}</strong><AqiChip value={air.now} categories={categories} labelOnly /></p>
+            <p className="place-figure"><strong>{formatNumber(air.now)}</strong><AqiChip value={air.now} categories={categories} labelOnly />{air.yesterday && <small className="muted" data-testid="place-yesterday">{yesterdayShort(air.yesterday)}</small>}</p>
             {air.hours.length > 0 && <HourStrip air={air} categories={categories} axis={i === airs.length - 1} />}
             <p className="place-when">{air.outing.best ? <>{air.outing.within ? "適合出門" : "相對最低"} <span>{outingTime(air.outing.best, nowMs)}</span></> : "沒有可建議的時段"}</p>
           </li>
@@ -102,7 +104,7 @@ function Places({ airs, shown, categories, nowMs, onShow }: { airs: CountyAir[];
 
 /** `listed` leaves out what the comparison above already shows. */
 function CountyRow({ map, air, listed, categories, threshold, prefs, nowMs }: { map: AirMap; air: CountyAir; listed: boolean; categories: Category[]; threshold: number; prefs: OutingPrefs; nowMs: number }) {
-  const { county, cell, old, hours, now, outing } = air;
+  const { county, cell, old, hours, now, yesterday, outing } = air;
   const peak = hours.reduce<(typeof hours)[number] | null>((top, h) => (h.value !== null && (top === null || h.value > top.value!) ? h : top), null);
   const shared = cell.counties.filter((name) => name !== county);
   const last = hours.length - 1;
@@ -115,6 +117,7 @@ function CountyRow({ map, air, listed, categories, threshold, prefs, nowMs }: { 
             : !peak ? `${county}現在 AQI ${formatNumber(now)}。`
               : peak.value! > now ? `${county}現在 AQI ${formatNumber(now)}，${whenPhrase(peak.t, nowMs)}最高，約 ${formatNumber(peak.value)}。`
                 : `${county}現在 AQI ${formatNumber(now)}，接下來 ${hours.length} 小時都不會更高。`}
+        {yesterday && !listed && <span data-testid="county-yesterday">{yesterdayText(yesterday)}。</span>}
       </p>
       {!listed && (
         <div className="county-row">
@@ -193,6 +196,7 @@ export function MyCounty({ categories, thresholds, nowMs }: { categories: Catego
       </div>
       {!chosen.length && <p className="muted small">還沒決定去哪？<a href={routeToHash({ name: "days" })}>看 22 縣市哪裡空氣最好</a></p>}
       {map.status === "ready" && chosen.length > 0 && <PlacesView map={map.data} names={chosen} categories={categories} thresholds={thresholds} nowMs={nowMs} />}
+      <CommuteLine map={map.status === "ready" ? map.data : null} old={map.status === "ready" && (hoursSince(map.data.now ?? "", nowMs) ?? Infinity) >= OLD_AFTER_HOURS} categories={categories} nowMs={nowMs} />
     </section>
   );
 }
