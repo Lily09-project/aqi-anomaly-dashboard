@@ -26,9 +26,13 @@ export const inFrame = (cell: Pick<MapCell, "latitude" | "longitude">) =>
  * concentrations get a plain light-to-dark scale over the whole period instead of health colours.
  */
 export function concentrationSteps(cells: readonly MapCell[], layer: MapLayer, count = 5): number[] {
-  const values = cells.flatMap((cell) => cell.layers[layer]).filter((v): v is number => v !== null);
-  if (!values.length) return [];
-  const top = Math.max(...values);
+  let top = -Infinity;
+  for (const cell of cells) {
+    for (const value of cell.layers[layer]) {
+      if (value !== null && Number.isFinite(value) && value > top) top = value;
+    }
+  }
+  if (top === -Infinity) return [];
   const raw = Math.max(top, 1) / count;
   const unit = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * unit).find((s) => s >= raw) ?? 10 * unit;
