@@ -299,7 +299,7 @@ $env:E2E_PORT="4199"; npm run e2e         # PowerShell
 | 文件 | 內容 |
 | --- | --- |
 | [docs/METHODS.md](docs/METHODS.md) | 方法說明與模型卡 |
-| [docs/data-contract.md](docs/data-contract.md) | 資料來源契約與欄位 |
+| [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md) | 資料來源契約與欄位 |
 | [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) | 驗收規格（功能、效能、無障礙、安全） |
 | [docs/GITHUB_PAGES.md](docs/GITHUB_PAGES.md) | GitHub Pages 設定 |
 | [docs/deployment.md](docs/deployment.md) | 部署 |
@@ -334,3 +334,7 @@ $env:E2E_PORT="4199"; npm run e2e         # PowerShell
 清單只在本機瀏覽器儲存識別碼。跨分頁同步，移除後會更新。若瀏覽器封鎖儲存，會提供提示，仍可手動選擇兩地。過期的項目會從畫面隱藏。
 
 沿用既有常用地點選取第二地，地圖與表格可依名稱、縣市或空氣分級同步篩選。地圖接受台、臺兩種寫法。排序依選定規則取兩地最高值，門檻不變。
+
+## 地圖播放與三地出門規劃
+
+地圖時間軸提供 0.5×、1×、2×。雙地出門規劃可加選第三地點，沿用區間、時數和門檻。只有三地均有連續有效預報時才列為候選，任一地點缺少區間時採點預報。

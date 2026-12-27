@@ -168,3 +168,21 @@ test("the map is in view when the page opens", async ({ page }) => {
   // At least a third of the first screen shows the map, above the phone's fixed menu.
   expect(top).toBeLessThan(page.viewportSize()!.height * 0.62);
 });
+
+test("the chosen playback speed advances the displayed hour at its own cadence", async ({ page }) => {
+  await page.clock.install();
+  await openRoute(page, "/map");
+  const slider = page.getByRole("slider", { name: "地圖時間" });
+  const speed = page.getByLabel("播放速度");
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 250));
+  await slider.fill("5");
+  await speed.selectOption("1200");
+  await page.getByRole("button", { name: "播放", exact: true }).click();
+  await page.clock.runFor(600);
+  await expect(slider).toHaveValue("5");
+  await page.clock.runFor(600);
+  await expect(slider).toHaveValue("6");
+  await speed.selectOption("300");
+  await page.clock.runFor(600);
+  await expect(slider).toHaveValue("8");
+});

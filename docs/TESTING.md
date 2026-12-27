@@ -21,7 +21,7 @@
 
 [效能與截圖](PERFORMANCE.md) · [既有驗證結果](VERIFICATION_REPORT.md) · [驗收規格](ACCEPTANCE.md)
 
-[架構](ARCHITECTURE.md) · [方法](METHODS.md) · [模型限制](MODEL_CARD.md) · [資料契約](data-contract.md) · [發布清單](RELEASE_CHECKLIST.md)
+[架構](ARCHITECTURE.md) · [方法](METHODS.md) · [模型限制](MODEL_CARD.md) · [資料契約](DATA_CONTRACT.md) · [發布清單](RELEASE_CHECKLIST.md)
 
 ## 收藏與比較回歸
 
