@@ -43,9 +43,35 @@
   align-content: start;
 }
 
+.my-county.is-loading[data-places="2"] {
+  min-height: 705px;
+}
+
+.my-county.is-loading[data-places="3"] {
+  min-height: 777px;
+}
+
+@media (max-width: 900px) {
+  .my-county.is-loading[data-places="2"] {
+    min-height: 850px;
+  }
+
+  .my-county.is-loading[data-places="3"] {
+    min-height: 985px;
+  }
+}
+
 @media (max-width: 640px) {
   .my-county.is-loading {
-    min-height: 880px;
+    min-height: 920px;
+  }
+
+  .my-county.is-loading[data-places="2"] {
+    min-height: 1240px;
+  }
+
+  .my-county.is-loading[data-places="3"] {
+    min-height: 1375px;
   }
 }
 
@@ -95,6 +121,63 @@
   .county-row > :nth-child(2):not(.btn) {
     grid-column: 1 / -1;
     order: 1;
+  }
+}
+
+/* Two or three places under each other: the hours line up, so the cleaner one can be seen at a glance. */
+.places {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.places li {
+  display: grid;
+  grid-template-columns: 8rem 7rem minmax(0, 1fr) 11.5rem;
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.places .btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.place-figure {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.place-figure strong {
+  font: 300 2rem/1 var(--font-figure);
+}
+
+.place-when {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.place-when span {
+  display: block;
+  color: var(--ink);
+  font-weight: var(--weight-bold);
+}
+
+@media (max-width: 900px) {
+  .places li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .places li > :is(div, .place-when) {
+    grid-column: 1 / -1;
+  }
+
+  .place-when span {
+    display: inline;
   }
 }
 
