@@ -10,7 +10,7 @@ import { cellId, countyCells, nowFrame } from "../lib/airMap";
 import { bestDay, dateText, DAY_HOURS, dayName, dayOutlooks, muchTheSame, rankCounties, SAME_AQI, type DayOutlook, type RankedCell } from "../lib/days";
 import { DAY_END, DAY_START } from "../lib/outing";
 import { formatAge, formatClock, formatHour, formatNumber, hoursSince } from "../lib/format";
-import { setMyCounty, useMyCounty } from "../lib/myCounty";
+import { setMyCounty, useMyPlaces } from "../lib/myCounty";
 import { routeToHash, type Route } from "../lib/router";
 import type { AirMap, Category, Overview } from "../lib/types";
 import "../components/MyCounty.css";
@@ -106,10 +106,10 @@ function Ranking({ rows, county, when, categories, onPick }: { rows: RankedCell[
 function DaysView({ map, overview, route }: { map: AirMap; overview: Overview; route: DaysRoute }) {
   const [, navigate] = useRoute();
   const nowMs = useNow();
-  const saved = useMyCounty();
+  const places = useMyPlaces();
   const counties = countyCells(map);
   const known = (name: string | null | undefined) => counties.find((c) => c.name === name);
-  const { name: county, cell } = known(route.county) ?? known(saved) ?? known(FIRST_CHOICE) ?? counties[0]!;
+  const { name: county, cell } = known(route.county) ?? known(places[0]) ?? known(FIRST_CHOICE) ?? counties[0]!;
   const { categories, planner_thresholds: { sensitive: threshold } } = overview;
   const age = map.now ? hoursSince(map.now, nowMs) : null;
   const old = age === null || age >= OLD_AFTER_HOURS;
@@ -117,7 +117,8 @@ function DaysView({ map, overview, route }: { map: AirMap; overview: Overview; r
   const best = muchTheSame(days) || days.length < 2 ? null : bestDay(days);
   const title = headline(county, days, threshold, nowMs);
   const pick = (name: string) => {
-    if (saved) setMyCounty(name);
+    // With one saved county this page follows it both ways; with several, looking at another one replaces none of them.
+    if (places.length === 1) setMyCounty(name);
     navigate({ ...route, county: name }, { replace: true });
   };
   const shared = cell.counties.filter((name) => name !== county);

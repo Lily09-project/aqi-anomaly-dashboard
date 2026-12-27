@@ -100,3 +100,50 @@ test("the best hours to go out follow the map's hourly values and the choices ar
   await expect(section.getByLabel("全天")).toBeChecked();
   await matches(3, false, limits.general);
 });
+
+test("three places are compared on the same hours, and each opens its own details", async ({ page }) => {
+  await openRoute(page, "/");
+  const map = await fetchJson<AirMap>(page, "map.json");
+  const { planner_thresholds: limits } = await fetchJson<{ planner_thresholds: { sensitive: number; general: number } }>(page, "overview.json");
+  const now = map.times.indexOf(map.now!);
+  const cells = map.cells.filter((c) => c.counties.length > 0 && c.layers.aqi[now] !== null).slice(0, 3);
+  const names = cells.map((c) => c.counties[0]!);
+  await page.clock.setFixedTime(clock(map.now!) + HOUR / 2);
+  await reloadWhenIdle(page);
+  const section = page.locator(".my-county");
+  const pick = (label: string) => section.getByRole("combobox", { name: label, exact: true });
+  await pick("你的縣市").selectOption(names[0]!);
+  await expect(section.getByTestId("place")).toHaveCount(0);
+  await pick("第 2 個縣市").selectOption(names[1]!);
+  // A county already chosen is not offered again.
+  await expect(pick("第 3 個縣市").locator("option", { hasText: names[0]! })).toHaveCount(0);
+  await pick("第 3 個縣市").selectOption(names[2]!);
+  await expect(section.getByRole("heading", { level: 2 })).toHaveText("常去的地方");
+  const places = section.getByTestId("place");
+  await expect(places).toHaveCount(3);
+  await expect(section.getByRole("combobox")).toHaveCount(3);
+
+  // Independent check against the file: the figures, and which one is lowest.
+  const values = cells.map((c) => c.layers.aqi[now]!);
+  for (const [i, value] of values.entries()) await expect(places.nth(i).locator(".place-figure strong")).toHaveText(String(Math.round(value)));
+  const answer = section.getByTestId("places-answer");
+  if (Math.max(...values) - Math.min(...values) < 5) await expect(answer).toContainText("差不多");
+  else await expect(answer).toContainText(`現在${names[values.indexOf(Math.min(...values))]}空氣最好，AQI ${Math.round(Math.min(...values))}`);
+  expect(limits.sensitive).toBeGreaterThan(0);
+  await expectAccessible(page);
+
+  await places.nth(1).getByRole("button").click();
+  await expect(section.getByTestId("county-answer")).toContainText(`${names[1]}現在 AQI`);
+  await expect(section.getByTestId("outing-answer")).toBeVisible();
+
+  await reloadWhenIdle(page);
+  await expect(places).toHaveCount(3);
+  // Taking the first one out moves the others up.
+  await pick("你的縣市").selectOption("");
+  await expect(places).toHaveCount(2);
+  await expect(pick("你的縣市")).toHaveValue(names[1]!);
+  await pick("第 2 個縣市").selectOption("");
+  await expect(places).toHaveCount(0);
+  await expect(section.getByRole("heading", { level: 2 })).toHaveText("你的縣市");
+  await expect(section.locator(".county-row")).toBeVisible();
+});
