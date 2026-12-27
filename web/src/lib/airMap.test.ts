@@ -27,6 +27,15 @@ describe("air map helpers", () => {
     expect(concentrationSteps([cell(24, 121, [0])], "pm25").at(-1)).toBeGreaterThanOrEqual(1);
   });
 
+  it("finds the largest concentration without spreading a large grid into arguments", () => {
+    const values = Array<number | null>(150_000).fill(3);
+    values[0] = null;
+    values[12] = NaN;
+    values[values.length - 1] = 87;
+    expect(concentrationSteps([cell(24, 121, values)], "pm25")).toEqual([20, 40, 60, 80, 100]);
+    expect(concentrationSteps([cell(24, 121, [NaN, Infinity, null])], "pm25")).toEqual([]);
+  });
+
   it("does not treat a missing hour as zero change", () => {
     const c = cell(24, 121, [10, null, 25]);
     expect(change(c, "aqi", 0, 2)).toBe(15);

@@ -65,25 +65,39 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
   const time = map.times[frame] ?? "";
   const unit = map.units[layer.key];
   const show = (value: number | null) => formatNumber(value, layer.digits);
-  const steps = layer.key === "aqi" ? [] : concentrationSteps(map.cells, layer.key);
+  // Concentration colours use the range of the whole snapshot and stay constant across frames.
+  const layerSteps = useMemo(() => ({
+    aqi: [],
+    pm25: concentrationSteps(map.cells, "pm25"),
+    pm10: concentrationSteps(map.cells, "pm10"),
+    o3: concentrationSteps(map.cells, "o3"),
+  }), [map.cells]);
+  const steps = layerSteps[layer.key];
   const tone = (value: number | null) => {
     if (value === null) return "none";
     return layer.key === "aqi" ? categoryOf(value, overview.categories)?.key ?? "none" : `step-${stepOf(value, steps) ?? 0}`;
   };
   // Events come from the four modelled locations, so match them to cells by county.
-  const county = new Map(overview.stations.map((s) => [s.station, s.county]));
+  const county = useMemo(() => new Map(overview.stations.map((s) => [s.station, s.county])), [overview.stations]);
   const active = anomalies.events.filter((event) => event.start.slice(0, 16) <= time && time <= event.end.slice(0, 16));
   const eventCounties = new Set(active.map((event) => county.get(event.station)));
   const hasEvent = (cell: MapCell) => cell.counties.some((name) => eventCounties.has(name));
 
   const ranked = rankCells(map.cells, layer.key, frame);
-  const nowTop = rankCells(map.cells, "aqi", now)[0];
-  const later = map.cells.map((cell) => ({ cell, delta: change(cell, "aqi", now, tomorrow) })).filter((r): r is { cell: MapCell; delta: number } => r.delta !== null)
-    .sort((a, b) => b.delta - a.delta)[0];
-  const remote = map.cells.filter((cell) => !inFrame(cell));
-  const counties = countyCells(map).map(({ name, cell }) => ({ name, id: cellId(cell) }));
+  const nowTop = useMemo(() => rankCells(map.cells, "aqi", now)[0], [map.cells, now]);
+  const later = useMemo(() => {
+    let best: { cell: MapCell; delta: number } | undefined;
+    for (const cell of map.cells) {
+      const delta = change(cell, "aqi", now, tomorrow);
+      if (delta !== null && (!best || delta > best.delta)) best = { cell, delta };
+    }
+    return best;
+  }, [map.cells, now, tomorrow]);
+  const remote = useMemo(() => map.cells.filter((cell) => !inFrame(cell)), [map.cells]);
+  const counties = useMemo(() => countyCells(map).map(({ name, cell }) => ({ name, id: cellId(cell) })), [map]);
   const age = map.now ? hoursSince(map.now, nowMs) : null;
-  const against = age !== null && age < 24 ? countsText(yesterdayCounts(map)) : null;
+  const yesterday = useMemo(() => countsText(yesterdayCounts(map)), [map]);
+  const against = age !== null && age < 24 ? yesterday : null;
 
   const toggle = (id: string) => {
     const next = chosenIds.includes(id) ? chosenIds.filter((c) => c !== id) : [...chosenIds, id].slice(-MAX_MAP_CELLS);
