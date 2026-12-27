@@ -113,7 +113,14 @@ test("restores two named commute plans with separate hours and keeps them out of
   await work.selectOption(locations[2]!);
   await out.selectOption("10");
   await save("週末");
+  await save("  週末 ");
+  await expect(page.getByText("已有同名行程。")).toBeVisible();
+  for (const name of ["三", "四", "五", "六"]) await save(name);
+  await save("七");
+  await expect(page.getByText("最多可保存六組行程。")).toBeVisible();
   await reloadWhenIdle(page);
+  await expect(page.getByText("保存的通勤行程 · 6／6")).toBeVisible();
+  await expect(page.getByRole("button", { name: "載入 七", includeHidden: true })).toHaveCount(0);
   await open();
   await page.getByRole("button", { name: "載入 平日" }).click();
   await expect(work).toHaveValue(locations[1]!);
