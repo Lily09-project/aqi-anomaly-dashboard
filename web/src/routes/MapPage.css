@@ -27,6 +27,10 @@
   /* The page title and the sentence above the map already say what and when. */
   .map-main > .chapter-head h2,
   .map-main .map-panels > .card:first-child .chart-title { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
+}
+
+/* Keep the map surface free of controls on narrow phones. */
+@media (376px <= width <= 900px) {
   .map-main .grid-map { position: relative; }
   .map-main .grid-map-tools { position: absolute; z-index: 1; top: var(--space-2); left: var(--space-2); display: grid; justify-items: start; gap: var(--space-1); }
   .map-main .grid-map-tools .btn { background: var(--bg-raised); }
