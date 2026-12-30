@@ -2,6 +2,7 @@ import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import { AqiChip, ScaleLegend } from "../components/Aqi";
 import { ChartFrame, TaiwanMap } from "../components/charts";
 import { Icon } from "../components/Icon";
+import { PersonalAir } from "../components/PersonalAir";
 import { MyCounty } from "../components/MyCounty";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { categoryOf } from "../lib/air";
@@ -215,6 +216,7 @@ export default function HomeSections({ overview, propagation, provenance, nowMs,
 
   return (
     <>
+      <PersonalAir categories={overview.categories} nowMs={nowMs} />
       {favorites.length > 0 && (
         <section className="card home-favorites" aria-labelledby="favorite-stations-title">
           <h2 id="favorite-stations-title">常用地點</h2>

@@ -10,6 +10,8 @@ import { HOME_TITLE } from "./routes/Home";
 // Loaded here so that the lazy parts of the overview are ready at once, however busy the machine is.
 import "./routes/HomeSections";
 import "./routes/Accuracy";
+import "./routes/Planner";
+import "./routes/Propagation";
 
 const CATEGORIES = [
   { upper: 50, key: "good", label: "良好" },
@@ -99,7 +101,7 @@ describe("home forecast outlook", () => {
     // 03:30 Taiwan time: hours 00–03 have started, so the next six are 04–09.
     vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T03:30:00+08:00") });
     window.history.replaceState(null, "", "#/");
-    render(<App loader={fakeLoader(datasets(TWO_STATIONS))} />);
+    await act(async () => { render(<App loader={fakeLoader(datasets(TWO_STATIONS))} />); });
     const rising = await screen.findByText("未來 6 小時預估上升最多");
     // 乙: median at 09:00 is 40 + 5 × 9 = 85, a rise of +45 over the current 40.
     expect(rising.closest("a")).toHaveTextContent("乙測站（+45）");
@@ -140,7 +142,7 @@ describe("home forecast outlook", () => {
   it("keeps forecasts for missing AQI but ranks only known readings, including zero", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T03:30:00+08:00") });
     const zero = station("零測站", 0, 1, { latitude: null, longitude: null });
-    render(<App loader={fakeLoader(datasets([missing, zero]))} />);
+    await act(async () => { render(<App loader={fakeLoader(datasets([missing, zero]))} />); });
     const rising = await screen.findByText("未來 6 小時預估上升最多");
     expect(rising.closest("a")).toHaveTextContent("零測站（+9）");
     expect(screen.getByText("目前最高").closest("a")).toHaveTextContent("零測站");
@@ -149,7 +151,7 @@ describe("home forecast outlook", () => {
 
   it("explains missing baselines when forecasts still cover six hours", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T03:30:00+08:00") });
-    render(<App loader={fakeLoader(datasets([missing]))} />);
+    await act(async () => { render(<App loader={fakeLoader(datasets([missing]))} />); });
     expect(await screen.findByTestId("rising-insufficient")).toHaveTextContent("缺少目前 AQI");
     expect(screen.queryByText("目前最高")).toBeNull();
   });
@@ -157,7 +159,7 @@ describe("home forecast outlook", () => {
   it("says when fewer than six future forecast hours remain", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T07:30:00+08:00") });
     window.history.replaceState(null, "", "#/");
-    render(<App loader={fakeLoader(datasets(TWO_STATIONS))} />);
+    await act(async () => { render(<App loader={fakeLoader(datasets(TWO_STATIONS))} />); });
     expect(await screen.findByTestId("rising-insufficient")).toHaveTextContent("未來預報不足 6 小時");
     expect(screen.getByTestId("outlook-remaining")).toHaveTextContent("預報時數不足");
     expect(screen.getAllByText(/未來預報不足 6 小時/).length).toBeGreaterThan(1);
@@ -170,7 +172,7 @@ describe("two-location planner", () => {
   it("marks exhausted forecasts as expired and suppresses recommendations", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T12:00:00+08:00") });
     window.history.replaceState(null, "", "#/planner");
-    render(<App loader={fakeLoader(datasets(TWO_STATIONS))} />);
+    await act(async () => { render(<App loader={fakeLoader(datasets(TWO_STATIONS))} />); });
     expect(await screen.findByText("預報已過期，暫停提供共同時段", { exact: true })).toBeInTheDocument();
     expect(screen.queryByTestId("first-window")).toBeNull();
     expect(screen.queryByRole("button", { name: "下載共同時段 CSV" })).toBeNull();
@@ -179,7 +181,7 @@ describe("two-location planner", () => {
   it("lays out the page header, a chart of both forecasts and a compact window list", async () => {
     at();
     window.history.replaceState(null, "", "#/planner?a=%E7%94%B2%E6%B8%AC%E7%AB%99&b=%E4%B9%99%E6%B8%AC%E7%AB%99&hours=1&threshold=100");
-    render(<App loader={fakeLoader(datasets(TWO_STATIONS))} />);
+    await act(async () => { render(<App loader={fakeLoader(datasets(TWO_STATIONS))} />); });
     expect(await screen.findByTestId("first-window")).toHaveTextContent("10/21 00:00–01:00");
     expect(screen.getByRole("heading", { level: 1, name: "兩地出門規劃" })).toBeInTheDocument();
     expect(document.querySelector(".page-head .lede")).not.toBeNull();
@@ -231,7 +233,7 @@ describe("error boundary", () => {
 describe("propagation replay and the URL", () => {
   it("re-syncs from external URL changes and writes the frame only when playback stops", async () => {
     window.history.replaceState(null, "", "#/propagation?frame=2");
-    render(<App loader={fakeLoader(datasets(TWO_STATIONS))} />);
+    await act(async () => { render(<App loader={fakeLoader(datasets(TWO_STATIONS))} />); });
     const slider = await screen.findByRole("slider");
     expect(slider).toHaveValue("2");
 
