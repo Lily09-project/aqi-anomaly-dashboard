@@ -32,3 +32,11 @@ test("station range and three-place minimum expire", async ({page}) => {
   await expect(page.getByText(/預報已過期/).first()).toBeVisible();
   await expect(page.getByTestId("lowest-place")).toHaveCount(0);
 });
+
+test("calendar scrolling controls stay exposed to assistive technology", async ({page})=>{
+  await page.setViewportSize({width:320,height:720});
+  await openRoute(page,"/anomalies");
+  const calendar = page.getByRole("group",{name:/^事件日曆：/});
+  await expect(calendar.getByRole("region",{name:"事件日曆",exact:true})).toBeVisible();
+  await expect(calendar.getByRole("button",{name:"向右捲動"})).toBeEnabled();
+});

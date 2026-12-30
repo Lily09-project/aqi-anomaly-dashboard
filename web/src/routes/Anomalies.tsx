@@ -381,6 +381,7 @@ function AnomaliesView({ data, provenance, id, station: requestedStation, kind }
           <div className="when-grid">
             <div className="card">
               <ChartFrame
+                interactive
                 title={`事件日曆：${formatDay(provenance.range.start)} – ${formatDay(provenance.range.end)}`}
                 summary={`每格一天，有事件的日子依當天最高的 PM2.5 高峰時 AQI 上色；共 ${data.events.length} 起。`}
                 table={
