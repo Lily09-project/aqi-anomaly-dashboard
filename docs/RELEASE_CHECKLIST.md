@@ -25,6 +25,8 @@ Open-Meteo 提供 CAMS 模型資料。匯出前保留格點、原始解析度、
 
 ## 前端改版驗收
 
+- [ ] 在 web 目錄執行 `npm run e2e -- page-guide.spec.ts`。確認鍵盤跳轉、空清單與回到頁首行為，並核對三天預報選擇的縣市仍然相同。
+
 - [ ] 選取常用縣市，再查看首頁測站清單。核對卡片占滿列寬、地圖文字對比及過期預報提示。
 - [ ] 在 web 目錄執行 `npm run e2e -- design-layout.spec.ts` 與 `npm run e2e -- --config=playwright.engines.config.ts`，核對溢出、導覽與資料復原。
 - [ ] 外部人工驗收待驗。部署版本核對一致後，再驗證正式資料畫面，執行 `npm run screenshots` 更新 README 圖片。

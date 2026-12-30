@@ -4,6 +4,7 @@ import { formatDay } from "../lib/format";
 import { routeToHash, type Route } from "../lib/router";
 import { Icon } from "./Icon";
 import { InstallHint } from "./InstallHint";
+import { PageGuide } from "./PageGuide";
 import { PAGE_ICON } from "./pageIcons";
 import { ThemeToggle } from "./ThemeToggle";
 import "./Shell.css";
@@ -164,6 +165,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </a>
           </p>
           <InstallHint />
+          <PageGuide key={routeToHash(route)} />
         </div>
       </footer>
     </>
