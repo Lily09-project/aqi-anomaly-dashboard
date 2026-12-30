@@ -26,6 +26,15 @@ test("activity presets set duration and stale forecasts remove the recommendatio
   await expect(planner.getByLabel("活動時長")).toHaveValue("3");
   await planner.getByLabel("AQI 門檻").selectOption("general");
   await expect(planner.getByTestId("activity-window")).toContainText(/AQI|沒有/);
+  const periods = planner.getByRole("group", { name: "偏好時段" });
+  for (const [name, range] of [["上午", /0[6-9]:00–(?:09|10|11|12):00/], ["下午", /1[2-5]:00–1[5-8]:00/], ["晚間", /1[89]:00–2[12]:00/]] as const) {
+    const button = periods.getByRole("button", { name });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(planner.getByTestId("activity-window")).toContainText(range);
+  }
+  await periods.getByRole("button", { name: "全部" }).click();
+  await expect(planner).toContainText("6–22 點");
   await page.clock.setFixedTime(new Date("2035-01-01T00:00:00Z"));
   await reloadWhenIdle(page);
   await expect(page.getByText("預報已經過期", { exact: true })).toBeVisible();

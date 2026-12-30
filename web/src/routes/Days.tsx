@@ -116,12 +116,24 @@ function Ranking({ rows, county, when, map, categories, onPick }: { rows: Ranked
 
 const ACTIVITIES = { walk: { label: "散步", hours: 1 }, run: { label: "跑步", hours: 2 }, ride: { label: "騎車", hours: 3 } } as const;
 
+const periods = [
+  { label: "全部", start: DAY_START, end: DAY_END },
+  { label: "上午", start: DAY_START, end: 12 },
+  { label: "下午", start: 12, end: 18 },
+  { label: "晚間", start: 18, end: DAY_END },
+];
+
 function ActivityPlanner({ map, cell, thresholds, nowMs }: { map: AirMap; cell: MapCell; thresholds: Overview["planner_thresholds"]; nowMs: number }) {
   const [activity, setActivity] = useState<keyof typeof ACTIVITIES>("walk");
   const [hours, setHours] = useState<number>(ACTIVITIES.walk.hours);
   const [group, setGroup] = useState<keyof typeof thresholds>("sensitive");
   const threshold = thresholds[group];
-  const { best, within } = bestOuting(futureHours(map, cell, nowMs), hours, threshold, true);
+  const [period, setPeriod] = useState(periods[0]!);
+  const candidates = futureHours(map, cell, nowMs).filter(({ t }) => {
+    const hour = Number(t.slice(11, 13));
+    return hour >= period.start && hour < period.end;
+  });
+  const { best, within } = bestOuting(candidates, hours, threshold, true);
   return <section className="card stack" aria-label="戶外活動規劃">
     <h2>戶外活動規劃</h2>
     <div className="row">
@@ -142,9 +154,13 @@ function ActivityPlanner({ map, cell, thresholds, nowMs }: { map: AirMap; cell: 
         </select>
       </label>
     </div>
-    <p role="status" data-testid="activity-window">{!best ? "沒有符合時長且數值完整的白天時段。"
+    <div className="row" role="group" aria-label="偏好時段">
+      {periods.map((item) => <button key={item.label} type="button" aria-pressed={period === item}
+        onClick={() => setPeriod(item)}>{period === item && <span aria-hidden="true">✓ </span>}{item.label}</button>)}
+    </div>
+    <p role="status" data-testid="activity-window">{!best ? "所選時段沒有符合時長且數值完整的預報。"
       : <>{within ? "預報範圍內優先考慮" : "沒有符合門檻的時段。相對最低的是"}{outingTime(best, nowMs)}，最高 AQI 約 {formatNumber(best.peak)}。</>}</p>
-    <p className="muted small">在 {DAY_START}–{DAY_END} 點比較連續時段的最高 AQI，門檻 {threshold}。資料來自 CAMS 網格預報。</p>
+    <p className="muted small">在 {period.start}–{period.end} 點比較連續時段的最高 AQI，門檻 {threshold}。資料來自 CAMS 網格預報。</p>
   </section>;
 }
 
