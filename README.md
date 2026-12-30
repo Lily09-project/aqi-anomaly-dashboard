@@ -101,6 +101,8 @@
 
 ## 畫面
 
+首頁的山景區顯示 AQI 與資料時間。往下可逐站查看測值，常用縣市和測站清單各自排列。預報過期時請依快照時間判讀。
+
 | 出門時段規劃 | 時序關聯 |
 | --- | --- |
 | ![出門時段規劃畫面](docs/screenshots/station-planner.png) | ![時序關聯畫面](docs/screenshots/propagation-replay.png) |

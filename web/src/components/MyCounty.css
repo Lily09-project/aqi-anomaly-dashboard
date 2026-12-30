@@ -125,14 +125,14 @@
 }
 
 /* Two or three places under each other: the hours line up, so the cleaner one can be seen at a glance. */
-.places {
+.my-county .places {
   margin: 0;
   padding: 0;
   border-top: 1px solid var(--line);
   list-style: none;
 }
 
-.places li {
+.my-county .places li {
   display: grid;
   grid-template-columns: 8rem 7rem minmax(0, 1fr) 11.5rem;
   gap: var(--space-2) var(--space-5);
@@ -141,7 +141,7 @@
   border-bottom: 1px solid var(--line);
 }
 
-.places .btn[aria-pressed="true"] {
+.my-county .places .btn[aria-pressed="true"] {
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -187,11 +187,11 @@
 }
 
 @media (max-width: 900px) {
-  .places li {
+  .my-county .places li {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .places li > :is(div, .place-when) {
+  .my-county .places li > :is(div, .place-when) {
     grid-column: 1 / -1;
   }
 
