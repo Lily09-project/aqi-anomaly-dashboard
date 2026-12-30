@@ -153,6 +153,15 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
   const threeRule = useUpper ? "P90" : "點預報";
   const threeLatest = c ? olderReading({ ...a, latest }, c) : latest;
   const threePeak = ({ window, peak }: (typeof extraWindows)[number]) => Math.max(peak, useUpper ? window.upper : window.highest);
+  const top = c ? [...extraWindows].sort((x, y) => threePeak(x) - threePeak(y))[0] : undefined;
+  const slot = c ? top?.window : rankWindows(windows, conservative)[0];
+  const metric = (c ? useUpper : conservative) ? "p90" : "p50";
+  const scores = slot ? [
+    { name: a.name, peak: Math.max(...slot.rows.map(r => r.a[metric])) },
+    { name: b.name, peak: Math.max(...slot.rows.map(r => r.b[metric])) },
+    ...(c && top ? [{ name: c.name, peak: top.peak }] : []),
+  ] : [];
+  const minPeak = Math.min(...scores.map(s => s.peak));
   const downloadThree = () => downloadText("aqi-three-place-windows.csv", toCsv(
     ["start_utc", "end_utc", "location_a", "location_b", "location_c", "threshold", "rule", "peak", "data_time_taipei", "source"],
     extraWindows.map((entry) => ({
@@ -230,6 +239,7 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
         )}
         <p className="muted small planner-meta">
           <DataTime latest={latest} nowMs={now} /> · 台北時間{(a.live || b.live) && " · CAMS 模型網格估算"}
+          {usable && slot && <span className="round-choice" data-testid="lowest-place">共同最高值最低的時段 {spanOf(slot)} · 此時段峰值最低地點 {scores.filter(s => s.peak === minPeak).map(s => s.name).join("、")}（{metric === "p90" ? "P90" : "點預報"} AQI {show(minPeak)}）</span>}
           {!same && (status.state === "expired" ? " · 預報已過期" : ` · 剩餘 ${timeline.length} 個共同預報小時`)}
           {!range && " · 縣市預報每小時只有一個數值，沒有預測區間"}
           {!same && a.range !== b.range && "；兩地用的是不同模型，數值可能有落差"}

@@ -9,7 +9,7 @@ import { EmptyState, Gate } from "../components/States";
 import { categoryOf } from "../lib/air";
 import { cellId, countyCells, futureHours, nowFrame } from "../lib/airMap";
 import { bestDay, dateText, DAY_HOURS, dayName, dayOutlooks, muchTheSame, rankCounties, SAME_AQI, type DayOutlook, type RankedCell } from "../lib/days";
-import { bestOuting, DAY_END, DAY_START, outingTime } from "../lib/outing";
+import { outingChoices, bestOuting, DAY_END, DAY_START, outingTime } from "../lib/outing";
 import { formatAge, formatClock, formatHour, formatNumber, hoursSince } from "../lib/format";
 import { setMyCounty, useMyPlaces } from "../lib/myCounty";
 import { routeToHash, type Route } from "../lib/router";
@@ -158,6 +158,8 @@ function ActivityPlanner({ map, cell, thresholds, nowMs }: { map: AirMap; cell: 
       {periods.map((item) => <button key={item.label} type="button" aria-pressed={period === item}
         onClick={() => setPeriod(item)}>{period === item && <span aria-hidden="true">✓ </span>}{item.label}</button>)}
     </div>
+    {within && <ol aria-label="符合門檻的前三個不重疊時段">{outingChoices(candidates, hours, threshold).map(item =>
+      <li key={item.start}>{outingTime(item, nowMs)} · 最高 AQI {formatNumber(item.peak)}</li>)}</ol>}
     <p role="status" data-testid="activity-window">{!best ? "所選時段沒有符合時長且數值完整的預報。"
       : <>{within ? "預報範圍內優先考慮" : "沒有符合門檻的時段。相對最低的是"}{outingTime(best, nowMs)}，最高 AQI 約 {formatNumber(best.peak)}。</>}</p>
     <p className="muted small">在 {period.start}–{period.end} 點比較連續時段的最高 AQI，門檻 {threshold}。資料來自 CAMS 網格預報。</p>
@@ -187,7 +189,7 @@ function DaysView({ map, overview, route }: { map: AirMap; overview: Overview; r
   // The ranking offers "now" and every day the chosen county has; all counties cover the same hours.
   const chosen = days.find((d) => d.date === route.day);
   const frame = nowFrame(map);
-  const rows = rankCounties(map, (c) => (chosen ? dayOutlooks(map, c, nowMs).find((d) => d.date === chosen.date)?.peak ?? null : c.layers.aqi[frame] ?? null));
+  const rows = rankCounties(map, (c) => (chosen ? (c === cell ? days : dayOutlooks(map, c, nowMs)).find((d) => d.date === chosen.date)?.peak ?? null : c.layers.aqi[frame] ?? null));
   const when = chosen ? `${dayName(chosen.date, nowMs)}白天` : old ? "這份快照裡" : "現在";
   const choices = [{ key: undefined, label: old ? "快照" : "現在" }, ...days.map((d) => ({ key: d.date, label: dayName(d.date, nowMs) }))];
 

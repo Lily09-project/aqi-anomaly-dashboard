@@ -28,10 +28,13 @@ function PersonalAirSummary({ categories, nowMs, saved }: Props & { saved: reado
     <ul className="stack">
       {shown.map(({ name, cell }) => {
         const now = cell.layers.aqi[nowFrame(map)] ?? null;
-        const tomorrow = old ? undefined : dayOutlooks(map, cell, nowMs).find((day) => dayName(day.date, nowMs) === "明天");
+        const outlook = old ? [] : dayOutlooks(map, cell, nowMs);
+        const today = outlook.find(day => dayName(day.date, nowMs) === "今天");
+        const tomorrow = outlook.find((day) => dayName(day.date, nowMs) === "明天");
         return <li key={name}>
           <a href={routeToHash({ name: "days", county: name })}>{name}</a>
           {" · "}{old ? "最近一筆" : "目前"} AQI {formatNumber(now)}{" "}<AqiChip value={now} categories={categories} labelOnly />
+          {today && <> · 今天{today.complete ? "白天" : "可用白天時段"}最高 {formatNumber(today.peak)}</>}
           {tomorrow && <> · 明天{tomorrow.complete ? "白天" : "可用白天時段"}最高 {formatNumber(tomorrow.peak)}</>}
         </li>;
       })}
