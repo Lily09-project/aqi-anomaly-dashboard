@@ -52,3 +52,12 @@ test("the site name and the longest data badge each fit on one line", async ({ p
     expect(lines, `${width}px`).toEqual([1, 1]);
   }
 });
+
+test("station cards span the full list independently of saved county styles", async ({ page }) => {
+  await openRoute(page, "/");
+  const list = page.locator(".station-list");
+  const card = list.locator(".station-card").first();
+  await expect(card).toBeVisible();
+  const width = await list.evaluate((element) => element.clientWidth);
+  expect(await card.evaluate((element) => element.getBoundingClientRect().width)).toBeGreaterThanOrEqual(width - 1);
+});

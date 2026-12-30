@@ -53,3 +53,17 @@ export function bestOuting(hours: readonly OutingHour[], length: number, thresho
 
 /** "明天早上 09:00–11:00". */
 export const outingTime = (window: OutingWindow, nowMs: number) => `${whenPhrase(window.start, nowMs)} ${formatClock(window.start)}–${formatClock(window.end)}`;
+
+/** Lowest peaks first. An hour is offered only once. */
+export function outingChoices(hours: readonly OutingHour[], length: number, threshold: number) {
+  const ranked = hours.flatMap((_, i) => {
+    const { best, within } = bestOuting(hours.slice(i, i + length), length, threshold, true);
+    return best && within ? [best] : [];
+  }).sort((a, b) => a.peak - b.peak);
+  const picks: OutingWindow[] = [];
+  for (const item of ranked) {
+    if (!picks.some(p => p.hours.some(t => item.hours.includes(t)))) picks.push(item);
+    if (picks.length === 3) break;
+  }
+  return picks;
+}

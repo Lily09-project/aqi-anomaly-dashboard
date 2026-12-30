@@ -8,6 +8,7 @@ import { PAGE_ICON } from "../components/pageIcons";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { EmptyState, Gate } from "../components/States";
 import { categoryOf } from "../lib/air";
+import { useMyPlaces } from "../lib/myCounty";
 import { cellId, cellName, change, concentrationSteps, countyCells, inFrame, LAYERS, nowFrame, rankCells, stepOf } from "../lib/airMap";
 import { downloadText, toCsv } from "../lib/csv";
 import { formatAge, formatHour, formatNumber, formatSigned, hoursSince } from "../lib/format";
@@ -94,6 +95,7 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
     return best;
   }, [map.cells, now, tomorrow]);
   const remote = useMemo(() => map.cells.filter((cell) => !inFrame(cell)), [map.cells]);
+  const saved = useMyPlaces();
   const counties = useMemo(() => countyCells(map).map(({ name, cell }) => ({ name, id: cellId(cell) })), [map]);
   const age = map.now ? hoursSince(map.now, nowMs) : null;
   const yesterday = useMemo(() => countsText(yesterdayCounts(map)), [map]);
@@ -218,6 +220,7 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
                 </label>
               </div>
               <div className="map-find">
+                {counties.filter(({ name }) => saved.includes(name)).map(({ name, id }) => <button key={name} type="button" className="btn" onClick={() => goTo(id)}>常用 · {name}</button>)}
                 <label className="field">
                   <span className="label">前往縣市</span>
                   <select className="input" value="" onChange={(e) => e.target.value && goTo(e.target.value)}>

@@ -224,6 +224,7 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
         }
       >
         {availableForecast.length > 0 && (
+          <><p className="small" data-testid="hourly-range">未來 {availableForecast.length} 小時點預測 · 最低 {formatNumber(Math.min(...availableForecast.map(h => h.p50)))} · 最高 {formatNumber(Math.max(...availableForecast.map(h => h.p50)))}{availableForecast.length > 1 && <> · 首末變化 {Math.round(availableForecast.at(-1)!.p50) - Math.round(availableForecast[0]!.p50)}</>}</p>
           <ScrollRegion label="逐時 AQI 點預測，可左右捲動">
             <ol className="station-hourly" role="list">
               {availableForecast.map((hour, index) => {
@@ -237,7 +238,7 @@ function StationView({ overview, model, provenance, station: name, sensitivity, 
                 );
               })}
             </ol>
-          </ScrollRegion>
+          </ScrollRegion></>
         )}
         <ChartFrame
           title={`${station.station} AQI：過去 ${HISTORY_SHOWN} 小時與資料時間起算的 24 小時預報`}

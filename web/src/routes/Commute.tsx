@@ -35,6 +35,7 @@ function DayCard({ day, categories, nowMs }: { day: CommuteDay; categories: Cate
   return (
     <li className="commute-day" data-testid="commute-day">
       <h3>{dayName(day.date, nowMs)} <span className="muted">{dateText(day.date)}</span></h3>
+      {day.legs.out && day.legs.back && <p className="small">回程與去程最高 AQI 差值（回減去） {Math.round(day.legs.back.peak) - Math.round(day.legs.out.peak)}</p>}
       <div className="commute-legs">
       {(["out", "back"] as const).map((way) => {
         const leg = day.legs[way];
