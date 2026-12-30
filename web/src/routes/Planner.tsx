@@ -63,6 +63,7 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
   const now = useNow();
   const [ranked, setRanked] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [showAllThree, setShowAllThree] = useState(false);
   // On a phone the optional time limits start closed, so the answer is not pushed off the screen.
   const [rangeOpen] = useState(() => Boolean(route.from || route.until) || (window.matchMedia?.("(min-width: 641px)").matches ?? true));
   const map = useDataset("map.json");
@@ -146,6 +147,26 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
     start: window.rows[0]!.time, end: windowEnd(window), stamp: now,
     title: `外出時段：${a.name}、${b.name}`,
     description: `${rule}（AQI ${threshold}）。${range ? `最高 P50 ${show(window.highest)}，最高 P90 ${show(window.upper)}` : `兩地最高 ${show(window.highest)}`}。\n資料時間 ${latest}。預報會更新，出門前請再確認。`,
+  }), "text/calendar;charset=utf-8");
+
+  const threeNames = c ? [a.name, b.name, c.name] : [];
+  const threeRule = useUpper ? "P90" : "點預報";
+  const threeLatest = c ? olderReading({ ...a, latest }, c) : latest;
+  const threePeak = ({ window, peak }: (typeof extraWindows)[number]) => Math.max(peak, useUpper ? window.upper : window.highest);
+  const downloadThree = () => downloadText("aqi-three-place-windows.csv", toCsv(
+    ["start_utc", "end_utc", "location_a", "location_b", "location_c", "threshold", "rule", "peak", "data_time_taipei", "source"],
+    extraWindows.map((entry) => ({
+      start_utc: new Date(entry.window.rows[0]!.time).toISOString(), end_utc: new Date(windowEnd(entry.window)).toISOString(),
+      location_a: a.name, location_b: b.name, location_c: c?.name, threshold, rule: useUpper ? "p90" : "point",
+      peak: threePeak(entry), data_time_taipei: threeLatest,
+      source: [...new Set([a.source, b.source, c?.source].filter(Boolean))].join("；"),
+    })),
+  ), "text/csv;charset=utf-8");
+  const downloadThreeCalendar = (entry: (typeof extraWindows)[number]) => downloadText("aqi-three-place-window.ics", calendarFile({
+    key: [...threeNames].sort().join("+"),
+    start: entry.window.rows[0]!.time, end: windowEnd(entry.window), stamp: now,
+    title: "外出時段：" + threeNames.join("、"),
+    description: "三地最高 " + threeRule + " AQI " + show(threePeak(entry)) + "，門檻 " + threshold + "。\n資料時間 " + threeLatest + "。出門前請再確認預報。",
   }), "text/calendar;charset=utf-8");
 
   const series: Series[] = [
@@ -427,15 +448,22 @@ function PlannerView({ data, provenance, route }: { data: Overview; provenance: 
           <>
             <p className="small muted">{c.name} · {c.source}。{useUpper ? "三地均以 P90 上界判讀。" : "三地均以點預報判讀。"}</p>
             {extraWindows.length ? (
+              <>
+              <button className="btn" type="button" onClick={downloadThree}>下載三地共同時段 CSV（{extraWindows.length} 筆）</button>
               <ScrollRegion label="三地共同時段">
                 <table data-testid="three-place-windows">
-                  <thead><tr><th scope="col">台北時間</th><th scope="col">三地最高 {useUpper ? "P90" : "點預報"}</th></tr></thead>
-                  <tbody>{extraWindows.slice(0, SHOWN_WINDOWS).map(({ window, peak }) => (
-                    <tr key={window.rows[0]!.time}><th scope="row">{spanOf(window)}</th>
-                      <td>{show(Math.max(peak, useUpper ? window.upper : window.highest))}</td></tr>
+                  <thead><tr><th scope="col">台北時間</th><th scope="col">三地最高 {threeRule}</th><th scope="col">行事曆</th></tr></thead>
+                  <tbody>{(showAllThree ? extraWindows : extraWindows.slice(0, SHOWN_WINDOWS)).map((entry) => (
+                    <tr key={entry.window.rows[0]!.time}><th scope="row">{spanOf(entry.window)}</th>
+                      <td>{show(threePeak(entry))}</td>
+                      <td><button className="btn" type="button" aria-label={"加入行事曆 " + spanOf(entry.window)} onClick={() => downloadThreeCalendar(entry)}>加入行事曆</button></td></tr>
                   ))}</tbody>
                 </table>
               </ScrollRegion>
+              {extraWindows.length > SHOWN_WINDOWS && <button type="button" className="btn" onClick={() => setShowAllThree(!showAllThree)}>
+                {showAllThree ? "收合三地時段" : "顯示全部 " + extraWindows.length + " 個三地時段"}
+              </button>}
+              </>
             ) : <p role="status">目前沒有符合條件的三地共同時段，請確認預報仍有效並有重疊時段。</p>}
           </>
         )}

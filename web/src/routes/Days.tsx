@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useDataset, useDocumentTitle, useNow, useRoute } from "../app/hooks";
 import { AqiChip, ScaleLegend } from "../components/Aqi";
 import { Chapter, PageHead } from "../components/Chapter";
@@ -6,9 +7,9 @@ import { PAGE_ICON } from "../components/pageIcons";
 import { SaveImage } from "../components/SaveImage";
 import { EmptyState, Gate } from "../components/States";
 import { categoryOf } from "../lib/air";
-import { cellId, countyCells, nowFrame } from "../lib/airMap";
+import { cellId, countyCells, futureHours, nowFrame } from "../lib/airMap";
 import { bestDay, dateText, DAY_HOURS, dayName, dayOutlooks, muchTheSame, rankCounties, SAME_AQI, type DayOutlook, type RankedCell } from "../lib/days";
-import { DAY_END, DAY_START } from "../lib/outing";
+import { bestOuting, DAY_END, DAY_START, outingTime } from "../lib/outing";
 import { formatAge, formatClock, formatHour, formatNumber, hoursSince } from "../lib/format";
 import { setMyCounty, useMyPlaces } from "../lib/myCounty";
 import { routeToHash, type Route } from "../lib/router";
@@ -113,6 +114,40 @@ function Ranking({ rows, county, when, map, categories, onPick }: { rows: Ranked
   );
 }
 
+const ACTIVITIES = { walk: { label: "散步", hours: 1 }, run: { label: "跑步", hours: 2 }, ride: { label: "騎車", hours: 3 } } as const;
+
+function ActivityPlanner({ map, cell, thresholds, nowMs }: { map: AirMap; cell: MapCell; thresholds: Overview["planner_thresholds"]; nowMs: number }) {
+  const [activity, setActivity] = useState<keyof typeof ACTIVITIES>("walk");
+  const [hours, setHours] = useState<number>(ACTIVITIES.walk.hours);
+  const [group, setGroup] = useState<keyof typeof thresholds>("sensitive");
+  const threshold = thresholds[group];
+  const { best, within } = bestOuting(futureHours(map, cell, nowMs), hours, threshold, true);
+  return <section className="card stack" aria-label="戶外活動規劃">
+    <h2>戶外活動規劃</h2>
+    <div className="row">
+      <label className="field">活動
+        <select className="input" value={activity} onChange={(event) => {
+          const next = event.target.value as keyof typeof ACTIVITIES;
+          setActivity(next); setHours(ACTIVITIES[next].hours);
+        }}>{Object.entries(ACTIVITIES).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}</select>
+      </label>
+      <label className="field">活動時長
+        <select className="input" value={hours} onChange={(event) => setHours(Number(event.target.value))}>
+          {[1, 2, 3].map((length) => <option key={length} value={length}>{length} 小時</option>)}
+        </select>
+      </label>
+      <label className="field">AQI 門檻
+        <select className="input" value={group} onChange={(event) => setGroup(event.target.value === "general" ? "general" : "sensitive")}>
+          <option value="sensitive">敏感族群（{thresholds.sensitive}）</option><option value="general">一般人（{thresholds.general}）</option>
+        </select>
+      </label>
+    </div>
+    <p role="status" data-testid="activity-window">{!best ? "沒有符合時長且數值完整的白天時段。"
+      : <>{within ? "預報範圍內優先考慮" : "沒有符合門檻的時段。相對最低的是"}{outingTime(best, nowMs)}，最高 AQI 約 {formatNumber(best.peak)}。</>}</p>
+    <p className="muted small">在 {DAY_START}–{DAY_END} 點比較連續時段的最高 AQI，門檻 {threshold}。資料來自 CAMS 網格預報。</p>
+  </section>;
+}
+
 function DaysView({ map, overview, route }: { map: AirMap; overview: Overview; route: DaysRoute }) {
   const [, navigate] = useRoute();
   const nowMs = useNow();
@@ -159,6 +194,7 @@ function DaysView({ map, overview, route }: { map: AirMap; overview: Overview; r
         </label>
       </PageHead>
 
+      {!old && <ActivityPlanner map={map} cell={cell} thresholds={overview.planner_thresholds} nowMs={nowMs} />}
       {days.length > 0 && (
         <Chapter
           title={`${county}的白天空氣`}
