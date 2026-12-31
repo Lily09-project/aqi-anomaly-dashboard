@@ -1,3 +1,4 @@
+import { HomeDesk } from "../components/Desk";
 import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import { AqiChip, ScaleLegend } from "../components/Aqi";
 import { ChartFrame, TaiwanMap } from "../components/charts";
@@ -216,7 +217,8 @@ export default function HomeSections({ overview, propagation, provenance, nowMs,
 
   return (
     <>
-      <PersonalAir categories={overview.categories} nowMs={nowMs} />
+      <HomeDesk stamp={overview.latest}>
+      <><PersonalAir categories={overview.categories} nowMs={nowMs} />
       {favorites.length > 0 && (
         <section className="card home-favorites" aria-labelledby="favorite-stations-title">
           <h2 id="favorite-stations-title">常用地點</h2>
@@ -236,6 +238,7 @@ export default function HomeSections({ overview, propagation, provenance, nowMs,
 
       <MyCounty categories={overview.categories} thresholds={overview.planner_thresholds} nowMs={nowMs} />
 
+      </>
       <PlaceRows outlooks={outlooks} categories={overview.categories} isModel={isModel} next={next} />
 
       <OutlookBoard
@@ -360,6 +363,7 @@ export default function HomeSections({ overview, propagation, provenance, nowMs,
             />
           </ChartFrame>}
       </section>
+      </HomeDesk>
     </>
   );
 }

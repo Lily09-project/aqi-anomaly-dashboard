@@ -1,3 +1,4 @@
+import { ChartZoom } from "./Desk";
 import { scaleLinear } from "d3-scale";
 import { area, line } from "d3-shape";
 import { useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -60,6 +61,7 @@ export function ChartFrame({
         {children}
       </div>
       {legend}
+      <ChartZoom title={title}>{children}</ChartZoom>
       <details className="data-table">
         <summary>以表格檢視資料</summary>
         <ScrollRegion label={`${title}（資料表）`}>{table}</ScrollRegion>

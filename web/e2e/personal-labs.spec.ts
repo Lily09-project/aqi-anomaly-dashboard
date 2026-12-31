@@ -1,0 +1,71 @@
+import { test, expect, openRoute } from "./fixtures";
+test("home settings, persistence, scoped import and invalid files", async ({ page }) => {
+  await openRoute(page, "/");
+  const show = () => page.getByRole("button", { name: "首頁與個人設定" }).click();
+  await show();
+  const panel = page.getByRole("dialog", { name: "個人設定中心" });
+  await panel.getByLabel("閱讀密度").selectOption("2");
+  await panel.getByRole("checkbox").first().uncheck();
+  await panel.getByText("下移").first().click();
+  const pending = page.waitForEvent("download");
+  await panel.getByText("匯出設定與紀錄").click();
+  const path = await (await pending).path();
+  await panel.getByText("還原首頁與教學").click();
+  const file = panel.locator("input[type=file]");
+  await file.setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await expect(panel).toContainText("無法匯入");
+  await file.setInputFiles(path);
+  await expect(panel).toContainText("衝突");
+  page.once("dialog", (d) => void d.accept());
+  await Promise.all([page.waitForEvent("load"), panel.getByText("套用並覆寫衝突").click()]);
+  await show();
+  await expect(panel.getByRole("checkbox").nth(1)).not.toBeChecked();
+  await expect(panel.getByLabel("閱讀密度")).toHaveValue("2");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+});
+test("expanded chart locks two rows and closes with escape", async ({ page }) => {
+  await openRoute(page, "/station/前金測站");
+  await page.locator(".desk-zoom").first().click();
+  const modal = page.locator(".desk-full[open]");
+  await modal.getByText("橫向閱讀").click();
+  await expect(modal.locator("select")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(modal).toHaveCount(0);
+});
+test("air planner templates, hourly trends and paired grids", async ({ page }) => {
+  const map = await (await page.request.get("./data/map.json")).json();
+  await page.clock.setFixedTime(new Date(map.now + "+08:00"));
+  await openRoute(page, "/days");
+  await page.getByText("活動範本與空品日程").click();
+  await page.getByText("保存活動條件").click();
+  await expect(page.getByText("移除範本")).toBeVisible();
+  await expect(page.getByText("接下來的行程")).toBeVisible();
+  await openRoute(page, "/map");
+  await page.getByText("縣市趨勢、污染物與歷史回顧").click();
+  await expect(page.getByText(/主要污染物 ·/).first()).toBeVisible();
+  await expect(page.getByText(/時均值/).first()).toBeVisible();
+  await page.getByText("地圖雙時間比較").click();
+  await page.getByLabel("對照時間").selectOption({ index: 1 });
+  await expect(page.locator(".grid-map")).toHaveCount(3);
+});
+test("retry restores failed data without a page reload", async ({ page, watch }) => {
+  const path = "**/data/overview.json*";
+  await page.route(path, (r) => r.fulfill({ status: 503, body: "offline" }));
+  await page.goto("./");
+  const alert = page.getByRole("alert").filter({ hasText: "HTTP 503" }).first();
+  await expect(alert).toBeVisible();
+  const expected = new URL(path.slice(3,-1), page.url()).href;
+  const injected = watch.errors.filter(x=>x==="http 503: "+expected);
+  expect(injected.length).toBeGreaterThan(0);
+  const console503 = "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)";
+  expect(watch.errors.filter(x=>x===console503).length).toBeLessThanOrEqual(injected.length);
+  for (let i=watch.errors.length-1;i>=0;i--) {
+    if (watch.errors[i]==="http 503: "+expected || watch.errors[i]===console503) watch.errors.splice(i,1);
+  }
+  await page.unroute(path);
+  await page.evaluate(() => document.body.setAttribute("data-kept", "yes"));
+  await alert.getByText("只重試資料").click();
+  await expect(alert).toHaveCount(0);
+  await expect(page.locator("body")).toHaveAttribute("data-kept", "yes");
+});
