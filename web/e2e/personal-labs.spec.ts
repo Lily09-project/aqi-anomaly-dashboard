@@ -25,11 +25,30 @@ test("home settings, persistence, scoped import and invalid files", async ({ pag
   await expect(panel).toBeHidden();
 });
 test("expanded chart locks two rows and closes with escape", async ({ page }) => {
+  const { latest } = await (await page.request.get("./data/overview.json")).json();
+  await page.clock.setFixedTime(new Date(/(?:Z|[+-]\d{2}:\d{2})$/.test(latest) ? latest : latest + "+08:00"));
   await openRoute(page, "/station/前金測站");
   await page.locator(".desk-zoom").first().click();
   const modal = page.locator(".desk-full[open]");
   await modal.getByText("橫向閱讀").click();
   await expect(modal.locator("select")).toHaveCount(2);
+  const picks = modal.locator("select");
+  const end = await picks.first().locator("option").count() - 1;
+  expect(end).toBeGreaterThan(0);
+  await modal.getByText("末 24 筆起訖", { exact: true }).click();
+  await expect(picks.first()).toHaveValue(String(Math.max(0, end - 23)));
+  await expect(picks.last()).toHaveValue(String(end));
+  await modal.getByText("還原首尾").click();
+  await modal.getByText("交換甲乙").press("Enter");
+  await expect(picks.first()).toHaveValue(String(end));
+  await expect(picks.last()).toHaveValue("0");
+  await picks.first().selectOption("0");
+  await modal.getByText("只看差異").click();
+  await expect(modal.getByRole("status")).toContainText("沒有不同的欄位");
+  await modal.getByText("還原首尾").click();
+  await modal.getByText("只看差異").click();
+  await expect(modal.locator(".row-metric").first()).toBeVisible();
+  expect(await modal.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   await page.keyboard.press("Escape");
   await expect(modal).toHaveCount(0);
 });
@@ -68,4 +87,12 @@ test("retry restores failed data without a page reload", async ({ page, watch })
   await alert.getByText("只重試資料").click();
   await expect(alert).toHaveCount(0);
   await expect(page.locator("body")).toHaveAttribute("data-kept", "yes");
+});
+
+test("expired forecast cannot be compared as real rows", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2099-01-01T00:00:00Z"));
+  await openRoute(page, "/station/前金測站");
+  await page.locator(".desk-zoom").first().click();
+  await expect(page.locator(".desk-full[open]")).toContainText("可用資料不足兩列");
+  await expect(page.locator(".desk-full[open] select")).toHaveCount(0);
 });
