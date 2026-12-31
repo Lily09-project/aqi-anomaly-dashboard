@@ -34,6 +34,7 @@ function PersonalAirSummary({ categories, nowMs, saved }: Props & { saved: reado
         return <li key={name}>
           <a href={routeToHash({ name: "days", county: name })}>{name}</a>
           {" · "}{old ? "最近一筆" : "目前"} AQI {formatNumber(now)}{" "}<AqiChip value={now} categories={categories} labelOnly />
+          {!old&&now!==null&&(()=>{const prev=cell.layers.aqi[nowFrame(map)-1];return prev!=null&&Math.abs(now-prev)>=10?<strong> · AQI 較上一小時{now>prev?"上升":"下降"} {formatNumber(Math.abs(now-prev))}</strong>:null})()}
           {today && <> · 今天{today.complete ? "白天" : "可用白天時段"}最高 {formatNumber(today.peak)}</>}
           {tomorrow && <> · 明天{tomorrow.complete ? "白天" : "可用白天時段"}最高 {formatNumber(tomorrow.peak)}</>}
         </li>;

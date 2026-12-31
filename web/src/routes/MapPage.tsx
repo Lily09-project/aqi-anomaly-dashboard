@@ -1,3 +1,4 @@
+import {AirDesk} from "../components/AirDesk";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDataset, useDocumentTitle, useNow, useRoute } from "../app/hooks";
 import { AqiChip, ScaleLegend } from "../components/Aqi";
@@ -29,6 +30,8 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
   const tomorrow = Math.min(now + 24, last);
   const urlFrame = route.time ? map.times.indexOf(route.time) : now;
   const start = urlFrame < 0 ? now : urlFrame;
+  const [split,setSplit]=useState(false);
+  const [peer,setPeer]=useState(start);
   const [frame, setFrame] = useState(start);
   const [synced, setSynced] = useState(start);
   const [playing, setPlaying] = useState(false);
@@ -263,6 +266,17 @@ function MapView({ map, overview, anomalies, route }: { map: AirMap; overview: O
           </div>
         </div>
       </Chapter>
+
+      <AirDesk map={map}/>
+      <details className="card" onToggle={e=>setSplit(e.currentTarget.open)}>
+        <summary className="workbench-title">地圖雙時間比較</summary>
+        {split&&<><p>左圖跟隨主地圖時間，兩圖使用相同的{layer.label}色階。</p>
+        <label>對照時間<select className="input" value={peer} onChange={e=>setPeer(Number(e.target.value))}>{map.times.map((t,i)=><option key={t} value={i}>{formatHour(t)}</option>)}</select></label>
+        <div style={{display:"grid",gap:"1rem",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,20rem),1fr))"}}>
+        {[frame,peer].map((at,i)=><section key={i}><h3>{formatHour(map.times[at]!)}</h3>
+        <GridMap degrees={map.cell_degrees} selected={chosenIds} onSelect={toggle} focus={focus} cells={map.cells.map(cell=>{const value=cell.layers[layer.key][at]??null;return {cell,tone:tone(value),value:show(value),event:false}})}/></section>)}
+        </div></>}
+      </details>
 
       <Chapter title="比較所選網格"
         takeaway={<>{chosen.map(cellName).join("；")}。直線是地圖目前的時間，色帶是 CAMS 預報時段。</>}

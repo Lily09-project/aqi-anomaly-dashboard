@@ -1,3 +1,5 @@
+import {strings,useShelf} from "../components/useShelf";
+import {useCommute,commuteDays,aheadOf} from "../lib/commute";
 import { useState } from "react";
 import { useDataset, useDocumentTitle, useNow, useRoute } from "../app/hooks";
 import { AqiChip, ScaleLegend } from "../components/Aqi";
@@ -129,11 +131,18 @@ function ActivityPlanner({ map, cell, thresholds, nowMs }: { map: AirMap; cell: 
   const [group, setGroup] = useState<keyof typeof thresholds>("sensitive");
   const threshold = thresholds[group];
   const [period, setPeriod] = useState(periods[0]!);
+  const [templates,save,msg]=useShelf("activities",strings,[]);
+  const trip=useCommute();
+  const preset=[activity,hours,group,period.label].join("|");
   const candidates = futureHours(map, cell, nowMs).filter(({ t }) => {
     const hour = Number(t.slice(11, 13));
     return hour >= period.start && hour < period.end;
   });
   const { best, within } = bestOuting(candidates, hours, threshold, true);
+  const agenda=[
+    ...(trip?aheadOf(commuteDays(map,trip,nowMs)).map(leg=>({time:leg.t,label:leg.way==="out"?"去程":"回程",peak:leg.peak})):[]),
+    ...outingChoices(candidates,hours,threshold).map(w=>({time:w.start,label:ACTIVITIES[activity].label+" "+hours+" 小時（候選）",peak:w.peak}))
+  ].sort((a,b)=>a.time.localeCompare(b.time));
   return <section className="card stack" aria-label="戶外活動規劃">
     <h2>戶外活動規劃</h2>
     <div className="row">
@@ -160,6 +169,20 @@ function ActivityPlanner({ map, cell, thresholds, nowMs }: { map: AirMap; cell: 
     </div>
     {within && <ol aria-label="符合門檻的前三個不重疊時段">{outingChoices(candidates, hours, threshold).map(item =>
       <li key={item.start}>{outingTime(item, nowMs)} · 最高 AQI {formatNumber(item.peak)}</li>)}</ol>}
+    <details><summary className="workbench-title">活動範本與空品日程</summary>
+    <button className="btn" disabled={templates.includes(preset)} onClick={()=>save([preset,...templates].slice(0,12))}>保存活動條件</button>
+    <p>{msg} 最多十二組，切換縣市後可沿用。</p>
+    {templates.map(x=>{
+      const [a,h,g,p]=x.split("|");
+      const slot=periods.find(y=>y.label===p);
+      if((a!=="walk"&&a!=="ride"&&a!=="run")||!slot||!["1","2","3"].includes(h??"")||(g!=="general"&&g!=="sensitive"))return null;
+      return <div key={x}><button className="btn" onClick={()=>{setActivity(a);setHours(Number(h));setGroup(g);setPeriod(slot)}}>{ACTIVITIES[a].label} · {h} 小時 · {p} · {thresholds[g]}</button>
+      <button className="btn" onClick={()=>save(templates.filter(v=>v!==x))}>移除範本</button></div>
+    })}
+    <h3>接下來的行程</h3>
+    {!trip&&<a href="#/commute">設定通勤以加入日程</a>}
+    {agenda.length?<ol>{agenda.map((x,i)=><li key={i}>{x.time.replace("T"," ")} · {x.label} · 最高 AQI {formatNumber(x.peak)}</li>)}</ol>:<p>沒有可用時段</p>}
+    </details>
     <p role="status" data-testid="activity-window">{!best ? "所選時段沒有符合時長且數值完整的預報。"
       : <>{within ? "預報範圍內優先考慮" : "沒有符合門檻的時段。相對最低的是"}{outingTime(best, nowMs)}，最高 AQI 約 {formatNumber(best.peak)}。</>}</p>
     <p className="muted small">在 {period.start}–{period.end} 點比較連續時段的最高 AQI，門檻 {threshold}。資料來自 CAMS 網格預報。</p>

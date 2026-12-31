@@ -1,3 +1,4 @@
+import { DeskBoot } from "./Desk";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { useDataset, useRoute } from "../app/hooks";
 import { formatDay } from "../lib/format";
@@ -165,7 +166,7 @@ export function Shell({ children }: { children: ReactNode }) {
               MIT 授權<span className="visually-hidden">（在新分頁開啟）</span>
             </a>
           </p>
-          <InstallHint />
+          <DeskBoot /><InstallHint />
           <PageTools key={"tools"+routeToHash(route)} href={routeToHash(route)} />
           <PageGuide key={routeToHash(route)} />
         </div>
